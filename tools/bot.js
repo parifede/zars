@@ -6,6 +6,11 @@
 
    Uso:  node tools/bot.js            -> elenco degli obiettivi con i tempi
          node tools/bot.js --acquisti -> stampa anche ogni acquisto
+         node tools/bot.js --breve --json -> solo il riassunto, più una riga "JSON {...}"
+                                             comoda per confrontare una modifica con l'altra
+   In fondo dice anche quanto tempo ogni risorsa è rimasta "ammucchiata"
+   (magazzino pieno per più dell'80%): se un grezzo sta lì fermo, la catena è sbilanciata.
+   Per i rapporti trivelle/fonderie c'è  node tools/rapporti.js
    Un giocatore vero ci mette più o meno il doppio.                        */
 'use strict';
 global.window = global;
@@ -45,6 +50,7 @@ var acquisti = [];            // { t, cosa }
 var livelli = {};             // livello del Nucleo -> quando ci sono arrivato
 var cibo = {};                // livello del Nucleo -> com'era messo il cibo in quel momento
 var secondiFame = 0;          // quanto tempo i coloni sono rimasti senza cibo
+var pieno = {}, vista = {};   // per ogni risorsa: secondi passati al tetto del magazzino, e secondi da quando esiste
 
 /* quanto entra al secondo di ogni risorsa (media dell'ultimo minuto) */
 var campioni = [], entrate = {};
@@ -320,6 +326,17 @@ function infrastruttura(a, costoObiettivo) {
     if (serve(a, C.edifici.trivella.costi[0], 'costruire Trivella')) costruisci(a, 'trivella', f);
     return true;
   }
+  // 5. una fonderia ferma perché manca il grezzo: prima si potenziano le trivelle di quel minerale
+  var affamato = null;
+  pronti(a, 'fonderia').forEach(function (m) {
+    if (m.stato !== 'manca' || !(m.w > 0)) return;
+    var ric = G.ricetta(m);
+    if (ric) for (var k in ric.da) if (GREZZE[k] && k !== 'regolite' && (a.ris[k] || 0) < ric.da[k]) affamato = k;
+  });
+  if (affamato) {
+    b = migliorabili(a, 'trivella').filter(function (t) { return W.cella(a, t.x, t.y).v === affamato; })[0];
+    if (b) { vuoleMigliorare(a, b); return true; }
+  }
   return false;
 }
 
@@ -335,7 +352,13 @@ function extra(a) {
     if (p && avanza(a, C.edifici[t].costi[0])) costruisci(a, t, p);
   });
   var peso = { trivella: 0, fonderia: 1, officina: 1, cupola: 2, serra: 2, alloggio: 2, magazzino: 3, laboratorio: 3, robot: 3 };
-  var lista = a.edifici.filter(function (e) { return e.t !== 'nucleo' && !e.cant && e.lvl > 0 && e.lvl < G.livelloNucleo() && G.prossimoLivello(e); })
+  var cap = G.capienza(a);
+  function abbonda(e) {            // una trivella il cui minerale riempie già mezzo magazzino non ha bisogno di andare più forte
+    if (e.t !== 'trivella') return false;
+    var v = W.cella(a, e.x, e.y).v;
+    return (a.ris[v] || 0) >= cap * 0.5;
+  }
+  var lista = a.edifici.filter(function (e) { return e.t !== 'nucleo' && !e.cant && e.lvl > 0 && e.lvl < G.livelloNucleo() && G.prossimoLivello(e) && !abbonda(e); })
     .sort(function (x, y) { return (x.lvl + (peso[x.t] || 0) * 0.3) - (y.lvl + (peso[y.t] || 0) * 0.3); });
   for (i = 0; i < lista.length; i++) {
     p = G.prossimoLivello(lista[i]);
@@ -465,6 +488,14 @@ var ultimoAcquisto = 0, fermo = '';
 while (vivo && Z.state.tempo < limite) {
   G.tick(passo);
   if (G.casa().fame) secondiFame += passo;
+  if (Math.floor(Z.state.tempo) !== Math.floor(Z.state.tempo - passo)) {       // una volta al secondo
+    var a1 = G.casa(), tetto = G.capienza(a1);
+    for (var rr in C.risorse) {
+      if (!Z.state.scoperte[rr]) continue;
+      vista[rr] = (vista[rr] || 0) + 1;
+      if ((a1.ris[rr] || 0) >= tetto * 0.8) pieno[rr] = (pieno[rr] || 0) + 1;
+    }
+  }
   if (Z.state.tempo >= prossima) {
     prossima = Z.state.tempo + 0.5;
     var prima = acquisti.length;
@@ -478,6 +509,19 @@ while (vivo && Z.state.tempo < limite) {
 }
 
 var a = G.casa();
+if (process.argv.indexOf('--json') >= 0) {
+  var durate = {}, primaJ = 0;
+  for (var lj = 2; lj <= 10; lj++) { if (livelli[lj] != null) { durate[lj] = Math.round(livelli[lj] - primaJ); primaJ = livelli[lj]; } }
+  var buchiJ = [];
+  for (var ij = 1; ij < acquisti.length; ij++) buchiJ.push({ d: Math.round(acquisti[ij].t - acquisti[ij - 1].t), cosa: acquisti[ij].cosa });
+  buchiJ.sort(function (p, q) { return q.d - p.d; });
+  var pienoJ = {};
+  for (var kj in vista) pienoJ[kj] = Math.round(100 * (pieno[kj] || 0) / vista[kj]);
+  var finaleJ = {};
+  for (var fj in a.ris) finaleJ[fj] = Math.floor(a.ris[fj]);
+  console.log('JSON ' + JSON.stringify({ finita: !vivo && !fermo, fermo: fermo, totale: Math.round(Z.state.tempo), durate: durate, attese: buchiJ.slice(0, 3), fame: Math.round(secondiFame),
+    acquisti: acquisti.length, pieno: pienoJ, finale: finaleJ, spazio: G.capienza(a) }));
+}
 console.log('');
 if (fermo) console.log('BLOCCATO a ' + mmss(Z.state.tempo) + ': ' + fermo);
 else if (vivo) console.log('NON FINITA dopo ' + mmss(Z.state.tempo) + ' — ferma su: ' + G.missione().m.titolo);
@@ -496,6 +540,8 @@ var buchi = [];
 for (var i = 1; i < acquisti.length; i++) buchi.push({ d: acquisti[i].t - acquisti[i - 1].t, t: acquisti[i].t, cosa: acquisti[i].cosa });
 buchi.sort(function (p, q) { return q.d - p.d; });
 console.log('\nColoni rimasti senza cibo per ' + mmss(secondiFame) + ' in tutto.');
+console.log('\nQuanto tempo ogni risorsa è rimasta ammucchiata (magazzino pieno per più dell\'80%), da quando l\'hai scoperta:');
+console.log('  ' + Object.keys(C.risorse).filter(function (k) { return vista[k]; }).map(function (k) { return k + ' ' + Math.round(100 * (pieno[k] || 0) / vista[k]) + '%'; }).join(' · '));
 console.log('\nAcquisti: ' + acquisti.length + ' in tutto, uno ogni ' + Math.round(Z.state.tempo / Math.max(1, acquisti.length)) + ' secondi in media.');
 console.log('Le attese più lunghe tra un acquisto e l\'altro:');
 buchi.slice(0, 6).forEach(function (b) { console.log('  ' + mmss(b.d).padStart(6) + '  prima di "' + b.cosa + '" (a ' + mmss(b.t) + ')'); });

@@ -271,10 +271,12 @@ const stato = (page, f) => page.evaluate(f);
   const datiPrima = await stato(page, () => ZARS.Game.A().ris.dati);
   await stato(page, () => ZARS.debug.avanti(20));
   controlla('il Laboratorio produce Dati', await stato(page, () => ZARS.Game.A().ris.dati) > datiPrima);
-  await page.locator('#panel [data-act="ricerca"][data-id="punte"]').tap();
+  controlla('la ricerca di Briciola non c\'è più nel Laboratorio', await page.locator('#panel [data-act="ricerca"][data-id="punte"]').count() === 0);
+  const cantierePrima = await stato(page, () => ZARS.Game.prossimoLivello(ZARS.Game.trova(ZARS.Game.A(), 'laboratorio')).tempo);
+  await page.locator('#panel [data-act="ricerca"][data-id="cantieri"]').tap();
   await page.waitForTimeout(300);
-  controlla('si compra una ricerca', await stato(page, () => ZARS.state.ricerche.punte) === 1);
-  controlla('la ricerca fa scavare più in fretta', await stato(page, () => ZARS.Game.effetto('punte')) > 1);
+  controlla('si compra una ricerca', await stato(page, () => ZARS.state.ricerche.cantieri) === 1);
+  controlla('la ricerca accorcia i cantieri', await stato(page, () => ZARS.Game.prossimoLivello(ZARS.Game.trova(ZARS.Game.A(), 'laboratorio')).tempo) < cantierePrima);
   // due lavoratori nella Fonderia di livello 4
   await stato(page, () => { const a = ZARS.Game.A(); a.edifici.forEach(b => { b.w = 0; }); });
   const fo = await stato(page, () => { const b = ZARS.Game.trova(ZARS.Game.A(), 'fonderia'); return { x: b.x, y: b.y }; });

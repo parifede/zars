@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.10',
+    versione: '0.11',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -76,7 +76,11 @@
     filone: {
       resaScoperta: 3,     // quanto ti dà quando lo scopri scavando
       tempoManuale: 3,     // secondi per estrarre a mano (diviso la velocità del trapano)
-      lentezza: { zarsite: 6 }   // i filoni rari si estraggono più piano (6 = sei volte più piano)
+      // quanto è lento un filone (a mano e con la trivella): 2 = rende la metà, 0.5 = rende il doppio.
+      // La regolite è roccia comune e viene su in fretta; ghiaccio e titanio vengono su piano; la zarsite è rara.
+      // Regola delle catene: a parità di livello 2 trivelle danno il grezzo che fonde 1 fonderia
+      // (controlla con: node tools/rapporti.js).
+      lentezza: { zarsite: 6, regolite: 0.5, ghiaccio: 2, titanioGrezzo: 2 }
     },
 
     /* ---------------- COLONI ---------------- */
@@ -311,7 +315,7 @@
           { titanio: 290, circuiti: 170, zarsite: 25 }
         ],
         tempi: [8, 20, 35, 50, 60, 70, 80, 90, 100, 110],
-        ciclo: [3, 2.3, 1.9, 1.6, 1.4, 1.25, 1.15, 1.05, 0.95, 0.9]      // secondi per estrarre 1 pezzo, per ogni lavoratore
+        ciclo: [3, 2.15, 1.65, 1.35, 1.15, 1, 0.88, 0.79, 0.71, 0.65]     // secondi per estrarre 1 pezzo, per ogni lavoratore (a parità di livello 2 trivelle danno quello che fonde 1 fonderia)
       }
     },
 
@@ -337,11 +341,11 @@
        da = cosa consuma, a = cosa produce, nucleo = livello che la sblocca */
     ricette: {
       fonderia: [
-        { id: 'ferro',   nome: 'Lingotto di ferro',   da: { ferroGrezzo: 2 },        a: { ferro: 1 },   tempo: 6 },
-        { id: 'rame',    nome: 'Lingotto di rame',    da: { rameGrezzo: 2 },         a: { rame: 1 },    tempo: 7 },
-        { id: 'vetro',   nome: 'Vetro',               da: { silicio: 2 },            a: { vetro: 1 },   tempo: 8 },
-        { id: 'acciaio', nome: 'Acciaio',             da: { ferro: 2, regolite: 2 }, a: { acciaio: 1 }, tempo: 10, nucleo: 5 },
-        { id: 'titanio', nome: 'Lingotto di titanio', da: { titanioGrezzo: 2 },      a: { titanio: 1 }, tempo: 12, nucleo: 6 }
+        { id: 'ferro',   nome: 'Lingotto di ferro',   da: { ferroGrezzo: 2 },        a: { ferro: 1 },   tempo: 3 },
+        { id: 'rame',    nome: 'Lingotto di rame',    da: { rameGrezzo: 2 },         a: { rame: 1 },    tempo: 3 },
+        { id: 'vetro',   nome: 'Vetro',               da: { silicio: 2 },            a: { vetro: 1 },   tempo: 3 },
+        { id: 'acciaio', nome: 'Acciaio',             da: { ferro: 1, regolite: 2 }, a: { acciaio: 1 }, tempo: 10, nucleo: 5 },
+        { id: 'titanio', nome: 'Lingotto di titanio', da: { titanioGrezzo: 2 },      a: { titanio: 1 }, tempo: 6, nucleo: 6 }
       ],
       officina: [
         { id: 'componenti', nome: 'Componenti', da: { ferro: 1, rame: 1 },  a: { componenti: 1 }, tempo: 8 },
@@ -360,7 +364,9 @@
        livello del Laboratorio: vedi "laboratorioPerLivello".                */
     laboratorioPerLivello: [1, 3, 5, 7, 9],      // il livello 1 delle ricerche vuole il Laboratorio a 1, il 2 a 3...
     ricerche: {
-      punte:     { nome: 'Punte al diamante',   effetto: 0.12, desc: 'Briciola scava e estrae più in fretta.',
+      // ("Punte al diamante", che faceva scavare Briciola più in fretta, è tenuta da parte per quando
+      //  ci saranno altri asteroidi da scavare. Chi l'aveva già comprata si ritrova Cantieri rapidi.)
+      cantieri:  { nome: 'Cantieri rapidi',     effetto: 0.15, desc: 'Costruzioni e miglioramenti finiscono prima.',
                    costi: [{ dati: 40, acciaio: 40 }, { dati: 110, acciaio: 110 }, { dati: 290, titanio: 80 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 60 }] },
       semi:      { nome: 'Semi scelti',         effetto: 0.10, desc: 'Ogni raccolto dà più cibo.',
                    costi: [{ dati: 40, ghiaccio: 75 }, { dati: 110, ghiaccio: 220 }, { dati: 290, vetro: 190 }, { dati: 650, vetro: 500 }, { dati: 1300, circuiti: 320, zarsite: 40 }] },
@@ -510,10 +516,10 @@
         tipo: 'edificio', edificio: 'robot', n: 1, premio: { circuiti: 15 } },
       { titolo: 'Il cuore di Zars', testo: 'In fondo a tutto c\'è un filone di Zarsite. Raggiungilo e montaci una Trivella.',
         tipo: 'totale', ris: 'zarsite', n: 80, premio: { zarsite: 10 } },
+      { titolo: 'Otto volante', testo: 'Porta il Nucleo al livello 8: c\'è posto per un secondo Laboratorio.',
+        tipo: 'nucleo', n: 8, premio: { titanio: 40 } },
       { titolo: 'Sapere è potere', testo: 'Arriva a 16 livelli di ricerca in tutto (migliora anche il Laboratorio).',
         tipo: 'ricerche', n: 16, premio: { dati: 100 } },
-      { titolo: 'Otto volante', testo: 'Porta il Nucleo al livello 8.',
-        tipo: 'nucleo', n: 8, premio: { titanio: 40 } },
       { titolo: 'Una vera città', testo: 'Arriva a 60 coloni.',
         tipo: 'coloni', n: 60, premio: { cibo: 800 } },
       { titolo: 'Gruviera', testo: 'Scava 95 rocce in tutto: ormai l\'asteroide è quasi tutto stanze.',

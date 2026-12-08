@@ -425,7 +425,7 @@
       }
       var c = def.costi[0], pieno = n >= max;
       h += '<div class="riga"><div class="rtesto"><b>' + def.nome + ' <span class="cnt">' + n + '/' + max + '</span></b><small>' + def.desc + '</small>' + costo(a, c) + '</div>' +
-        bottone('Costruisci', 'costruisci', { dati: { t: t }, spento: pieno || !G.ha(a, c), sotto: def.tempi[0] + 's' }) + '</div>';
+        bottone('Costruisci', 'costruisci', { dati: { t: t }, spento: pieno || !G.ha(a, c), sotto: G.tempoCantiere(def.tempi[0]) + 's' }) + '</div>';
     }
     return h;
   }

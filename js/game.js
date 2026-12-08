@@ -130,11 +130,13 @@
   }
 
   G.trapano = function () { return C.trapani[Z.state.trapano]; };
+  /* quanti secondi dura un cantiere (costruire o migliorare), contando la ricerca "Cantieri rapidi" */
+  G.tempoCantiere = function (sec) { return Math.max(1, Math.round(sec / G.effetto('cantieri'))); };
 
   /* Quanti secondi serve per finire un lavoro in coda */
   G.lentezza = function (ris) { return (C.filone.lentezza || {})[ris] || 1; };
   G.tempoLavoro = function (a, it) {
-    var vel = G.trapano().velocita * G.effetto('punte');
+    var vel = G.trapano().velocita * G.effetto('punte');      // 'punte' = ricerca che tornerà con gli altri asteroidi (per ora vale 1)
     if (it.k === 'estrai') return C.filone.tempoManuale * G.lentezza((W.cella(a, it.x, it.y) || {}).v) / vel;
     return W.strato(a, it.y).tempoScavo / vel;
   };
@@ -276,7 +278,7 @@
     paga(a, costo);
     var b = {
       id: Z.state.prossimoId++, t: tipo, x: x, y: y,
-      lvl: 0, w: 0, cant: { t: 0, tot: def.tempi[0] }, spesa: {}
+      lvl: 0, w: 0, cant: { t: 0, tot: G.tempoCantiere(def.tempi[0]) }, spesa: {}
     };
     segnaSpesa(b, costo);
     a.edifici.push(b);
@@ -291,11 +293,11 @@
   G.prossimoLivello = function (b) {
     if (b.t === 'nucleo') {
       var n = C.nucleo[b.lvl + 1];
-      return n ? { costo: n.costo, tempo: n.tempo } : null;
+      return n ? { costo: n.costo, tempo: G.tempoCantiere(n.tempo) } : null;
     }
     var def = C.edifici[b.t];
     if (b.lvl >= def.costi.length) return null;
-    return { costo: def.costi[b.lvl], tempo: def.tempi[b.lvl] };
+    return { costo: def.costi[b.lvl], tempo: G.tempoCantiere(def.tempi[b.lvl]) };
   };
 
   G.migliora = function (b) {

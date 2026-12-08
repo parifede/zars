@@ -74,6 +74,10 @@
     if (!st.stat) st.stat = { scavate: 0 };
     if (!st.visti) st.visti = {};
     if (!st.ricerche) st.ricerche = {};
+    if (st.ricerche.punte) {            // ricerca tolta (v0.11): i livelli comprati passano a "Cantieri rapidi"
+      st.ricerche.cantieri = Math.max(st.ricerche.cantieri || 0, st.ricerche.punte);
+      delete st.ricerche.punte;
+    }
     if (!st.velocita) st.velocita = 1;
     st.v = VERSIONE;
     return st;

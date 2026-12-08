@@ -3,10 +3,11 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 8 dicembre 2026
-**Siamo qui:** versione 0.10. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
+**Siamo qui:** versione 0.11. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
 ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
 Tutta la parte "tecnica" (tocchi, audio, grafica) è stata provata da te su iPhone e **confermata**.
-**Si sta sistemando il gameplay** con le tue osservazioni dalla partita vera (per ora: cibo e fonderie).
+**Si sta sistemando il gameplay** con le tue osservazioni dalla partita vera: cibo e fonderie (0.10),
+poi **bilanciamento delle catene e del ritmo** (0.11, con i criteri del tuo assistente).
 La prossima fase grande resta la Fase 2: mappa della Cintura e viaggi.
 
 ---
@@ -86,6 +87,41 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   accanto alla pausa: la apre e la chiude (c'è anche una X sulla striscia). Da chiusa, quando un obiettivo
   è pronto il tasto prende il bordo giallo e un numerino. La scelta resta salvata nella partita.
 
+**Gameplay: catene e ritmo (versione 0.11, dalle tue osservazioni al Nucleo 5-6)**
+- Il problema: il grezzo restava ammucchiato al tetto (rame, silicio e titanio per il 60–65% del tempo),
+  i lingotti mancavano sempre, c'erano livelli lunghissimi (7→8 più di un'ora) e attese fino a 7 minuti.
+  E la ricerca che fa scavare Briciola più in fretta non serviva, con l'asteroide ormai tutto scavato.
+- Metodo (deciso col tuo assistente): **un numero alla volta**, e dopo ogni cambio il giocatore automatico
+  rigioca tutta la partita e si confronta prima/dopo.
+- **La regola delle catene:** a parità di livello, **2 trivelle danno il grezzo che fonde 1 fonderia**,
+  e **1 fonderia di lingotti tiene in piedi le macchine che vengono dopo**. Si controlla con
+  `node tools/rapporti.js`, che stampa la tabella.
+- Cosa è cambiato, in ordine:
+  1. Ricerca "Punte al diamante" (Briciola) **tolta** dal Laboratorio; al suo posto **"Cantieri rapidi"**
+     (costruzioni e miglioramenti finiscono prima, +15% a livello). Chi aveva già comprato la vecchia
+     si ritrova gli stessi livelli nella nuova. La vecchia torna quando ci saranno altri asteroidi.
+  2. Lingotto di ferro: da 6 a **3 secondi**.
+  3. Lingotto di rame: da 7 a **3 secondi**.
+  4. Acciaio: **1 lingotto di ferro** invece di 2 (più 2 regolite).
+  5. Vetro: da 8 a **3 secondi**.
+  6. Lingotto di titanio: da 12 a **6 secondi**.
+  7. I filoni di **regolite rendono il doppio** (era lei il vero tappo da metà partita in poi).
+  8. I filoni di **ghiaccio rendono la metà** (ne arrivava 5 volte quello che serve alle piante).
+  9. I filoni di **titanio rendono la metà** (così anche per il titanio 2 trivelle = 1 fonderia).
+  10. Obiettivo "Sapere è potere" (16 ricerche) spostato **dopo** il Nucleo 8 (prima teneva fermi al 7).
+  11. Trivelle: velocità dei livelli alti allineata alle fonderie (prima restavano indietro fino al 28%).
+  - Prova scartata: alzare il costo del Nucleo 7 per allungare il livello 6→7 (non cambiava niente).
+- Risultato col giocatore automatico (prima → dopo):
+  - grezzo ammucchiato: ferro 31% → 5%, rame 65% → 4%, silicio 66% → 2%, titanio 61% → 0%, ghiaccio 71% → 6%;
+  - livelli: 4→5 da 25 a 16 minuti, 5→6 da 24 a 14, 7→8 da 77 a 14, 9→10 da 47 a 32;
+  - attesa più lunga senza acquisti: da 6:42 a 2:47; un acquisto ogni 17 secondi (prima 35);
+  - partita intera: da 3h43 a **2h02** (i buchi sono stati tolti, non riempiti);
+  - i coloni non restano mai senza cibo.
+- Cose da sapere: il livello 6→7 è corto (3–4 minuti per il giocatore automatico); il cibo resta spesso
+  pieno (28% del tempo) perché è la scorta di sicurezza e serve a pagare i livelli del Nucleo.
+- Anche il giocatore automatico è stato corretto: non potenzia più le trivelle di un minerale che ha già
+  mezzo magazzino pieno, e le potenzia subito se a una fonderia manca il grezzo.
+
 **Gameplay: cibo e fonderie (versione 0.10, dalle tue osservazioni al Nucleo 5)**
 - Il problema: eri sempre pieno di cibo anche con le cupole lasciate indietro, quindi le ricerche sul cibo
   non servivano; e con 3 fonderie per 4 cose da fondere dovevi cambiare ricetta di continuo
@@ -110,8 +146,11 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 **Quanto dura**
 - Il giocatore automatico (`tools/bot.js`), che non sbaglia e non si ferma mai, finisce i 50 obiettivi
-  in **circa 3 ore e 40** a velocità ×1, con 365 acquisti (uno ogni 37 secondi) e mai più di 7–8 minuti
-  senza comprare niente. Una persona vera ci mette più o meno il doppio, e dopo resta da portare tutto al massimo.
+  in **circa 2 ore** a velocità ×1 (versione 0.11; erano 3 ore e 40 nella 0.10), con 424 acquisti
+  (uno ogni 17 secondi) e mai più di 3 minuti senza comprare niente. Una persona vera ci mette più o
+  meno il doppio, e dopo resta da portare tutto al massimo.
+- Se la partita sembra troppo svelta: si alzano i costi dei livelli alti in `js/config.js`
+  (il giocatore automatico ha un interruttore per provarlo senza toccare il file: `ZARS_SCALA`).
 - I timer di costruzione non superano mai i 2 minuti.
 
 **Grafica (pixel art, approvata)**
@@ -147,12 +186,11 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
    le risorse degli altri asteroidi.
 2. **Fase 3 — i razzetti:** un "molo" da costruire su tutti e due gli asteroidi, e razzetti da carico
    che fanno avanti e indietro portando solo materiali.
-3. **Gameplay: in attesa delle tue osservazioni** (stai giocando la partita vera, eri al Nucleo 3-4).
+3. **Gameplay: in attesa delle tue osservazioni** (stai giocando la partita vera, eri al Nucleo 5-6).
+   Da sentire giocando dopo la 0.11: se la partita ora è troppo svelta; se il livello 6→7 è troppo corto.
    Cose che ho notato io e che restano da valutare:
    - i messaggi compaiono sotto la barra in alto e per qualche secondo coprono Nucleo e cupole
      (spostarli in basso?);
-   - a fine partita il materiale grezzo avanza e i lingotti scarseggiano: va bene (è un invito a
-     migliorare le Fonderie), ma si può addolcire;
    - un tasto "fai quello che manca di più" per le macchine, se cambiare ricetta a mano stanca;
    - il bilanciamento è stato misurato solo col giocatore automatico: come si sente giocando lo dici tu;
    - idea: un limite già impostato per le ricette che consumano lingotti (acciaio, circuiti), così una
@@ -231,6 +269,15 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Andando avanti, le cose vecchie devono andare da sole: una fonderia per ricetta, senza dover cambiare
   ricetta a mano di continuo.
 
+**Come si bilancia (criteri del tuo assistente, 8/12)**
+1. Rapporti nelle catene: quello che esce da una macchina deve essere quello che mangia la successiva.
+   Regola scelta: 2 trivelle = 1 fonderia a parità di livello. Il grezzo non deve ammucchiarsi.
+2. Ogni risorsa deve servire fino a fine partita.
+3. Ritmo: niente buchi lunghi; o si accorciano o si riempiono di acquisti utili.
+4. Un numero alla volta: dopo ogni modifica si rilancia il giocatore automatico e si guarda prima/dopo.
+- Una ricerca che non serve più non resta nel Laboratorio (Briciola: torna con gli altri asteroidi,
+  che avranno roccia più dura).
+
 **Regole di gioco decise strada facendo**
 - La produzione automatica si ferma quando il magazzino è pieno; quello che prendi a mano entra sempre.
 - Smontare un edificio ridà indietro tutto quello che è costato.
@@ -239,6 +286,9 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Senza cibo i coloni lavorano a metà velocità: non muore nessuno.
 - Il livello delle ricerche dipende dal livello del Laboratorio (1, 3, 5, 7, 9).
 - Gli obiettivi si aggiungono solo in fondo alla lista, mai in mezzo (altrimenti le partite salvate si confondono).
+  Si possono scambiare di posto solo obiettivi a cui non sei ancora arrivato (fatto una volta, nella 0.11,
+  dal numero 42 in su).
+- I filoni non rendono tutti uguale: regolite il doppio, ghiaccio e titanio la metà, zarsite un sesto.
 
 **Tocchi e interfaccia (regole imparate l'8/12, valgono per tutto quello che arriva)**
 - Mai riscrivere pezzi di pagina di continuo: i numeri che cambiano spesso si aggiornano "sul posto".
@@ -275,7 +325,8 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 | `js/main.js` | avvio e "battito" del gioco (il tempo che passa) |
 | `audio/zars-tema.mp3` | la colonna sonora (copia leggera dell'originale) |
 | `fonts/` | il font Jersey 15 e la sua licenza |
-| `tools/bot.js` | giocatore automatico: `node tools/bot.js` dice quanto dura la partita e dove si aspetta |
+| `tools/bot.js` | giocatore automatico: `node tools/bot.js` dice quanto dura la partita, dove si aspetta e cosa si ammucchia |
+| `tools/rapporti.js` | tabella dei rapporti nelle catene: `node tools/rapporti.js` (trivelle ↔ fonderie ↔ officine) |
 | `tools/prova.js` | prova automatica nel browser (serve Playwright) |
 | `tools/salvataggio-v1.txt` | una partita della versione vecchia, usata dalla prova |
 | `tools/disegni.html` | una pagina che mostra tutti i disegnini ingranditi |
@@ -287,6 +338,8 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Sul computer: nella cartella del gioco `python3 -m http.server 8765`, poi apri `http://localhost:8765`.
 - Dalla console del browser: `ZARS.debug.avanti(60)` fa passare 60 secondi, `ZARS.debug.dai('ferro', 50)` regala risorse.
 - `node tools/bot.js` → tempi degli obiettivi con un giocatore perfetto (`--acquisti` per vedere ogni acquisto).
+  In fondo dice per quanto tempo ogni risorsa è rimasta ammucchiata (magazzino pieno oltre l'80%).
+- `node tools/rapporti.js` → la tabella dei rapporti: l'ultima riga di ogni minerale deve restare vicina a 1.00.
 - `node tools/prova.js` → la prova col "dito" (con il server acceso).
 - Per cambiare un numero: aprire `js/config.js`, cambiarlo, ricaricare la pagina. Poi `node tools/bot.js`
   per vedere se la partita resta scorrevole.
