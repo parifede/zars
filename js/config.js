@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.5',
+    versione: '0.6',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -31,8 +31,8 @@
        Dal menu si sceglie il volume: basso, medio, alto (oppure spento).
        Qui sotto c'è quanto vale ognuno dei tre livelli (1 = volume pieno).        */
     audio: {
-      volumiSuoni: [0.6, 1, 1.6],        // effetti: bassi, medi, alti
-      volumiMusica: [0.2, 0.45, 0.9],    // musica: bassa, media, alta
+      volumiSuoni: [0.3, 0.5, 0.8],      // effetti: bassi, medi, alti
+      volumiMusica: [0.1, 0.22, 0.45],   // musica: bassa, media, alta
       musica: ['audio/zars-tema.mp3']
     },
 

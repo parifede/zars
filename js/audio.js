@@ -12,8 +12,8 @@
 
   var A = Z.Audio = {};
   var C = Z.CONFIG.audio || {};
-  var VOL_SUONI = C.volumiSuoni || [0.6, 1, 1.6];        // bassi, medi, alti
-  var VOL_MUSICA = C.volumiMusica || [0.2, 0.45, 0.9];   // bassa, media, alta
+  var VOL_SUONI = C.volumiSuoni || [0.3, 0.5, 0.8];      // bassi, medi, alti
+  var VOL_MUSICA = C.volumiMusica || [0.1, 0.22, 0.45];  // bassa, media, alta
   var ctx = null, uscita = null, rumore = null;
   var ultimo = {}, recenti = [];
   var CHIAVE = 'zars-opzioni';

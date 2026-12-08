@@ -3,7 +3,7 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 8 dicembre 2026
-**Siamo qui:** versione 0.5. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
+**Siamo qui:** versione 0.6. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
 ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
 La prossima fase grande è la Fase 2: mappa della Cintura e viaggi.
 
@@ -33,7 +33,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 3. Cosa è fatto
 
-**Il gioco (versione 0.5)**
+**Il gioco (versione 0.6)**
 - Asteroide "Casa" a griglia: 9 colonne, fino a 16 righe, **5 strati**: Crosta, Mantello, Profondo, Abisso, Cuore.
   104 rocce da scavare, 14 filoni che non finiscono mai, tasche di minerale.
 - Scavo con il robot Briciola: fila di scavo, **trapani Mk1 → Mk5** (ognuno buca uno strato più duro).
@@ -168,6 +168,8 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - La musica deve stare **sotto** gli effetti: è un sottofondo (dopo la prima prova era "veramente troppo alta").
   Musica ed effetti passano dallo stesso mixer, così il volume si regola dal menu su ogni dispositivo.
 - Su iPhone/iPad, **col telefono in silenzioso tace tutto**, musica compresa (chiesto l'8/12).
+- Tutti i volumi dimezzati rispetto alla prima taratura (chiesto l'8/12): i tre livelli valgono
+  0.3 / 0.5 / 0.8 per gli effetti e 0.1 / 0.22 / 0.45 per la musica (stanno in `js/config.js`).
 
 **Regole di gioco decise strada facendo**
 - La produzione automatica si ferma quando il magazzino è pieno; quello che prendi a mano entra sempre.
