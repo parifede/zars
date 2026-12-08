@@ -3,7 +3,7 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 8 dicembre 2026
-**Siamo qui:** versione 0.8. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
+**Siamo qui:** versione 0.9. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
 ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
 La prossima fase grande è la Fase 2: mappa della Cintura e viaggi.
 
@@ -33,7 +33,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 3. Cosa è fatto
 
-**Il gioco (versione 0.8)**
+**Il gioco (versione 0.9)**
 - Asteroide "Casa" a griglia: 9 colonne, fino a 16 righe, **5 strati**: Crosta, Mantello, Profondo, Abisso, Cuore.
   104 rocce da scavare, 14 filoni che non finiscono mai, tasche di minerale.
 - Scavo con il robot Briciola: fila di scavo, **trapani Mk1 → Mk5** (ognuno buca uno strato più duro).
@@ -78,6 +78,8 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   su iPhone il mixer dell'audio a volte resta muto anche se dice di essere acceso. Ora al rientro il gioco
   controlla se l'audio va davvero (guarda se il suo orologio avanza) e, se è incantato, al primo tocco lo
   ricrea: i suoni tornano e la musica riprende da dov'era.
+- **Filone di regolite:** era disegnato uguale al silicio (gli mancava il suo disegno). Ora è un mucchio
+  di sassi marroncini, come la sua icona; il silicio resta a cristalli bianchi.
 - **Taccuino degli obiettivi:** la striscia dell'obiettivo occupava troppo. Ora c'è un tasto col taccuino
   accanto alla pausa: la apre e la chiude (c'è anche una X sulla striscia). Da chiusa, quando un obiettivo
   è pronto il tasto prende il bordo giallo e un numerino. La scelta resta salvata nella partita.

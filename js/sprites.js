@@ -454,8 +454,28 @@
     titanioGrezzo: ['filone-pepite',    { L: 'd', M: 'e', D: '1' }]
   };
   for (var ris in TINTE) tinta('filone-' + ris, TINTE[ris][0], TINTE[ris][1]);
+  // il filone di regolite ha un disegno tutto suo: un mucchio di sassi e polvere, come la sua icona
+  def('filone-regolite', [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '......55........',
+    '.....5556.......',
+    '....555566..55..',
+    '...55556666.566.',
+    '..5555666675566.',
+    '.555566667756667',
+    '5555666677766677',
+    '................',
+    '................'
+  ]);
   /* i colori dei minerali dentro la roccia: [colore, luce] */
   S.MINERALE = {
+    regolite: ['6', '5'],
     ghiaccio: ['d', '4'], silicio: ['4', '3'], zarsite: ['f', '4'],
     ferroGrezzo: ['8', '9'], rameGrezzo: ['c', 'd'], titanioGrezzo: ['e', 'd']
   };
