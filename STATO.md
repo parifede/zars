@@ -5,7 +5,9 @@ Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 **Ultimo aggiornamento:** 8 dicembre 2026
 **Siamo qui:** versione 0.9. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
 ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
-La prossima fase grande è la Fase 2: mappa della Cintura e viaggi.
+Tutta la parte "tecnica" (tocchi, audio, grafica) è stata provata da te su iPhone e **confermata**.
+**Adesso si parla di gameplay:** le tue osservazioni sul gioco giocato sono il prossimo passo.
+La prossima fase grande resta la Fase 2: mappa della Cintura e viaggi.
 
 ---
 
@@ -100,6 +102,17 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Sfondo: colore pieno, stelle a puntini, un pianeta con l'anello, il sole come dischetto.
 - Interfaccia a pannelli pieni, bordi spessi, angoli netti, font a pixel Jersey 15.
 
+**Confermato da te sul telefono (iPhone, Safari — 8/12 sera, versione 0.9)**
+- I tocchi sono istantanei: non serve più premere due o tre volte.
+- L'audio dopo essere usciti da Safari: con un cambio veloce riparte subito da solo; dopo un'assenza più
+  lunga riparte al primo tocco. Va bene così.
+- Il volume è giusto (livelli attuali: effetti 0.3 / 0.5 / 0.8, musica 0.1 / 0.22 / 0.45).
+- La colonna sonora "ci sta da Dio".
+- Il taccuino degli obiettivi è perfetto. Nota: la X per chiuderlo deve restare piccola (ora è 28×24 pixel).
+- Il disegno nuovo della regolite va benissimo.
+- Lo stile pixel art piace "un sacco": si tiene per tutto.
+- La scena che si intravede dietro la barra in alto quando si trascina la vista: va bene così, per ora.
+
 **Controlli fatti a ogni fase**
 - `node tools/bot.js`: partita intera, durata, attese, controllo che ogni costo stia nei magazzini.
 - `node tools/prova.js`: browser vero col "dito" — scavo, costruzione, raccolto, salvataggio e ricarica,
@@ -112,16 +125,15 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
    le risorse degli altri asteroidi.
 2. **Fase 3 — i razzetti:** un "molo" da costruire su tutti e due gli asteroidi, e razzetti da carico
    che fanno avanti e indietro portando solo materiali.
-3. Ritocchi da valutare dopo che ci hai giocato:
+3. **Gameplay: in attesa delle tue osservazioni** (stai giocando la partita vera, eri al Nucleo 3-4).
+   Cose che ho notato io e che restano da valutare:
    - i messaggi compaiono sotto la barra in alto e per qualche secondo coprono Nucleo e cupole
      (spostarli in basso?);
-   - quando si trascina la vista verso l'alto, la scena si vede tra un tasto e l'altro della barra in alto
-     (mettere una fascia piena dietro la barra?);
-   - suoni e musica li ho controllati "a codice" e con le misure, ma non li posso ascoltare:
-     note, volumi e l'equilibrio tra musica ed effetti vanno regolati a orecchio tuo;
    - a fine partita il materiale grezzo avanza e i lingotti scarseggiano: va bene (è un invito a
      migliorare le Fonderie), ma si può addolcire;
-   - un tasto "fai quello che manca di più" per le macchine, se cambiare ricetta a mano stanca.
+   - un tasto "fai quello che manca di più" per le macchine, se cambiare ricetta a mano stanca;
+   - il bilanciamento è stato misurato solo col giocatore automatico: come si sente giocando lo dici tu.
+   Cose chiuse (non servono più): la fascia dietro la barra in alto (va bene senza); volumi e suoni (confermati).
 4. Più avanti: altre idee tue.
 
 ## 5. Decisioni prese
