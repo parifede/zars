@@ -16,6 +16,8 @@
   var laterale = false;
 
   UI.selezione = function () { return sel; };
+  function suono(nome) { if (Z.Audio) Z.Audio.suona(nome); }
+  var eraFatto = false;         // per suonare una volta sola quando un obiettivo è pronto
 
   /* ------------------------------------------------------------
      PEZZETTI DI HTML
@@ -80,6 +82,7 @@
 
   function spiega(r) {
     if (!r || r.ok) return;
+    if (r.perche !== 'niente') suono('no');
     switch (r.perche) {
       case 'costo':
         if (r.spazio && r.spazio.length) {
@@ -149,6 +152,9 @@
         '<div class="mis-d">' + info.m.testo + '</div>' +
         (info.n > 1 ? '<div class="bar"><i style="width:' + Math.round(info.ora / info.n * 100) + '%"></i></div>' : '') + '</div>';
     }
+    var pronto = !!(info && info.fatto);
+    if (pronto && !eraFatto && ultimaMissione !== null) suono('obiettivo');
+    eraFatto = pronto;
     if (h !== ultimaMissione) { ultimaMissione = h; $('mission').innerHTML = h; }
   }
 
@@ -259,7 +265,7 @@
       else if (b.stato === 'basta') stato = 'In pausa: ne hai già abbastanza (vedi il limite qui sotto).';
       if (stato) h += '<p class="nota avviso">' + stato + '</p>';
       h += '<div class="riga"><div class="rtesto"><b>Fermati quando ne hai</b><small>Così il colono non consuma tutto il materiale.</small></div>' +
-        '<div class="passi"><button class="btn sec" data-act="limite" data-v="-1">−</button><span>' + (b.lim > 0 ? Z.corto(b.lim) : 'sempre') + '</span>' +
+        '<div class="passi"><button class="btn sec" data-act="limite" data-v="-1">−</button><span>' + (b.lim > 0 ? Z.corto(b.lim) : 'mai') + '</span>' +
         '<button class="btn sec" data-act="limite" data-v="1">+</button></div></div>';
     } else {
       h += bottone(b.t === 'fonderia' ? 'Avvia una fusione' : 'Avvia una lavorazione', 'avvia', { classe: 'largo', sotto: b.q > 0 ? 'in fila: ' + b.q : '' });
@@ -351,7 +357,7 @@
   }
 
   function listaCostruzioni(a, dove, titolo, desc) {
-    var h = testa(titolo) + '<p class="pdesc">' + desc + '</p>';
+    var h = titolo ? testa(titolo) + '<p class="pdesc">' + desc + '</p>' : '';
     for (var t in C.edifici) {
       var def = C.edifici[t];
       if (t === 'nucleo' || def.dove !== dove) continue;
@@ -372,8 +378,8 @@
   function pannelloFilone(a, cella) {
     var h = testa('Filone di ' + nomeRis(cella.v).toLowerCase());
     h += '<p class="pdesc">Non finisce mai. Toccalo per estrarre a mano, oppure montaci una Trivella che lavora da sola.</p>';
-    h += bottone('Estrai a mano ' + ic(cella.v) + '+' + C.filone.resaManuale, 'estrai', { classe: 'largo sec' });
-    return h + listaCostruzioni(a, 'filone', '', '').replace(/^<div class="ptesta">.*?<\/div><\/div><p class="pdesc"><\/p>/, '');
+    h += bottone('Estrai a mano ' + ic(cella.v) + '+' + (G.trapano().estrae || 1), 'estrai', { classe: 'largo sec' });
+    return h + listaCostruzioni(a, 'filone');
   }
 
   function htmlPannello() {
@@ -456,7 +462,7 @@
     confermaSmonta = 0;
     $('panel').scrollTop = 0;
     aggiornaPannello(true);
-    if (sel) Z.Render.mostra(sel.x, sel.y);
+    if (sel) { Z.Render.mostra(sel.x, sel.y); suono('apri'); }
   }
 
   function tocco(px, py) {
@@ -470,18 +476,24 @@
     var cella = W.cella(a, x, y);
     if (!cella) { seleziona(null); return; }
     var b = W.edificioIn(a, x, y);
-    if (y === 0) {
-      if (b && G.haOrti(b) && !b.cant && !b.w && G.ortiPronti(b) > 0) G.raccogli(b);
-      seleziona({ x: x, y: y });
-      return;
+    // cupola o serra col raccolto pronto: il primo tocco raccoglie e basta (il pannello si apre col tocco dopo)
+    if (b && G.haOrti(b) && !b.cant && !b.w && G.ortiPronti(b) > 0) {
+      if (G.raccogli(b).ok) { suono('raccolto'); barraRisorse(); return; }
     }
+    if (y === 0) { seleziona({ x: x, y: y }); return; }
+    var r;
     if (cella.st !== W.APERTA) {
-      spiega(G.scava(x, y));
+      r = G.scava(x, y);
+      if (r.ok) suono(r.tolta ? 'togli' : 'segna');
+      spiega(r);
       if (sel) seleziona(null);
       return;
     }
-    if (!b && cella.v) spiega(G.scava(x, y));   // filone: ogni tocco è un'estrazione a mano
-    if (b && G.haOrti(b) && !b.cant && !b.w && G.ortiPronti(b) > 0) G.raccogli(b);
+    if (!b && cella.v) {                        // filone: ogni tocco è un'estrazione a mano
+      r = G.scava(x, y);
+      if (r.ok) suono('segna');
+      spiega(r);
+    }
     seleziona({ x: x, y: y });
   }
 
@@ -490,8 +502,9 @@
     var b = sel ? W.edificioIn(a, sel.x, sel.y) : null;
     var r = null;
     switch (d.act) {
-      case 'chiudi': seleziona(null); return;
+      case 'chiudi': suono('tocco'); seleziona(null); return;
       case 'info':
+        suono('tocco');
         toast(ic(d.r) + '<b>' + nomeRis(d.r) + '</b>: ne hai ' + quanto(a, d.r) + '. ' + C.risorse[d.r].desc);
         return;
       case 'costruisci': r = G.costruisci(d.t, sel.x, sel.y); break;
@@ -512,6 +525,7 @@
         else confermaSmonta = performance.now() + 3500;
         break;
     }
+    if (r && r.ok) suono({ costruisci: 'costruisci', migliora: 'costruisci', nave: 'costruisci', raccogli: 'raccolto', estrai: 'segna' }[d.act] || 'tocco');
     spiega(r);
     aggiornaPannello(true);
     barraRisorse();
@@ -526,11 +540,16 @@
       '<button class="btn largo" data-m="salva">Salva adesso</button>' +
       '<button class="btn largo sec" data-m="esporta">Esporta il salvataggio (codice)</button>' +
       '<button class="btn largo sec" data-m="importa">Importa un salvataggio</button>' +
+      '<button class="btn largo sec" data-m="suoni">' + testoSuoni() + '</button>' +
+      (Z.Audio && Z.Audio.haMusica() ? '<button class="btn largo sec" data-m="musica">' + testoMusica() + '</button>' : '') +
       '<button class="btn largo sec" data-m="aiuto">Come si gioca</button>' +
       '<button class="btn largo sec pericolo" data-m="reset">Ricomincia da capo</button>' +
       '<button class="btn largo" data-m="chiudi">Torna al gioco</button>' +
       '<p class="nota">Il gioco salva da solo ogni pochi secondi. Il tempo va avanti solo mentre giochi.</p>');
   }
+
+  function testoSuoni() { return 'Suoni: ' + (Z.Audio && Z.Audio.opzioni().suoni ? 'accesi' : 'spenti'); }
+  function testoMusica() { return 'Musica: ' + (Z.Audio && Z.Audio.opzioni().musica ? 'accesa' : 'spenta'); }
 
   function apriAiuto() {
     finestra('<h2>Come si gioca</h2><ul class="elenco">' +
@@ -543,7 +562,8 @@
       '<li><b>Macchine piene di roba grezza?</b> Sposta i coloni dalle Trivelle alle Fonderie con i tasti − e +.</li>' +
       '<li><b>Muovi la vista</b>: trascina col dito o col mouse.</li>' +
       '<li><b>In alto a destra</b>: pausa, velocità ×1 ×2 ×3 e menu.</li>' +
-      '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, Esc = chiudi.</li></ul>' +
+      '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, Esc = chiudi.</li>' +
+      '<li><b>Suoni</b>: si accendono e spengono dal menu. Su iPhone seguono il tasto silenzioso.</li></ul>' +
       '<button class="btn largo" data-m="chiudi">Ho capito</button>');
   }
 
@@ -561,6 +581,8 @@
       case 'chiudi': chiudiFinestra(); break;
       case 'salva': toast(Z.State.salva() ? 'Partita salvata.' : 'Non riesco a salvare in questo browser. Usa "Esporta".', ''); chiudiFinestra(); break;
       case 'aiuto': apriAiuto(); break;
+      case 'suoni': if (Z.Audio) { Z.Audio.cambia('suoni'); el.textContent = testoSuoni(); } break;
+      case 'musica': if (Z.Audio) { Z.Audio.cambia('musica'); el.textContent = testoMusica(); } break;
       case 'esporta':
         finestra('<h2>Esporta</h2><p>Questo codice è la tua partita. Copialo e tienilo da parte (per esempio nelle Note).</p>' +
           '<textarea id="codice" readonly>' + Z.State.esporta() + '</textarea>' +
@@ -657,6 +679,7 @@
       var t = e.target.closest('[data-r]');
       if (!t) return;
       var a = G.A(), r = t.dataset.r;
+      suono('tocco');
       if (r === '_coloni') toast(ic('colono') + '<b>Coloni</b>: ' + a.pop + ' su ' + G.letti(a) + ' letti' + (G.robot(a) ? ', più ' + G.robot(a) + ' robot' : '') + '. Senza lavoro: ' + G.liberi(a) + '.' + (a.fame ? ' Hanno fame!' : ' Ogni colono mangia 1 cibo ogni ' + C.coloni.ciboOgni + 's.'), 'lungo');
       else if (r === '_nucleo') { var n = G.trova(G.casa(), 'nucleo'); seleziona({ x: n.x, y: n.y }); }
       else toast(ic(r) + '<b>' + nomeRis(r) + '</b>: ' + Z.corto(quanto(a, r)) + ' su ' + Z.corto(G.capienza(a)) + '. ' + C.risorse[r].desc, 'lungo');
@@ -664,16 +687,17 @@
     $('mission').addEventListener('click', function (e) {
       if (e.target.closest('[data-act="ritira"]')) { G.ritira(); barraMissione(); barraRisorse(); }
     });
-    $('btnPause').addEventListener('click', function () { Z.state.pausa = !Z.state.pausa; barraRisorse(); });
+    $('btnPause').addEventListener('click', function () { suono('tocco'); Z.state.pausa = !Z.state.pausa; barraRisorse(); });
     $('btnSpeed').addEventListener('click', function () {
+      suono('tocco');
       var l = C.tempo.velocita, i = l.indexOf(Z.state.velocita);
       Z.state.velocita = l[(i + 1) % l.length];
       barraRisorse();
     });
-    $('btnMenu').addEventListener('click', apriMenu);
+    $('btnMenu').addEventListener('click', function () { suono('apri'); apriMenu(); });
     $('modal').addEventListener('click', function (e) {
       var t = e.target.closest('[data-m]');
-      if (t) azioneMenu(t.dataset.m, t);
+      if (t) { suono('tocco'); azioneMenu(t.dataset.m, t); }
       else if (e.target === $('modal') && !$('modal').querySelector('textarea')) chiudiFinestra();
     });
 

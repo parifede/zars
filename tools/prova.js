@@ -66,9 +66,15 @@ const stato = (page, f) => page.evaluate(f);
   await page.locator('#btnSpeed').tap();
   controlla('tre tocchi veloci sul tasto velocità = tre cambi (torna a ×1)', await stato(page, () => ZARS.state.velocita) === 1);
   controlla('la Cupola è in costruzione', await stato(page, () => !!ZARS.Game.trova(ZARS.Game.A(), 'cupola')));
+  await page.locator('#panel [data-act="chiudi"]').tap();
+  await page.waitForTimeout(300);
   await stato(page, () => ZARS.debug.avanti(40));
   await tocca(page, 2, 0);
   controlla('toccando la Cupola si raccoglie il cibo', await stato(page, () => ZARS.Game.A().ris.cibo || 0) > 0);
+  controlla('il primo tocco raccoglie e basta (il pannello resta chiuso)', await page.locator('#panel.open').count() === 0);
+  await tocca(page, 2, 0);
+  controlla('il secondo tocco apre il pannello della Cupola', await page.locator('#panel.open').count() === 1 && /Cupola/.test(await page.locator('#panel .ptit').textContent()));
+  controlla('i suoni partono (dopo il primo tocco)', await stato(page, () => ZARS.Audio.suonati) > 3, '(' + await stato(page, () => ZARS.Audio.suonati) + ' suoni)');
   // i pannelli non devono uscire dallo schermo
   const largo = await page.evaluate(() => document.documentElement.scrollWidth);
   controlla('niente esce di lato', largo <= 390, '(' + largo + ' px)');
@@ -76,6 +82,8 @@ const stato = (page, f) => page.evaluate(f);
   console.log('\nSalvataggio');
   await page.locator('#btnMenu').tap();
   await page.waitForTimeout(300);
+  await page.locator('[data-m="suoni"]').tap();
+  controlla('dal menu i suoni si spengono', await stato(page, () => ZARS.Audio.opzioni().suoni) === false && /spenti/.test(await page.locator('[data-m="suoni"]').textContent()));
   await page.locator('[data-m="salva"]').tap();
   const prima = await stato(page, () => ({ s: ZARS.state.stat.scavate, m: ZARS.state.missione, e: ZARS.Game.A().edifici.length }));
   await page.reload();
@@ -83,6 +91,8 @@ const stato = (page, f) => page.evaluate(f);
   const dopo = await stato(page, () => ({ s: ZARS.state.stat.scavate, m: ZARS.state.missione, e: ZARS.Game.A().edifici.length }));
   controlla('dopo aver ricaricato la partita è la stessa', JSON.stringify(prima) === JSON.stringify(dopo), JSON.stringify(dopo));
   controlla('e la presentazione non ricompare', !(await page.locator('#modal .carta').isVisible()));
+  controlla('i suoni restano spenti anche dopo aver ricaricato', await stato(page, () => ZARS.Audio.opzioni().suoni) === false);
+  await stato(page, () => { ZARS.Audio.cambia('suoni'); });
   await page.locator('#btnMenu').tap();
   await page.locator('[data-m="esporta"]').tap();
   const codice = await page.locator('#modal textarea').inputValue();
@@ -185,6 +195,24 @@ const stato = (page, f) => page.evaluate(f);
   await page.locator('#panel [data-act="togli"]').tap();
   await page.waitForTimeout(300);
   controlla('il tasto − ne toglie uno', await stato(page, () => ZARS.Game.trova(ZARS.Game.A(), 'fonderia').w) === 1);
+  await stato(page, () => { ZARS.Game.trova(ZARS.Game.A(), 'fonderia').lim = 0; });
+  await page.waitForTimeout(500);
+  const testoFo = await page.locator('#panel').textContent();
+  controlla('senza limite c\'è scritto "mai" (non "sempre")', /Fermati quando ne hai/.test(testoFo) && /mai/.test(testoFo) && !/sempre/.test(testoFo));
+  // il pannello di un filone: una sola X, e il numero giusto accanto a "Estrai a mano"
+  const fil = await stato(page, () => {
+    const Z = ZARS, W = Z.World, a = Z.Game.A();
+    for (let y = 1; y < a.h; y++) for (let x = 0; x < a.w; x++) {
+      const c = W.cella(a, x, y);
+      if (c && c.v && !W.edificioIn(a, x, y) && y <= 7) { c.st = W.APERTA; c.c = null; W.rivela(a, x, y); return { x, y }; }
+    }
+    return null;
+  });
+  await page.locator('#panel [data-act="chiudi"]').tap();
+  await page.waitForTimeout(300);
+  await tocca(page, fil.x, fil.y);
+  const testoFil = await page.locator('#panel').textContent();
+  controlla('pannello del filone: una X sola e niente scritte strane', await page.locator('#panel .pchiudi').count() === 1 && /Estrai a mano\s*\+\d/.test(testoFil) && !/undefined/.test(testoFil), testoFil.slice(0, 0));
   // un costo che non ci sta in magazzino viene spiegato
   await stato(page, () => { const a = ZARS.Game.A(); ZARS.Game.trova(a, 'nucleo').lvl = 6; ZARS.Game.trova(a, 'magazzino') && (ZARS.Game.trova(a, 'magazzino').lvl = 1); });
   const nu = await stato(page, () => { const b = ZARS.Game.trova(ZARS.Game.A(), 'nucleo'); return { x: b.x, y: b.y }; });

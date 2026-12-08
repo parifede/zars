@@ -17,12 +17,21 @@
 
   Z.CONFIG = {
 
-    versione: '0.2',
+    versione: '0.3',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
       velocita: [1, 2, 3],     // i tasti ×1 ×2 ×3
       autosalvataggio: 10      // ogni quanti secondi (veri) salva da solo
+    },
+
+    /* ---------------- SUONI E MUSICA ----------------
+       Gli effetti sono fatti col codice (js/audio.js). La musica invece è un file:
+       metti qui i nomi dei file (mp3 o m4a) e suonano uno dopo l'altro, a ripetizione. */
+    audio: {
+      volumeSuoni: 0.5,        // da 0 (muto) a 1
+      volumeMusica: 0.4,
+      musica: []               // per esempio: ['audio/zars-tema.mp3']
     },
 
     /* ---------------- RISORSE ----------------
