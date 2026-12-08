@@ -1,7 +1,12 @@
-/* ZARS — robot di prova (non fa parte del gioco).
-   Gioca una partita intera da solo, senza grafica, per controllare che
-   tutti gli obiettivi si possano finire e quanto tempo ci vuole.
-   Uso:  node tools/bot.js                                              */
+/* ZARS — giocatore automatico (non fa parte del gioco).
+   Gioca una partita intera da solo, senza grafica, per controllare che:
+   - tutti gli obiettivi si possano finire,
+   - quanto tempo ci vuole (a velocità ×1, senza mai fermarsi),
+   - non ci siano attese lunghe tra un acquisto e l'altro.
+
+   Uso:  node tools/bot.js            -> elenco degli obiettivi con i tempi
+         node tools/bot.js --acquisti -> stampa anche ogni acquisto
+   Un giocatore vero ci mette più o meno il doppio.                        */
 'use strict';
 global.window = global;
 ['config', 'util', 'world', 'state', 'game'].forEach(function (f) { require('../js/' + f + '.js'); });
@@ -9,11 +14,66 @@ global.window = global;
 var Z = global.ZARS, G = Z.Game, W = Z.World, C = Z.CONFIG;
 Z.state = Z.State.nuovo();
 
-var GREZZE = { regolite: 1, ghiaccio: 1, ferroGrezzo: 1, rameGrezzo: 1, silicio: 1, zarsite: 1 };
-var riserva = {};
+var MOSTRA_ACQUISTI = process.argv.indexOf('--acquisti') >= 0;
+var BREVE = process.argv.indexOf('--breve') >= 0;
 
-function mmss(s) { var m = Math.floor(s / 60); s = Math.floor(s % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
+/* Per fare esperimenti senza toccare config.js:
+   ZARS_SCALA="1,1,1,1,1.5,2,2.5,3,3.5,4" moltiplica costi e spazio di ogni livello. */
+(function scala() {
+  if (!process.env.ZARS_SCALA) return;
+  var k = process.env.ZARS_SCALA.split(',').map(Number);
+  function per(costo, f) { for (var r in costo) costo[r] = Math.round(costo[r] * f); }
+  var kn = process.env.ZARS_SCALA_NUCLEO ? process.env.ZARS_SCALA_NUCLEO.split(',').map(Number) : k;
+  for (var l = 2; l < C.nucleo.length; l++) { per(C.nucleo[l].costo, kn[l - 1]); C.nucleo[l].capienza = Math.round(C.nucleo[l].capienza * k[l - 1]); }
+  for (var t in C.edifici) {
+    var d = C.edifici[t];
+    if (!d.costi) continue;
+    var sb = Math.max(1, G.sbloccoA(t));
+    d.costi.forEach(function (c, i) { per(c, k[Math.max(sb, i + 1) - 1]); });
+    if (t === 'magazzino') d.capienza = d.capienza.map(function (v, i) { return Math.round(v * k[i]); });
+  }
+  for (var id in C.ricerche) C.ricerche[id].costi.forEach(function (c, i) { per(c, k[C.laboratorioPerLivello[i] + 3] || k[9]); });
+  C.trapani.forEach(function (tr) { if (tr && tr.nucleo) per(tr.costo, k[tr.nucleo - 1]); });
+})();
+var GREZZE = { regolite: 1, ghiaccio: 1, ferroGrezzo: 1, rameGrezzo: 1, silicio: 1, titanioGrezzo: 1, zarsite: 1 };
+var MACCHINA = {};            // risorsa lavorata -> tipo di macchina che la fa
+for (var tipoM in C.ricette) C.ricette[tipoM].forEach(function (r) { for (var k in r.a) MACCHINA[k] = tipoM; });
+
+var riserva = {};             // quello che sto mettendo da parte per l'acquisto principale
+var cosaAspetto = '';
+var acquisti = [];            // { t, cosa }
+var livelli = {};             // livello del Nucleo -> quando ci sono arrivato
+
+/* quanto entra al secondo di ogni risorsa (media dell'ultimo minuto) */
+var campioni = [], entrate = {};
+function misuraEntrate() {
+  var st = Z.state;
+  campioni.push({ t: st.tempo, tot: JSON.parse(JSON.stringify(st.tot)) });
+  while (campioni.length > 1 && st.tempo - campioni[0].t > 60) campioni.shift();
+  var primo = campioni[0], dt = Math.max(1, st.tempo - primo.t);
+  entrate = {};
+  for (var r in st.tot) entrate[r] = (st.tot[r] - (primo.tot[r] || 0)) / dt;
+}
+/* tra quanti secondi avrò tutto quello che ho messo da parte? (il "tappo") */
+function attesa(a) {
+  var peggio = 0;
+  for (var r in riserva) {
+    var manca = riserva[r] - (a.ris[r] || 0);
+    if (manca > 0) peggio = Math.max(peggio, manca / Math.max(entrate[r] || 0, 0.02));
+  }
+  return peggio;
+}
+
+function mmss(s) {
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); s = Math.floor(s % 60);
+  return (h ? h + 'h' + (m < 10 ? '0' : '') : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+function segna(cosa) {
+  acquisti.push({ t: Z.state.tempo, cosa: cosa });
+  if (MOSTRA_ACQUISTI) console.log(mmss(Z.state.tempo).padStart(8) + '      + ' + cosa);
+}
 function edifici(a, t) { return a.edifici.filter(function (b) { return b.t === t; }); }
+function pronti(a, t) { return a.edifici.filter(function (b) { return b.t === t && b.lvl > 0; }); }
 function codaPiena(a) { return a.coda.length >= G.trapano().coda; }
 
 function celle(a, filtro) {
@@ -27,31 +87,54 @@ function celle(a, filtro) {
 function scavabile(a, c, x, y) {
   return c.st === W.VISIBILE && W.strato(a, y).durezza <= G.trapano().potenza && W.inCoda(a, x, y) < 0;
 }
+function filoniLiberi(a) {
+  return celle(a, function (c, x, y) { return c.st === W.APERTA && c.v && !W.edificioIn(a, x, y); });
+}
+function haTrivellaSu(a, ris) {
+  return a.edifici.some(function (b) { return b.t === 'trivella' && b.lvl > 0 && W.cella(a, b.x, b.y).v === ris; });
+}
 
-function ottieni(a, ris) {
+/* ---------- comprare ---------- */
+function costruisci(a, tipo, p) {
+  var r = G.costruisci(tipo, p.x, p.y);
+  if (r.ok) segna('costruisco ' + C.edifici[tipo].nome);
+  return r.ok;
+}
+function migliora(b) {
+  var r = G.migliora(b);
+  if (r.ok) {
+    segna(C.edifici[b.t].nome + ' → livello ' + (b.lvl + 1));
+    if (b.t === 'nucleo') livelli[b.lvl + 1] = Z.state.tempo + b.cant.tot;
+  }
+  return r.ok;
+}
+
+/* procurarsi una risorsa: fa partire quello che serve per averla */
+function ottieni(a, ris, giro) {
+  giro = giro || 0;
+  if (giro > 4) return;
   if (ris === 'cibo') { if (!edifici(a, 'cupola').length) vuoleEdificio(a, 'cupola'); return; }
+  if (ris === 'dati') { if (!edifici(a, 'laboratorio').length) vuoleEdificio(a, 'laboratorio'); return; }
   if (GREZZE[ris]) {
     if (codaPiena(a)) return;
     var tasche = celle(a, function (c, x, y) { return c.c === ris && scavabile(a, c, x, y); });
     if (tasche.length) { G.scava(tasche[0].x, tasche[0].y); return; }
+    if (haTrivellaSu(a, ris)) return;
     var filoni = celle(a, function (c, x, y) { return c.st === W.APERTA && c.v === ris && !W.edificioIn(a, x, y); });
     if (filoni.length && a.coda.filter(function (i) { return i.k === 'estrai'; }).length < 2) G.scava(filoni[0].x, filoni[0].y);
     return;
   }
-  var tipo = ris === 'componenti' ? 'officina' : 'fonderia';
-  var m = edifici(a, tipo).filter(function (b) { return b.lvl > 0; })[0];
-  if (!m) { vuoleEdificio(a, tipo); return; }
-  if (m.vuole && m.vuole !== ris && (a.ris[m.vuole] || 0) < (riserva[m.vuole] || 0)) return;   // sta già facendo altro
-  m.vuole = ris;
-  if (tipo === 'officina') m.lim = Math.max(10, (riserva[ris] || 0));
-  G.scegliRicetta(m, ris);
-  var r = G.ricetta(m);
-  if (!G.ha(a, r.da)) { for (var k in r.da) if ((a.ris[k] || 0) < r.da[k]) ottieni(a, k); return; }
-  if (!m.w && !m.on && !m.q && !m.cant) G.avvia(m);
+  var tipo = MACCHINA[ris];
+  if (!tipo) return;
+  if (!pronti(a, tipo).length) { if (!edifici(a, tipo).length) vuoleEdificio(a, tipo); return; }
+  var ric = C.ricette[tipo].filter(function (r) { return r.a[ris]; })[0];
+  for (var k in ric.da) if ((a.ris[k] || 0) < ric.da[k] * 2) ottieni(a, k, giro + 1);
 }
 
-function serve(a, costo) {
+/* metto da parte per un acquisto. Ritorna true se posso già pagarlo */
+function serve(a, costo, cosa) {
   riserva = costo;
+  cosaAspetto = cosa || cosaAspetto;
   if (G.ha(a, costo)) return true;
   G.manca(a, costo).forEach(function (m) { ottieni(a, m.ris); });
   return false;
@@ -72,69 +155,176 @@ function vuoleEdificio(a, tipo) {
   if (G.conta(a, tipo) >= G.massimo(tipo)) return false;
   var p = posto(a, tipo);
   if (!p) return false;
-  if (serve(a, C.edifici[tipo].costi[0])) return G.costruisci(tipo, p.x, p.y).ok;
+  if (serve(a, C.edifici[tipo].costi[0], 'costruire ' + C.edifici[tipo].nome)) return costruisci(a, tipo, p);
   return false;
 }
 function vuoleMigliorare(a, b) {
   if (!b || b.cant) return false;
   var p = G.prossimoLivello(b);
   if (!p) return false;
-  if (serve(a, p.costo)) return G.migliora(b).ok;
+  if (b.t !== 'nucleo' && b.lvl >= G.livelloNucleo()) return false;
+  if (serve(a, p.costo, C.edifici[b.t].nome + ' al livello ' + (b.lvl + 1))) return migliora(b);
   return false;
 }
+function migliorabili(a, tipo) {
+  return edifici(a, tipo).filter(function (b) { return !b.cant && b.lvl > 0 && b.lvl < G.livelloNucleo() && G.prossimoLivello(b); })
+    .sort(function (p, q) { return p.lvl - q.lvl; });
+}
 
-/* compra una cosa "in più" solo se non tocca quello che serve all'obiettivo */
+/* Compra una cosa "in più" solo se non rallenta l'acquisto principale:
+   o non tocca quello che ho messo da parte, oppure tocca una risorsa che
+   tanto si riforma prima che arrivi quella che manca di più.             */
 function avanza(a, costo) {
-  for (var r in costo) if ((a.ris[r] || 0) - costo[r] < (riserva[r] || 0)) return false;
+  var tappo = -1;
+  for (var r in costo) {
+    var dopo = (a.ris[r] || 0) - costo[r];
+    if (dopo < 0) return false;
+    if (dopo >= (riserva[r] || 0)) continue;
+    if (tappo < 0) tappo = attesa(a);
+    if ((riserva[r] - dopo) / Math.max(entrate[r] || 0, 0.02) > tappo * 0.6) return false;
+  }
   return true;
 }
 
-function extra(a) {
-  // trivelle su tutti i filoni scoperti
-  celle(a, function (c, x, y) { return c.st === W.APERTA && c.v && !W.edificioIn(a, x, y); }).forEach(function (f) {
-    if (G.conta(a, 'trivella') < G.massimo('trivella') && avanza(a, C.edifici.trivella.costi[0])) G.costruisci('trivella', f.x, f.y);
-  });
-  // più letti se mancano braccia
-  var vogliono = a.edifici.filter(function (b) { return C.edifici[b.t].lavoratori && b.lvl > 0 && !b.w; }).length;
-  if (vogliono > G.liberi(a) && a.pop >= G.letti(a)) {
-    var p = posto(a, 'alloggio');
-    if (G.conta(a, 'alloggio') < G.massimo('alloggio') && p && avanza(a, C.edifici.alloggio.costi[0])) G.costruisci('alloggio', p.x, p.y);
-    else edifici(a, 'alloggio').forEach(function (b) {
-      var pr = G.prossimoLivello(b);
-      if (!b.cant && pr && b.lvl < G.livelloNucleo() && avanza(a, pr.costo)) G.migliora(b);
+/* ---------- i lavoratori ----------
+   Prima un colono per edificio, poi i posti in più: prima alle macchine
+   (sono loro il collo di bottiglia), poi al resto. Una trivella che ha già
+   il magazzino quasi pieno non ha bisogno di nessuno.                       */
+function lavoratori(a) {
+  var braccia = G.braccia(a), cap = G.capienza(a);
+  var voluti = {};
+  function serveDavvero(b) {
+    if (b.t !== 'trivella') return true;
+    var v = W.cella(a, b.x, b.y).v;
+    return (a.ris[v] || 0) < Math.max(cap * 0.85, riserva[v] || 0);
+  }
+  var primi = [], altri = [];
+  ['cupola', 'serra', 'trivella', 'fonderia', 'officina', 'laboratorio'].forEach(function (t) { pronti(a, t).forEach(function (b) { if (serveDavvero(b)) primi.push(b); }); });
+  ['fonderia', 'officina', 'laboratorio', 'trivella'].forEach(function (t) { pronti(a, t).forEach(function (b) { if (serveDavvero(b)) altri.push(b); }); });
+  a.edifici.forEach(function (b) { voluti[b.id] = 0; });
+  primi.forEach(function (b) { if (braccia > 0 && G.postiLavoro(b) >= 1) { voluti[b.id] = 1; braccia--; } });
+  for (var giro = 2; giro <= 4 && braccia > 0; giro++) {
+    for (var i = 0; i < altri.length && braccia > 0; i++) {
+      if (G.postiLavoro(altri[i]) >= giro && voluti[altri[i].id] === giro - 1) { voluti[altri[i].id]++; braccia--; }
+    }
+  }
+  a.edifici.forEach(function (b) { while ((b.w || 0) > voluti[b.id]) G.assegna(b, false); });
+  a.edifici.forEach(function (b) { while ((b.w || 0) < voluti[b.id] && G.assegna(b, true).ok) { /* avanti */ } });
+}
+
+/* ---------- le macchine: ognuna fa quello che manca di più ----------
+   "pienezza" = quanto ne ho rispetto a quanto ne vorrei. Una macchina
+   trasforma un lingotto in un pezzo più avanzato solo se di lingotti ne
+   ho, in proporzione, più che di pezzi: così la catena resta in equilibrio. */
+function macchine(a) {
+  var cap = G.capienza(a);
+  function voglio(r) { return Math.max(riserva[r] || 0, Math.min(cap * 0.5, 40 + cap * 0.2)); }
+  function pienezza(r) { return (a.ris[r] || 0) / voglio(r); }
+  ['fonderia', 'officina'].forEach(function (tipo) {
+    var ricette = C.ricette[tipo].filter(G.ricettaSbloccata);
+    var conto = {};                      // quante macchine ho già messo su ogni ricetta
+    pronti(a, tipo).forEach(function (m) {
+      if (m.cant) return;
+      var migliore = null, voto = 1e9;
+      ricette.forEach(function (r) {
+        var esce = Object.keys(r.a)[0];
+        var ho = a.ris[esce] || 0;
+        if (ho >= cap) return;
+        var urgente = ho < (riserva[esce] || 0);
+        var v = pienezza(esce) + (conto[r.id] || 0) * 0.3 - (urgente ? 0.5 : 0);
+        for (var k in r.da) {
+          if ((a.ris[k] || 0) < r.da[k]) return;
+          if (GREZZE[k] && k !== 'regolite') continue;                    // i grezzi servono solo a questo
+          if (pienezza(k) <= pienezza(esce) && !(urgente && (a.ris[k] || 0) - r.da[k] >= (riserva[k] || 0))) return;
+        }
+        if (v < voto) { voto = v; migliore = r; }
+      });
+      if (!migliore) { m.lim = 1; return; }
+      conto[migliore.id] = (conto[migliore.id] || 0) + 1;
+      var esce = Object.keys(migliore.a)[0];
+      G.scegliRicetta(m, migliore.id);
+      m.lim = Math.ceil(voglio(esce));
+      if (!m.w && !m.on && !m.q && (a.ris[esce] || 0) < m.lim) G.avvia(m);
     });
-  }
-  // più cupole se il cibo scarseggia
-  if ((a.ris.cibo || 0) < a.pop * 3) {
-    var pc = posto(a, 'cupola');
-    if (G.conta(a, 'cupola') < G.massimo('cupola') && pc && avanza(a, C.edifici.cupola.costi[0])) G.costruisci('cupola', pc.x, 0);
-  }
-  // magazzino appena si può
-  var pm = posto(a, 'magazzino');
-  if (G.conta(a, 'magazzino') < G.massimo('magazzino') && pm && avanza(a, C.edifici.magazzino.costi[0])) G.costruisci('magazzino', pm.x, pm.y);
-  // patate quando c'è ghiaccio
-  edifici(a, 'cupola').forEach(function (b) {
-    if (b.lvl > 0) G.scegliColtura(b, (a.ris.ghiaccio || 0) > 6 && G.livelloNucleo() >= 2 ? 'patata' : 'alga');
   });
 }
 
-/* cose che un giocatore attento sistema prima di andare avanti.
-   Ritorna true se sta lavorando a una di queste. */
-function infrastruttura(a) {
-  if (G.livelloNucleo() < 2) return false;
-  var vogliono = a.edifici.filter(function (b) { return C.edifici[b.t].lavoratori && b.lvl > 0 && !b.w; }).length;
-  if (vogliono > G.liberi(a) + (G.letti(a) - a.pop)) {
-    if (G.conta(a, 'alloggio') < G.massimo('alloggio') && posto(a, 'alloggio')) { vuoleEdificio(a, 'alloggio'); return true; }
-    var al = edifici(a, 'alloggio').filter(function (b) { return !b.cant && b.lvl < G.livelloNucleo() && G.prossimoLivello(b); })[0];
-    if (al) { vuoleMigliorare(a, al); return true; }
+/* ---------- le colture: la migliore che il ghiaccio permette ---------- */
+function colture(a) {
+  var lista = Object.keys(C.colture).filter(function (id) { return C.colture[id].nucleo <= G.livelloNucleo(); })
+    .sort(function (p, q) { return C.colture[q].resa / C.colture[q].tempo - C.colture[p].resa / C.colture[p].tempo; });
+  var ghiaccio = a.ris.ghiaccio || 0;
+  var scelta = 'alga';
+  for (var i = 0; i < lista.length; i++) {
+    var g = C.colture[lista[i]].costo.ghiaccio || 0;
+    if (ghiaccio >= g * 12 + (riserva.ghiaccio || 0)) { scelta = lista[i]; break; }
   }
-  if ((a.ris.cibo || 0) < a.pop * 2 && G.conta(a, 'cupola') < G.massimo('cupola')) { vuoleEdificio(a, 'cupola'); return true; }
-  var f = celle(a, function (c, x, y) { return c.st === W.APERTA && c.v && !W.edificioIn(a, x, y); })[0];
+  a.edifici.forEach(function (b) { if (G.haOrti(b) && b.lvl > 0) G.scegliColtura(b, scelta); });
+}
+
+/* ---------- cose che un giocatore attento sistema prima di andare avanti ---------- */
+function infrastruttura(a, costoObiettivo) {
+  var b, i;
+  // 1. lo spazio: se l'obiettivo non ci sta in magazzino, prima i magazzini
+  if (costoObiettivo && G.spazioManca(a, costoObiettivo).length) {
+    if (G.conta(a, 'magazzino') < G.massimo('magazzino') && posto(a, 'magazzino')) { vuoleEdificio(a, 'magazzino'); return true; }
+    b = migliorabili(a, 'magazzino')[0];
+    if (b) { vuoleMigliorare(a, b); return true; }
+    if (G.ricerca('scaffali') < G.livelloRicercaMax() && G.costoRicerca('scaffali')) {
+      if (serve(a, G.costoRicerca('scaffali'), 'ricerca Scaffali')) { if (G.compraRicerca('scaffali').ok) segna('ricerca Scaffali alti'); }
+      return true;
+    }
+    if (edifici(a, 'magazzino').some(function (m) { return m.cant; })) return true;      // sta già salendo
+  }
+  if (G.livelloNucleo() < 2) return false;
+  // 2. i letti: se ci sono edifici senza nessuno
+  var vuoti = a.edifici.filter(function (e) { return G.postiLavoro(e) > 0 && !e.w && !e.cant; }).length;
+  if (vuoti > G.liberi(a) + (G.letti(a) - a.pop)) {
+    if (G.conta(a, 'alloggio') < G.massimo('alloggio') && posto(a, 'alloggio')) { vuoleEdificio(a, 'alloggio'); return true; }
+    b = migliorabili(a, 'alloggio')[0];
+    if (b) { vuoleMigliorare(a, b); return true; }
+  }
+  // 3. il cibo
+  if ((a.ris.cibo || 0) < a.pop * 2) {
+    if (G.conta(a, 'cupola') < G.massimo('cupola') && posto(a, 'cupola')) { vuoleEdificio(a, 'cupola'); return true; }
+    b = migliorabili(a, 'cupola')[0] || migliorabili(a, 'serra')[0];
+    if (b) { vuoleMigliorare(a, b); return true; }
+  }
+  // 4. una trivella su ogni filone scoperto
+  var f = filoniLiberi(a)[0];
   if (f && G.conta(a, 'trivella') < G.massimo('trivella')) {
-    if (serve(a, C.edifici.trivella.costi[0])) G.costruisci('trivella', f.x, f.y);
+    if (serve(a, C.edifici.trivella.costi[0], 'costruire Trivella')) costruisci(a, 'trivella', f);
     return true;
   }
   return false;
+}
+
+/* ---------- tutto quello che si può comprare senza toccare la riserva ---------- */
+function extra(a) {
+  var i, b, p;
+  filoniLiberi(a).forEach(function (f) {
+    if (G.conta(a, 'trivella') < G.massimo('trivella') && avanza(a, C.edifici.trivella.costi[0])) costruisci(a, 'trivella', f);
+  });
+  ['alloggio', 'cupola', 'magazzino', 'fonderia', 'officina', 'laboratorio', 'serra', 'robot'].forEach(function (t) {
+    if (G.conta(a, t) >= G.massimo(t)) return;
+    p = posto(a, t);
+    if (p && avanza(a, C.edifici[t].costi[0])) costruisci(a, t, p);
+  });
+  var peso = { trivella: 0, fonderia: 1, officina: 1, cupola: 2, serra: 2, alloggio: 2, magazzino: 3, laboratorio: 3, robot: 3 };
+  var lista = a.edifici.filter(function (e) { return e.t !== 'nucleo' && !e.cant && e.lvl > 0 && e.lvl < G.livelloNucleo() && G.prossimoLivello(e); })
+    .sort(function (x, y) { return (x.lvl + (peso[x.t] || 0) * 0.3) - (y.lvl + (peso[y.t] || 0) * 0.3); });
+  for (i = 0; i < lista.length; i++) {
+    p = G.prossimoLivello(lista[i]);
+    if (avanza(a, p.costo)) migliora(lista[i]);
+  }
+  for (var id in C.ricerche) {
+    var costo = G.costoRicerca(id);
+    if (costo && G.ricerca(id) < G.livelloRicercaMax() && avanza(a, costo) && G.compraRicerca(id).ok) segna('ricerca ' + C.ricerche[id].nome + ' ' + G.ricerca(id));
+  }
+  var pr = C.trapani[Z.state.trapano + 1];
+  if (pr && (pr.nucleo || 1) <= G.livelloNucleo() && avanza(a, pr.costo) && G.miglioraTrapano().ok) segna(pr.nome);
+  b = G.trova(a, 'hangar');
+  if (b && b.lvl > 0 && !b.nv && avanza(a, C.navicella.costo) && G.costruisciNave(b).ok) segna('navicella');
 }
 
 function riempiCoda(a) {
@@ -143,26 +333,51 @@ function riempiCoda(a) {
   for (var i = 0; i < l.length && a.coda.length < G.trapano().coda - 1; i++) G.scava(l[i].x, l[i].y);
 }
 
+/* ---------- l'obiettivo del momento: cosa compro per farlo? ---------- */
+function costoObiettivo(a, m) {
+  var b;
+  switch (m.tipo) {
+    case 'nucleo': b = G.trova(a, 'nucleo'); return b.cant ? null : (G.prossimoLivello(b) || {}).costo;
+    case 'trapano': return (C.trapani[Z.state.trapano + 1] || {}).costo;
+    case 'nave': return C.navicella.costo;
+  }
+  return null;
+}
+
 function obiettivo(a, m) {
-  var st = Z.state, b;
+  var st = Z.state, b, id, migliore;
   switch (m.tipo) {
     case 'edificio':
       if (m.livello) {
-        b = edifici(a, m.edificio).sort(function (p, q) { return q.lvl - p.lvl; })[0];
-        if (!b) vuoleEdificio(a, m.edificio); else vuoleMigliorare(a, b);
+        b = edifici(a, m.edificio).filter(function (e) { return !e.cant; }).sort(function (p, q) { return q.lvl - p.lvl; })[0];
+        if (!b) { if (!edifici(a, m.edificio).length) vuoleEdificio(a, m.edificio); } else vuoleMigliorare(a, b);
       } else if (!edifici(a, m.edificio).length) vuoleEdificio(a, m.edificio);
       break;
     case 'totale': ottieni(a, m.ris); break;
     case 'coloni':
       if (G.letti(a) < m.n) {
-        if (!vuoleEdificio(a, 'alloggio')) vuoleMigliorare(a, edifici(a, 'alloggio')[0]);
+        if (!vuoleEdificio(a, 'alloggio')) vuoleMigliorare(a, migliorabili(a, 'alloggio')[0]);
       }
       break;
-    case 'trapano': if (serve(a, C.trapani[st.trapano + 1].costo)) G.miglioraTrapano(); break;
+    case 'trapano':
+      b = C.trapani[st.trapano + 1];
+      if (b && (b.nucleo || 1) <= G.livelloNucleo() && serve(a, b.costo, b.nome) && G.miglioraTrapano().ok) segna(b.nome);
+      break;
     case 'nucleo': vuoleMigliorare(a, G.trova(a, 'nucleo')); break;
     case 'nave':
       b = G.trova(a, 'hangar');
-      if (b && !b.cant && !b.nv && serve(a, C.navicella.costo)) G.costruisciNave(b);
+      if (b && !b.cant && !b.nv && serve(a, C.navicella.costo, 'navicella') && G.costruisciNave(b).ok) segna('navicella');
+      break;
+    case 'ricerche':
+      // la ricerca meno cara tra quelle che posso fare; se nessuna, alzo il Laboratorio
+      for (id in C.ricerche) {
+        var c = G.costoRicerca(id);
+        if (c && G.ricerca(id) < G.livelloRicercaMax() && (!migliore || c.dati < migliore.c.dati)) migliore = { id: id, c: c };
+      }
+      if (migliore) {
+        if (serve(a, migliore.c, 'ricerca ' + C.ricerche[migliore.id].nome) && G.compraRicerca(migliore.id).ok) segna('ricerca ' + C.ricerche[migliore.id].nome + ' ' + G.ricerca(migliore.id));
+      } else if (!edifici(a, 'laboratorio').length) vuoleEdificio(a, 'laboratorio');
+      else vuoleMigliorare(a, migliorabili(a, 'laboratorio')[0]);
       break;
   }
 }
@@ -170,41 +385,96 @@ function obiettivo(a, m) {
 function agisci() {
   var a = G.casa();
   var info = G.missione();
-  if (info && info.fatto) {
-    console.log(mmss(Z.state.tempo).padStart(6) + '  ✔ ' + (info.indice + 1) + '. ' + info.m.titolo +
-      '   [coloni ' + a.pop + ', scavate ' + Z.state.stat.scavate + ']');
+  while (info && info.fatto) {
+    if (!BREVE) console.log(mmss(Z.state.tempo).padStart(8) + '  ✔ ' + String(info.indice + 1).padStart(2) + '. ' + info.m.titolo.padEnd(28) +
+      ' [Nucleo ' + G.livelloNucleo() + ', coloni ' + a.pop + (G.robot(a) ? '+' + G.robot(a) + ' robot' : '') + ', scavate ' + Z.state.stat.scavate + ', acquisti ' + acquisti.length + ']');
     G.ritira();
     info = G.missione();
   }
   if (!info) return false;
-  edifici(a, 'cupola').forEach(function (b) { if (!b.cant && !b.w && G.ortiPronti(b)) G.raccogli(b); });
-  ['cupola', 'trivella', 'fonderia', 'officina'].forEach(function (t) {
-    edifici(a, t).forEach(function (b) { if (b.lvl > 0 && !b.w && G.liberi(a) > 0) G.assegna(b, true); });
-  });
-  riserva = {};
-  if (!infrastruttura(a)) obiettivo(a, info.m);
+  a.edifici.forEach(function (b) { if (G.haOrti(b) && !b.cant && !b.w && G.ortiPronti(b)) G.raccogli(b); });
+  lavoratori(a);          // usa ancora la riserva del giro prima
+  misuraEntrate();
+  riserva = {}; cosaAspetto = '';
+  if (!infrastruttura(a, costoObiettivo(a, info.m))) obiettivo(a, info.m);
   extra(a);
+  macchine(a);
+  colture(a);
   riempiCoda(a);
   return true;
 }
 
-/* controllo: nessun costo deve superare lo spazio disponibile a quel livello */
-(function controllaCapienze() {
-  for (var l = 2; l < C.nucleo.length; l++) {
-    var cap = C.nucleo[l - 1].capienza;
-    for (var r in C.nucleo[l].costo) {
-      if (C.nucleo[l].costo[r] > cap) console.log('ATTENZIONE: Nucleo ' + l + ' chiede ' + C.nucleo[l].costo[r] + ' ' + r + ' ma lo spazio è ' + cap);
+/* ---------- controlli sui numeri prima di partire ---------- */
+(function controlli() {
+  var l, r, t, k;
+  // ogni costo deve poter stare in magazzino con i Magazzini al massimo di quel livello
+  function spazio(liv) {
+    var n = C.nucleo[liv];
+    return n.capienza + ((n.massimi || {}).magazzino || 0) * C.edifici.magazzino.capienza[Math.min(liv, 10) - 1];
+  }
+  for (l = 2; l < C.nucleo.length; l++) {
+    for (r in C.nucleo[l].costo) {
+      if (C.nucleo[l].costo[r] > spazio(l - 1)) console.log('ATTENZIONE: il Nucleo ' + l + ' chiede ' + C.nucleo[l].costo[r] + ' ' + r + ' ma lo spazio massimo al livello ' + (l - 1) + ' è ' + spazio(l - 1));
     }
+  }
+  for (t in C.edifici) {
+    var d = C.edifici[t];
+    if (!d.costi) continue;
+    var sblocco = G.sbloccoA(t);
+    d.costi.forEach(function (c, i) {
+      var liv = Math.max(sblocco, i + 1);
+      for (k in c) {
+        if (!C.risorse[k]) console.log('ATTENZIONE: ' + t + ' usa una risorsa che non esiste: ' + k);
+        if (c[k] > spazio(liv)) console.log('ATTENZIONE: ' + d.nome + ' livello ' + (i + 1) + ' chiede ' + c[k] + ' ' + k + ' ma lo spazio massimo è ' + spazio(liv));
+      }
+    });
+    ['tempi', 'orti', 'letti', 'velocita', 'capienza', 'ciclo', 'robot', 'lavoratori'].forEach(function (campo) {
+      if (d[campo] && d[campo].length !== d.costi.length) console.log('ATTENZIONE: ' + t + '.' + campo + ' ha ' + d[campo].length + ' valori ma i livelli sono ' + d.costi.length);
+    });
+    (d.tempi || []).forEach(function (s) { if (s > 120) console.log('ATTENZIONE: ' + t + ' ha un tempo di costruzione più lungo di 2 minuti'); });
   }
 })();
 
-var passo = 0.1, limite = 4 * 3600, prossima = 0, vivo = true;
+/* ---------- la partita ---------- */
+var passo = 0.1, limite = 30 * 3600, prossima = 0, vivo = true;
+var ultimoAcquisto = 0, fermo = '';
 while (vivo && Z.state.tempo < limite) {
   G.tick(passo);
-  if (Z.state.tempo >= prossima) { prossima = Z.state.tempo + 0.5; vivo = agisci(); }
+  if (Z.state.tempo >= prossima) {
+    prossima = Z.state.tempo + 0.5;
+    var prima = acquisti.length;
+    vivo = agisci();
+    if (acquisti.length > prima) ultimoAcquisto = Z.state.tempo;
+    else if (Z.state.tempo - ultimoAcquisto > 1800) {       // mezz'ora senza comprare niente: qualcosa non va
+      fermo = 'da 30 minuti non compro niente. Aspettavo: ' + cosaAspetto + ' — manca ' + JSON.stringify(G.manca(G.casa(), riserva));
+      break;
+    }
+  }
 }
+
 var a = G.casa();
-console.log(vivo ? '\nNON FINITA dopo ' + mmss(Z.state.tempo) + ' — ferma su: ' + G.missione().m.titolo
-                 : '\nPartita finita in ' + mmss(Z.state.tempo) + ' (a velocità ×1, giocando senza pause)');
-console.log('Risorse:', JSON.stringify(a.ris));
-console.log('Edifici:', a.edifici.map(function (b) { return b.t + b.lvl; }).join(' '));
+console.log('');
+if (fermo) console.log('BLOCCATO a ' + mmss(Z.state.tempo) + ': ' + fermo);
+else if (vivo) console.log('NON FINITA dopo ' + mmss(Z.state.tempo) + ' — ferma su: ' + G.missione().m.titolo);
+else console.log('Partita finita in ' + mmss(Z.state.tempo) + ' (a velocità ×1, giocando senza pause)');
+
+console.log('\nLivelli del Nucleo:');
+var primaT = 0;
+for (var liv = 2; liv <= 10; liv++) {
+  if (livelli[liv] == null) continue;
+  console.log('  Nucleo ' + String(liv).padStart(2) + ' a ' + mmss(livelli[liv]).padStart(8) + '   (+' + mmss(livelli[liv] - primaT) + ')');
+  primaT = livelli[liv];
+}
+var buchi = [];
+for (var i = 1; i < acquisti.length; i++) buchi.push({ d: acquisti[i].t - acquisti[i - 1].t, t: acquisti[i].t, cosa: acquisti[i].cosa });
+buchi.sort(function (p, q) { return q.d - p.d; });
+console.log('\nAcquisti: ' + acquisti.length + ' in tutto, uno ogni ' + Math.round(Z.state.tempo / Math.max(1, acquisti.length)) + ' secondi in media.');
+console.log('Le attese più lunghe tra un acquisto e l\'altro:');
+buchi.slice(0, 6).forEach(function (b) { console.log('  ' + mmss(b.d).padStart(6) + '  prima di "' + b.cosa + '" (a ' + mmss(b.t) + ')'); });
+var ris = {};
+for (var r in a.ris) ris[r] = Math.floor(a.ris[r]);
+console.log('\nRisorse: ' + JSON.stringify(ris));
+console.log('Spazio: ' + G.capienza(a) + ' · coloni ' + a.pop + '/' + G.letti(a) + ' · robot ' + G.robot(a) + ' · ricerche ' + G.totaleRicerche());
+var perTipo = {};
+a.edifici.forEach(function (b) { (perTipo[b.t] = perTipo[b.t] || []).push(b.lvl); });
+console.log('Edifici: ' + Object.keys(perTipo).map(function (t) { return t + ' ' + perTipo[t].sort(function (x, y) { return y - x; }).join(','); }).join(' · '));

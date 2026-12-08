@@ -12,7 +12,7 @@
   var T = 16;                 // pixel disegnati per ogni cella
   var SU = 14;                // a che altezza della riga 0 c'è il terreno
   var MX = 12, MY = 14;       // bordo di roccia intorno alle celle (lati, fondo)
-  var CIELO = 1.45;           // celle di cielo tra la barra in alto e il terreno
+  var CIELO = 1.6;            // celle di cielo tra la barra in alto e il terreno
 
   var cv, ctx;                // la tela vera
   var buf, g;                 // la tela piccola e il suo pennello
@@ -585,10 +585,21 @@
     if (lvl >= 3) {                 // le ali di pannelli solari
       sp('pannello-sole', px - 4, y); sp('pannello-sole', px + 13, y);
     }
+    if (lvl >= 6) {                 // un secondo paio, più in basso
+      sp('pannello-sole', px - 4, y + 8); sp('pannello-sole', px + 13, y + 8);
+    }
     y -= 7;
     sp('nucleo-cima', px, y);
     r(px + 7, y, 1, 1, lampo(t, 1.6) ? 'rosso' : 'bruno');        // la lucina in cima all'antenna
     if (lvl >= 2) sp('parabola', px + 12, gy - 16);
+    if (lvl >= 8) {                 // le luci di posizione ai lati della base
+      var acc = lampo(t, 2.2);
+      r(px, gy - 3, 1, 1, acc ? 'giallo' : 'bruno'); r(px + 15, gy - 3, 1, 1, acc ? 'bruno' : 'giallo');
+    }
+    if (lvl >= 10) {                // la bandierina del Nucleo al massimo
+      var onda = lampo(t, 3) ? 0 : 1;
+      r(px + 8, y, 3, 1, 'giallo'); r(px + 8, y + 1, 3 - onda, 1, 'arancio');
+    }
   }
 
   function pianta(x, y, cresc, colore) {
@@ -626,11 +637,30 @@
     }
   }
 
+  /* una piantina piccola, per le vasche della serra */
+  function piantina(x, y, cresc, colore) {
+    var h = cresc < 0.2 ? 0 : 1 + Math.floor(cresc * 2);     // da 0 a 3 pixel
+    if (h > 0) r(x, y - h + 1, 1, h, 'verde');
+    if (h >= 2) r(x + 1, y - h + 2, 1, 1, 'verde');
+    if (cresc >= 1) r(x, y - h, 1, 1, colore);
+  }
+
   function dSotto(b, px, py, tg, attiva) {
     var nome = b.t, f = Math.floor(tg * 6) % 2;
     if (b.t === 'fonderia') nome = attiva && b.on ? (f ? 'fonderia-a' : 'fonderia-b') : 'fonderia';
     else if (b.t === 'officina') nome = attiva && b.on && f ? 'officina-b' : 'officina';
     else if (b.t === 'trivella') nome = attiva && b.w > 0 && b.stato === 'ok' && f ? 'trivella-b' : 'trivella';
+    else if (b.t === 'laboratorio') nome = attiva && b.w > 0 && b.stato === 'ok' && Math.floor(tg * 2) % 2 ? 'laboratorio-b' : 'laboratorio';
+    else if (b.t === 'robot') nome = attiva && Math.floor(tg * 1.5) % 2 ? 'robot-b' : 'robot';
+    if (b.t === 'serra' && b.orti && sp('serra', px, py)) {
+      for (var i = 0; i < b.orti.length; i++) {
+        var o = b.orti[i];
+        if (!o.c) continue;
+        var cr = C.colture[o.c];
+        piantina(px + 3 + Math.floor(i / 2) * 3, py + (i % 2 ? 12 : 7), Math.min(1, o.t / cr.tempo), cr.colore);
+      }
+      return;
+    }
     if (!sp(nome, px, py)) {                 // un edificio che non ha ancora il suo disegno
       r(px + 2, py + 4, 12, 10, 'notte'); r(px + 3, py + 5, 10, 8, 'bianco'); r(px + 3, py + 8, 10, 1, 'arancio');
     }
@@ -691,9 +721,9 @@
         if (n > 0) r(px + 2, py + T - 2, n, 1, 'arancio');
       }
       // segnali
-      if (b.t === 'cupola' && !b.w && G.ortiPronti(b) > 0) {
+      if (b.orti && !b.w && G.ortiPronti(b) > 0) {
         var salto = [0, 1, 2, 1][Math.floor(t * 5) % 4];
-        g.drawImage(S.contorno('i-cibo'), px + 3, y0 - 9 - salto);
+        g.drawImage(S.contorno('i-cibo'), px + 3, (superficie ? y0 - 9 : y0 - 4) - salto);
       }
       if (b.t === 'hangar' && b.nv === 1) barra(px + 2, gy + 3, T - 4, b.np / C.navicella.tempo, 'cielo');
       if ((b.stato === 'manca' || b.stato === 'piena') && b.w > 0 && lampo(t, 2)) sp('avviso', px + 10, y0 + 1);

@@ -5,7 +5,7 @@
 
   var S = Z.State = {};
   var CHIAVE = 'zars-salvataggio';
-  var VERSIONE = 1;           // si alza quando cambia la forma del salvataggio
+  var VERSIONE = 2;           // si alza quando cambia la forma del salvataggio
   var PREFISSO = 'ZARS1:';
   S.bloccato = false;         // true mentre si ricomincia da capo (non salvare!)
 
@@ -23,6 +23,7 @@
       tot: {},                // quanto hai raccolto in tutto, per risorsa
       stat: { scavate: 0 },
       nave: false,
+      ricerche: {},           // livello di ogni ricerca comprata
       visti: {},              // consigli già mostrati
       prossimoId: 1,
       asteroidi: {}
@@ -37,16 +38,42 @@
     return st;
   };
 
+  /* v1 -> v2: l'asteroide è diventato più profondo (5 strati).
+     Tengo tutto quello che avevi scavato e costruito, e sotto aggiungo la roccia nuova. */
+  function daV1aV2(st) {
+    var W = Z.World;
+    for (var id in st.asteroidi) {
+      var vecchio = st.asteroidi[id];
+      if (!Z.CONFIG.asteroidi[id]) continue;
+      var nuovo = W.genera(id);
+      if (nuovo.w !== vecchio.w) continue;           // forma troppo diversa: lascio com'è
+      for (var i = 0; i < vecchio.celle.length && i < nuovo.celle.length; i++) {
+        if (vecchio.celle[i]) nuovo.celle[i] = vecchio.celle[i];
+      }
+      vecchio.celle = nuovo.celle;
+      vecchio.h = nuovo.h;
+      // le rocce accanto a quelle già scavate diventano visibili
+      for (var y = 1; y < vecchio.h; y++) for (var x = 0; x < vecchio.w; x++) {
+        var c = W.cella(vecchio, x, y);
+        if (c && c.st === W.APERTA) W.rivela(vecchio, x, y);
+      }
+    }
+    st.ricerche = {};
+    st.v = 2;
+  }
+
   /* Porta un salvataggio vecchio alla forma attuale */
   function aggiorna(st) {
     if (!st || typeof st !== 'object') return null;
     if (!st.v) return null;
-    // (qui arriveranno i passaggi v1 -> v2 -> ... nelle prossime fasi)
     if (!st.asteroidi || !st.asteroidi.casa || !st.asteroidi.casa.celle) return null;
+    if (st.v < 2) daV1aV2(st);
+    // (qui arriveranno i prossimi passaggi: v2 -> v3 ...)
     if (!st.scoperte) st.scoperte = {};
     if (!st.tot) st.tot = {};
     if (!st.stat) st.stat = { scavate: 0 };
     if (!st.visti) st.visti = {};
+    if (!st.ricerche) st.ricerche = {};
     if (!st.velocita) st.velocita = 1;
     st.v = VERSIONE;
     return st;

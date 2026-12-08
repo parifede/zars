@@ -55,7 +55,9 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #stato { grid-area: stato; display: flex; gap: 4px; flex-wrap: wrap; min-height: 36px; align-items: center; }
 #controls { grid-area: ctl; display: flex; gap: 4px; }
 #mission { grid-area: mis; min-width: 0; }
-#res { display: flex; flex-wrap: wrap; gap: 3px; }
+#res { display: flex; flex-wrap: wrap; gap: 2px; }
+#res .chip { padding: 0 4px 0 2px; gap: 2px; height: 23px; font-size: 17px; }
+#stato .chip .ic + b { margin-right: 2px; }
 
 /* i tasti: una faccia piena, il bordo scuro, uno "scalino" sotto */
 .ctl {
@@ -169,6 +171,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .c { display: inline-flex; align-items: center; gap: 3px; font-size: 18px; font-variant-numeric: tabular-nums; }
 .costo .c { background: var(--pannello); border: 1px solid var(--bordo); padding: 1px 6px 1px 3px; }
 .costo .c.no { color: var(--no); border-color: var(--no); }
+.costo .c.troppo { border-style: dashed; }
+.rtesto small.blocco { color: var(--accento); }
 
 .btn {
   flex: none; min-width: 92px; min-height: 42px; padding: 4px 12px 5px;

@@ -3,8 +3,8 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 8 dicembre 2026
-**Siamo qui:** Fase 1 giocabile dall'inizio alla fine + grafica rifatta in pixel art
-(la schermata principale è in attesa del tuo "sì").
+**Siamo qui:** finita la fase "gioco lungo" (versione 0.2). Il gioco base c'è tutto, in pixel art,
+con il Nucleo fino al livello 10. La prossima è la Fase 2: mappa della Cintura e viaggi.
 
 ---
 
@@ -32,54 +32,63 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 3. Cosa è fatto
 
-**Gioco (Fase 1, "taglia piccola")**
-- Asteroide "Casa" a griglia: 9 colonne, fino a 11 righe, 3 strati (Crosta, Mantello, Cuore).
-- Scavo con il robot Briciola: fila di scavo, trapani Mk1 → Mk3 (ogni trapano buca uno strato più duro).
-- Tasche di minerale (finiscono) e filoni (non finiscono mai: si estrae a mano o con la Trivella).
-- 11 risorse: regolite, ghiaccio, ferro grezzo, rame grezzo, silicio, zarsite, lingotti di ferro,
-  lingotti di rame, vetro, componenti, cibo. Ogni risorsa ha uno spazio massimo (magazzino).
-- 8 edifici: Nucleo, Cupola, Hangar (in superficie); Alloggio, Fonderia, Magazzino, Officina (nelle grotte);
-  Trivella (sui filoni). Si migliorano di livello; il Nucleo (1–4) decide quanti e quali puoi averne.
-- Coloni: arrivano da soli se ci sono letti e cibo, mangiano, e messi in un edificio lo fanno lavorare da solo.
-  Senza cibo lavorano a metà velocità (non muore nessuno).
-- Macchine con ricette, coda a mano e limite "fermati quando ne hai N" (così non mangiano tutto il materiale).
-- 3 colture: alghe, patate di roccia, fagioli lunari.
-- 25 obiettivi in fila con premio; l'ultimo è costruire la navicella nell'Hangar.
+**Il gioco (versione 0.2)**
+- Asteroide "Casa" a griglia: 9 colonne, fino a 16 righe, **5 strati**: Crosta, Mantello, Profondo, Abisso, Cuore.
+  104 rocce da scavare, 14 filoni che non finiscono mai, tasche di minerale.
+- Scavo con il robot Briciola: fila di scavo, **trapani Mk1 → Mk5** (ognuno buca uno strato più duro).
+- **16 risorse**: regolite, ghiaccio, ferro grezzo, rame grezzo, silicio, titanio grezzo, zarsite,
+  lingotti di ferro, rame, vetro, acciaio, titanio, componenti, circuiti, cibo, dati.
+- **11 edifici**, tutti fino al **livello 10**: Nucleo, Cupola, Hangar (superficie); Alloggio, Fonderia,
+  Magazzino, Officina, Laboratorio, Serra idroponica, Stazione robot (nelle grotte); Trivella (sui filoni).
+- **Nucleo dal livello 1 al 10**: decide quanti edifici puoi avere, a che livello possono salire,
+  e sblocca colture, ricette, trapani ed edifici nuovi. Ogni livello ha qualcosa di nuovo.
+- Coloni: arrivano se ci sono letti e cibo, mangiano, lavorano negli edifici. Dal livello 4 degli edifici
+  si possono mettere **più lavoratori nello stesso posto** (2 = velocità doppia). I **robot** lavorano e non mangiano.
+- Macchine con ricette (7 in tutto), coda a mano e limite "fermati quando ne hai N".
+- **6 colture**: alghe, patate di roccia, fagioli lunari, pomodori nani, grano stellare, zucche giganti.
+- **Ricerche**: il Laboratorio produce Dati; con i Dati compri 8 ricerche da 5 livelli l'una
+  (scavo, raccolti, fonderie, officine, trivelle, spazio, razioni, dati).
+- **Spazio**: ogni risorsa ha un tetto. Dal Nucleo 6 in su i costi grossi non ci stanno senza Magazzini
+  migliori, e il gioco lo dice chiaro.
+- **50 obiettivi** in fila con premio. A metà c'è la navicella (pronta per la Fase 2), l'ultimo è una Cupola al livello 10.
 - Pausa, ×1/×2/×3, salvataggio automatico ogni 10 secondi, esporta/importa con codice (`ZARS1:...`).
+- Le partite salvate con la versione vecchia si aprono lo stesso: tengono scavi ed edifici e sotto trovano la roccia nuova.
 
-**Grafica (pixel art)**
-- Tutta la scena è in pixel art: 1 cella = 16×16 pixel, ingranditi di un numero intero, mai sfocati.
-- Asteroide di forma irregolare con gobbe e crateri, strati di roccia di colori diversi,
-  blocchi "a mattone" per le rocce che puoi scavare, grotte scure per quelle scavate.
-- Disegnini (sprite) per: Briciola, Nucleo (cresce col livello, prende parabola e pannelli solari),
-  Cupola con le piantine che crescono, Hangar e navicella, Alloggio, Fonderia (col fuoco acceso),
-  Magazzino, Officina, Trivella, filoni, lucchetti, caschetti dei coloni, icone 8×8 di tutte le risorse.
-- Sfondo: colore pieno scuro, stelle a puntini, un pianeta con l'anello, il sole come dischetto, sassi lontani.
-- Interfaccia: pannelli pieni, bordi spessi, angoli netti, tasti "a scalino", font a pixel.
+**Quanto dura**
+- Il giocatore automatico (`tools/bot.js`), che non sbaglia e non si ferma mai, finisce i 50 obiettivi
+  in **circa 3 ore e 40** a velocità ×1, con 365 acquisti (uno ogni 37 secondi) e mai più di 7–8 minuti
+  senza comprare niente. Una persona vera ci mette più o meno il doppio, e dopo resta da portare tutto al massimo.
+- I timer di costruzione non superano mai i 2 minuti.
 
-**Controlli fatti**
-- `tools/bot.js` (un giocatore automatico) finisce la Fase 1 in circa 35 minuti a ×1 giocando perfetto.
-- `tools/prova.js` (browser automatico, col "dito"): scavo, costruzione, raccolto, salvataggio e ricarica,
-  esporta/importa, pausa e velocità, verticale / orizzontale / PC, zero errori. Tutto passa.
+**Grafica (pixel art, approvata)**
+- 1 cella = 16×16 pixel, ingranditi di un numero intero, mai sfocati. 16 colori in tutto.
+- Asteroide irregolare con gobbe e crateri, 5 strati di colori diversi, blocchi "a mattone" per le rocce
+  che puoi scavare, grotte scure per quelle scavate.
+- Disegnini per tutto: Briciola, Nucleo (cresce in altezza, prende parabola, pannelli solari, luci e bandierina),
+  Cupola con le piantine, Hangar e navicella, Alloggio, Fonderia, Magazzino, Officina, Laboratorio, Serra,
+  Stazione robot, Trivella, filoni, caschetti dei lavoratori, icone 8×8 di tutte le risorse.
+- Sfondo: colore pieno, stelle a puntini, un pianeta con l'anello, il sole come dischetto.
+- Interfaccia a pannelli pieni, bordi spessi, angoli netti, font a pixel Jersey 15.
+
+**Controlli fatti a ogni fase**
+- `node tools/bot.js`: partita intera, durata, attese, controllo che ogni costo stia nei magazzini.
+- `node tools/prova.js`: browser vero col "dito" — scavo, costruzione, raccolto, salvataggio e ricarica,
+  esporta/importa, partita vecchia, laboratorio e ricerche, più lavoratori, verticale/orizzontale/PC, zero errori.
 
 ## 4. Cosa manca (in ordine)
 
-1. **Il tuo sì sulla grafica.** Se non ti piace qualcosa si cambia in un posto solo
-   (colori in `js/palette.js`, disegnini in `js/sprites.js`, menu in `css/style.css`).
-2. **Allungare il gioco** (hai detto: un'ora è pochissimo). Piano già deciso, ancora da scrivere:
-   - Nucleo fino al livello 10, edifici fino al livello 10;
-   - asteroide più profondo con 5 strati (Crosta, Mantello, Profondo, Abisso, Cuore);
-   - trapani Mk4 e Mk5; risorse nuove: titanio, acciaio, circuiti, dati;
-   - colture nuove (pomodoro, grano, zucca); più coloni per edificio ai livelli alti;
-   - edifici nuovi: Laboratorio (ricerche), Serra idroponica (sottoterra), Stazione robot (lavoratori che non mangiano);
-   - una cinquantina di obiettivi; il giocatore automatico va riscritto per controllare che ci sia
-     sempre qualcosa da comprare entro 1–3 minuti. Più cose da fare, **non** timer più lunghi.
-3. **Fase 2:** mappa della Cintura, viaggi con la navicella, altri asteroidi con risorse diverse.
-   Più lontano da casa = minerali più rari.
-4. **Fase 3:** un "molo" da costruire su tutti e due gli asteroidi e i razzetti da carico che fanno
-   avanti e indietro portando solo materiali.
-5. Più avanti: altri livelli del Nucleo (oltre il 10), altre idee.
-6. Pubblicazione con GitHub Pages (vedi punto 8) e un `README.md` breve.
+1. **Fase 2 — la Cintura:** mappa degli asteroidi, viaggi con la navicella, altri asteroidi con risorse
+   diverse. Più lontano da casa = minerali più rari. Nuovi livelli del Nucleo (oltre il 10) che chiedono
+   le risorse degli altri asteroidi.
+2. **Fase 3 — i razzetti:** un "molo" da costruire su tutti e due gli asteroidi, e razzetti da carico
+   che fanno avanti e indietro portando solo materiali.
+3. Ritocchi da valutare dopo che ci hai giocato:
+   - i messaggi compaiono sotto la barra in alto e per qualche secondo coprono Nucleo e cupole
+     (spostarli in basso?);
+   - a fine partita il materiale grezzo avanza e i lingotti scarseggiano: va bene (è un invito a
+     migliorare le Fonderie), ma si può addolcire;
+   - un tasto "fai quello che manca di più" per le macchine, se cambiare ricetta a mano stanca.
+4. Più avanti: altre idee tue.
 
 ## 5. Decisioni prese
 
@@ -93,9 +102,16 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Il cibo cresce in cupole/serre "lunari" e serve a mantenere i coloni.
 - Il robot che scava si chiama Briciola.
 
-**Stile grafico (deciso il giorno 8/12, dopo che la prima versione "sembrava fatta dall'AI")**
+**Come allungare il gioco (deciso l'8/12: "un'ora è pochissimo")**
+- Più cose da costruire e migliorare, **mai** timer più lunghi (costruzioni max 2 minuti).
+- Più strutture: da 8 a 11 tipi di edificio, fino a 8 Alloggi, 8 Magazzini, 6 Fonderie, 5 Officine, 14 Trivelle.
+- I costi dal livello 5 in su crescono parecchio, ma cresce anche tutto quello che produci.
+- Il Nucleo da solo non costa mai più di qualche minuto di attesa: il tempo sta nei tanti acquisti piccoli.
+- La zarsite resta rara: il suo filone (nel Cuore) si estrae 6 volte più piano degli altri.
+
+**Stile grafico (deciso l'8/12, approvato lo stesso giorno: "mi piace un sacco, tienilo per tutto")**
 - **Pixel art**, tutto su griglia (16×16 per cella), ingrandito senza sfocare.
-- Palette di **16 colori**, definiti in un solo posto (`js/palette.js`). Nient'altro colore nel gioco.
+- Palette di **16 colori**, definiti in un solo posto (`js/palette.js`). Nessun altro colore nel gioco.
 - Niente sfumature, niente bagliori, niente riflessi di lente, niente trasparenze o vetro nei menu.
 - Sfondo spaziale semplice: colore pieno, stelle a puntini, un pianeta lontano disegnato.
 - Interfaccia a pannelli pieni, bordi spessi, angoli netti, font con carattere.
@@ -128,12 +144,18 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - La produzione automatica si ferma quando il magazzino è pieno; quello che prendi a mano entra sempre.
 - Smontare un edificio ridà indietro tutto quello che è costato.
 - Le macchine con un colono hanno un limite di produzione regolabile.
-- Il gioco si allunga con più cose da costruire e migliorare, mai con attese più lunghe (costruzioni max 2 minuti).
+- Due lavoratori nello stesso edificio = velocità doppia (tre = tripla). Cupole e serre ne vogliono uno solo.
+- Senza cibo i coloni lavorano a metà velocità: non muore nessuno.
+- Il livello delle ricerche dipende dal livello del Laboratorio (1, 3, 5, 7, 9).
+- Gli obiettivi si aggiungono solo in fondo alla lista, mai in mezzo (altrimenti le partite salvate si confondono).
 
-**Tecnica**
+**Tecnica e modo di lavorare**
 - File semplici caricati in ordine da `index.html`, niente moduli e niente build: funziona anche aprendo il file.
 - Nomi e commenti in italiano, perché `js/config.js` lo modifichi tu.
-- Il salvataggio ha un numero di versione, per poter aggiornare le partite vecchie quando il gioco cambia.
+- Il salvataggio ha un numero di versione (ora 2): quando il gioco cambia, le partite vecchie vengono aggiornate.
+- Si lavora sul ramo `claude/sweet-meitner-55jx7f`; **a fine fase la versione buona va su `main`** (deciso l'8/12).
+  GitHub Pages pubblica da `main`.
+- A fine di ogni fase: prove automatiche, commit, push, `STATO.md` aggiornato.
 
 ## 6. File principali
 
@@ -142,34 +164,37 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 | `index.html` | la pagina: carica tutto nell'ordine giusto |
 | `css/style.css` | l'aspetto di barra in alto, pannelli, tasti, finestre |
 | `js/palette.js` | **i 16 colori** (unico posto) |
-| `js/config.js` | **tutti i numeri**: costi, tempi, livelli, ricette, asteroide, obiettivi |
+| `js/config.js` | **tutti i numeri**: costi, tempi, livelli, ricette, ricerche, asteroide, obiettivi |
 | `js/sprites.js` | i disegnini a pixel, scritti lettera per lettera |
 | `js/render.js` | disegna la scena (cielo, asteroide, celle, edifici, Briciola, effetti) |
 | `js/ui.js` | barra in alto, obiettivo, pannelli, messaggi, menu, tocchi |
-| `js/game.js` | le regole (scavo, edifici, coloni, macchine, obiettivi). Non tocca la pagina |
+| `js/game.js` | le regole (scavo, edifici, coloni, macchine, ricerche, obiettivi). Non tocca la pagina |
 | `js/world.js` | come è fatto un asteroide (la griglia di celle) |
-| `js/state.js` | partita nuova, salva, carica, esporta, importa |
+| `js/state.js` | partita nuova, salva, carica, esporta, importa, aggiornamento delle partite vecchie |
 | `js/icons.js` | trasforma i disegnini 8×8 in icone per i pannelli |
 | `js/util.js` | piccoli attrezzi (eventi, numeri a caso ripetibili...) |
 | `js/main.js` | avvio e "battito" del gioco (il tempo che passa) |
 | `fonts/` | il font Jersey 15 e la sua licenza |
-| `tools/bot.js` | giocatore automatico: `node tools/bot.js` dice in quanto tempo si finisce |
+| `tools/bot.js` | giocatore automatico: `node tools/bot.js` dice quanto dura la partita e dove si aspetta |
 | `tools/prova.js` | prova automatica nel browser (serve Playwright) |
+| `tools/salvataggio-v1.txt` | una partita della versione vecchia, usata dalla prova |
 | `tools/disegni.html` | una pagina che mostra tutti i disegnini ingranditi |
+| `README.md` | due righe su cos'è e come si apre |
 | `STATO.md` | questo file |
 
 ## 7. Come si prova
 
 - Sul computer: nella cartella del gioco `python3 -m http.server 8765`, poi apri `http://localhost:8765`.
 - Dalla console del browser: `ZARS.debug.avanti(60)` fa passare 60 secondi, `ZARS.debug.dai('ferro', 50)` regala risorse.
-- `node tools/bot.js` → tempi degli obiettivi con un giocatore perfetto.
+- `node tools/bot.js` → tempi degli obiettivi con un giocatore perfetto (`--acquisti` per vedere ogni acquisto).
 - `node tools/prova.js` → la prova col "dito" (con il server acceso).
+- Per cambiare un numero: aprire `js/config.js`, cambiarlo, ricaricare la pagina. Poi `node tools/bot.js`
+  per vedere se la partita resta scorrevole.
 
-## 8. Cose in sospeso
+## 8. Pubblicazione
 
-- **GitHub Pages:** non ancora attivato. Il lavoro è sul ramo `claude/sweet-meitner-55jx7f`;
-  Pages di solito pubblica dal ramo `main`. Da decidere insieme: pubblicare da questo ramo oppure
-  creare/aggiornare `main` (serve il tuo permesso esplicito).
-- I messaggi (toast) compaiono sotto la barra in alto e per qualche secondo coprono il Nucleo e le cupole:
-  da valutare se spostarli in basso.
-- Al livello 10 la torre del Nucleo va ripensata per non uscire dallo schermo (per ora cresce un anello ogni 2 livelli).
+- GitHub Pages: **Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.**
+  Indirizzo: `https://parifede.github.io/zars/`
+- Dopo ogni fase `main` viene aggiornato; Pages si rinnova da solo in un minuto o due.
+  Se sul telefono vedi ancora la versione vecchia, ricarica la pagina (i file hanno un numero di versione
+  proprio per evitare che il browser tenga quelli vecchi).

@@ -10,6 +10,8 @@
      python3 -m http.server 8765
      node tools/prova.js                                                  */
 const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
 const URL = process.env.ZARS_URL || 'http://localhost:8765/index.html';
 
 let falliti = 0;
@@ -131,6 +133,68 @@ const stato = (page, f) => page.evaluate(f);
   controlla('PC: si scava col mouse', await stato(page, () => ZARS.Game.A().coda.length) === 1);
   await page.keyboard.press('Space');
   controlla('PC: la barra spaziatrice mette in pausa', await stato(page, () => ZARS.state.pausa) === true);
+  controlla('nessun errore', errori.length === 0, errori.join(' | '));
+  await ctx.close();
+
+  console.log('\nUna partita salvata con la versione di prima');
+  ({ ctx, page, errori } = await apri(browser, 390, 664, 3, true));
+  await page.locator('[data-m="chiudi"]').tap();
+  await page.locator('#btnMenu').tap();
+  await page.waitForTimeout(300);
+  await page.locator('[data-m="importa"]').tap();
+  await page.locator('#modal textarea').fill(fs.readFileSync(path.join(__dirname, 'salvataggio-v1.txt'), 'utf8'));
+  await page.locator('[data-m="carica"]').tap();
+  await page.waitForTimeout(900);
+  const vecchia = await stato(page, () => ({ v: ZARS.state.v, h: ZARS.Game.A().h, e: ZARS.Game.A().edifici.length, m: ZARS.state.missione, pop: ZARS.Game.A().pop }));
+  controlla('si apre, tiene scavi ed edifici, e sotto c\'è la roccia nuova', vecchia.v === 2 && vecchia.h === 17 && vecchia.e === 6 && vecchia.m === 11, JSON.stringify(vecchia));
+
+  console.log('\nLe cose nuove (preparo una base più avanti, poi uso i tasti veri)');
+  const libera = await stato(page, () => {
+    const Z = ZARS, G = Z.Game, W = Z.World, a = G.A();
+    G.trova(a, 'nucleo').lvl = 5;
+    for (const r in Z.CONFIG.risorse) { Z.state.scoperte[r] = true; a.ris[r] = 500; }
+    a.edifici.forEach(b => { b.w = 0; });
+    G.trova(a, 'fonderia').lvl = 4;
+    for (let y = 1; y < a.h; y++) for (let x = 0; x < a.w; x++) if (G.postoAdatto(a, 'laboratorio', x, y)) return { x, y };
+    return null;
+  });
+  await tocca(page, libera.x, libera.y);
+  await page.locator('#panel [data-act="costruisci"][data-t="laboratorio"]').tap();
+  await page.waitForTimeout(300);
+  controlla('il Laboratorio si costruisce dal pannello', await stato(page, () => !!ZARS.Game.trova(ZARS.Game.A(), 'laboratorio')));
+  await stato(page, () => ZARS.debug.avanti(35));
+  await page.waitForTimeout(500);
+  await page.locator('#panel [data-act="assegna"]').tap();
+  await page.waitForTimeout(300);
+  controlla('un colono va a lavorare nel Laboratorio', await stato(page, () => ZARS.Game.trova(ZARS.Game.A(), 'laboratorio').w) === 1);
+  const datiPrima = await stato(page, () => ZARS.Game.A().ris.dati);
+  await stato(page, () => ZARS.debug.avanti(20));
+  controlla('il Laboratorio produce Dati', await stato(page, () => ZARS.Game.A().ris.dati) > datiPrima);
+  await page.locator('#panel [data-act="ricerca"][data-id="punte"]').tap();
+  await page.waitForTimeout(300);
+  controlla('si compra una ricerca', await stato(page, () => ZARS.state.ricerche.punte) === 1);
+  controlla('la ricerca fa scavare più in fretta', await stato(page, () => ZARS.Game.effetto('punte')) > 1);
+  // due lavoratori nella Fonderia di livello 4
+  await stato(page, () => { const a = ZARS.Game.A(); a.edifici.forEach(b => { b.w = 0; }); });
+  const fo = await stato(page, () => { const b = ZARS.Game.trova(ZARS.Game.A(), 'fonderia'); return { x: b.x, y: b.y }; });
+  await tocca(page, fo.x, fo.y);
+  await page.locator('#panel [data-act="assegna"]').tap();
+  await page.locator('#panel [data-act="assegna"]').tap();
+  await page.waitForTimeout(300);
+  controlla('due coloni nella stessa Fonderia (tasto + due volte)', await stato(page, () => ZARS.Game.trova(ZARS.Game.A(), 'fonderia').w) === 2);
+  await page.locator('#panel [data-act="togli"]').tap();
+  await page.waitForTimeout(300);
+  controlla('il tasto − ne toglie uno', await stato(page, () => ZARS.Game.trova(ZARS.Game.A(), 'fonderia').w) === 1);
+  // un costo che non ci sta in magazzino viene spiegato
+  await stato(page, () => { const a = ZARS.Game.A(); ZARS.Game.trova(a, 'nucleo').lvl = 6; ZARS.Game.trova(a, 'magazzino') && (ZARS.Game.trova(a, 'magazzino').lvl = 1); });
+  const nu = await stato(page, () => { const b = ZARS.Game.trova(ZARS.Game.A(), 'nucleo'); return { x: b.x, y: b.y }; });
+  await page.locator('#panel [data-act="chiudi"]').tap();
+  await page.waitForTimeout(300);
+  await tocca(page, nu.x, nu.y);
+  const spazio = await stato(page, () => ({ serve: ZARS.CONFIG.nucleo[7].costo.regolite, spazio: ZARS.Game.capienza(ZARS.Game.A()), testo: document.getElementById('panel').textContent }));
+  controlla('se un costo non ci sta in magazzino il pannello lo dice', spazio.serve <= spazio.spazio || /Non ci sta in magazzino/.test(spazio.testo), '(serve ' + spazio.serve + ', spazio ' + spazio.spazio + ')');
+  const largo2 = await page.evaluate(() => document.documentElement.scrollWidth);
+  controlla('con 16 risorse la barra in alto non esce dallo schermo', largo2 <= 390, '(' + largo2 + ' px)');
   controlla('nessun errore', errori.length === 0, errori.join(' | '));
   await ctx.close();
 

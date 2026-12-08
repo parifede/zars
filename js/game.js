@@ -22,17 +22,49 @@
     var b = G.trova(G.casa(), 'nucleo');
     return b ? Math.max(1, b.lvl) : 1;
   };
-  G.datiNucleo = function () { return C.nucleo[G.livelloNucleo()]; };
+  G.datiNucleo = function () { return C.nucleo[Math.min(G.livelloNucleo(), C.nucleo.length - 1)]; };
   G.bonus = function () { return G.datiNucleo().bonus || 1; };
 
+  /* --- ricerche --- */
+  G.ricerca = function (id) { return (Z.state.ricerche || {})[id] || 0; };
+  /* di quanto moltiplica una ricerca (1 = niente, 1.3 = +30%) */
+  G.effetto = function (id) {
+    var r = C.ricerche[id];
+    return r ? 1 + r.effetto * G.ricerca(id) : 1;
+  };
+  G.totaleRicerche = function () {
+    var n = 0;
+    for (var id in C.ricerche) n += G.ricerca(id);
+    return n;
+  };
+  /* il livello di ricerca più alto che il tuo Laboratorio permette */
+  G.livelloRicercaMax = function () {
+    var a = G.casa(), lab = 0, n = 0;
+    for (var i = 0; i < a.edifici.length; i++) if (a.edifici[i].t === 'laboratorio') lab = Math.max(lab, a.edifici[i].lvl);
+    for (var k = 0; k < C.laboratorioPerLivello.length; k++) if (lab >= C.laboratorioPerLivello[k]) n = k + 1;
+    return n;
+  };
+  G.costoRicerca = function (id) {
+    var r = C.ricerche[id];
+    return r ? r.costi[G.ricerca(id)] || null : null;
+  };
+
   /* Spazio per ogni risorsa */
+  var memoSpazio = null;       // durante un "passo" lo spazio si calcola una volta sola
   G.capienza = function (a) {
+    if (memoSpazio && memoSpazio.a === a) return memoSpazio.v;
     var c = G.datiNucleo().capienza;
     for (var i = 0; i < a.edifici.length; i++) {
       var b = a.edifici[i];
       if (b.t === 'magazzino' && b.lvl > 0) c += C.edifici.magazzino.capienza[b.lvl - 1];
     }
-    return c;
+    return Math.round(c * G.effetto('scaffali'));
+  };
+  /* Le risorse di un costo che NON ci stanno in magazzino (serve più spazio) */
+  G.spazioManca = function (a, costo) {
+    var l = [], cap = G.capienza(a);
+    for (var r in costo) if (costo[r] > cap) l.push({ ris: r, n: costo[r], spazio: cap });
+    return l;
   };
   G.conta = function (a, tipo) {
     var n = 0;
@@ -56,12 +88,29 @@
     }
     return n;
   };
+  /* i robot operai (non mangiano) */
+  G.robot = function (a) {
+    var n = 0;
+    for (var i = 0; i < a.edifici.length; i++) {
+      var b = a.edifici[i];
+      if (b.t === 'robot' && b.lvl > 0) n += C.edifici.robot.robot[b.lvl - 1];
+    }
+    return n;
+  };
+  /* coloni + robot: tutti quelli che possono lavorare */
+  G.braccia = function (a) { return a.pop + G.robot(a); };
   G.occupati = function (a) {
     var n = 0;
     for (var i = 0; i < a.edifici.length; i++) n += a.edifici[i].w || 0;
     return n;
   };
-  G.liberi = function (a) { return a.pop - G.occupati(a); };
+  G.liberi = function (a) { return G.braccia(a) - G.occupati(a); };
+  /* quanti lavoratori può avere un edificio al suo livello */
+  G.postiLavoro = function (b) {
+    var l = C.edifici[b.t].lavoratori;
+    if (!l || b.lvl < 1) return 0;
+    return typeof l === 'number' ? l : l[Math.min(b.lvl, l.length) - 1];
+  };
 
   G.ha = function (a, costo) {
     for (var r in costo) if ((a.ris[r] || 0) < costo[r]) return false;
@@ -76,16 +125,21 @@
     }
     return l;
   };
+  function nonBasta(a, costo) {
+    return { ok: false, perche: 'costo', manca: G.manca(a, costo), spazio: G.spazioManca(a, costo) };
+  }
 
   G.trapano = function () { return C.trapani[Z.state.trapano]; };
 
   /* Quanti secondi serve per finire un lavoro in coda */
+  G.lentezza = function (ris) { return (C.filone.lentezza || {})[ris] || 1; };
   G.tempoLavoro = function (a, it) {
-    var vel = G.trapano().velocita;
-    if (it.k === 'estrai') return C.filone.tempoManuale / vel;
+    var vel = G.trapano().velocita * G.effetto('punte');
+    if (it.k === 'estrai') return C.filone.tempoManuale * G.lentezza((W.cella(a, it.x, it.y) || {}).v) / vel;
     return W.strato(a, it.y).tempoScavo / vel;
   };
 
+  G.ricettaSbloccata = function (r) { return (r.nucleo || 1) <= G.livelloNucleo(); };
   G.ricetta = function (b) {
     var lista = C.ricette[b.t];
     for (var i = 0; i < lista.length; i++) if (lista[i].id === b.ric) return lista[i];
@@ -96,10 +150,25 @@
     for (var i = 0; i < lista.length; i++) if (lista[i].id === id) return lista[i];
     return lista[0];
   }
+  /* quanto va veloce una macchina (fonderia, officina) in questo momento */
+  G.velocitaMacchina = function (b) {
+    var def = C.edifici[b.t];
+    return def.velocita[b.lvl - 1] * G.bonus() * Math.max(1, b.w || 0) * G.effetto(b.t === 'fonderia' ? 'forni' : 'montaggio');
+  };
+  /* ogni quanti secondi una trivella (o un laboratorio) dà 1 pezzo */
+  G.cicloDi = function (b) {
+    var def = C.edifici[b.t];
+    var lento = 1;
+    if (b.t === 'trivella') { var cella = W.cella(G.A(), b.x, b.y); lento = G.lentezza(cella && cella.v); }
+    return def.ciclo[b.lvl - 1] * lento / (G.bonus() * Math.max(1, b.w || 0) * G.effetto(b.t === 'trivella' ? 'turbo' : 'archivio'));
+  };
 
+  G.haOrti = function (b) { return !!C.edifici[b.t].orti; };
+  G.resa = function (id) { return C.colture[id].resa * G.effetto('semi'); };
   G.ortoPronto = function (o) { return !!o.c && o.t >= C.colture[o.c].tempo; };
   G.ortiPronti = function (b) {
     var n = 0;
+    if (!b.orti) return 0;
     for (var i = 0; i < b.orti.length; i++) if (G.ortoPronto(b.orti[i])) n++;
     return n;
   };
@@ -132,6 +201,27 @@
     if (opz.x != null) Z.emit('numerino', { x: opz.x, y: opz.y, ris: ris, n: n });
     return n;
   };
+
+  /* I "+3" che volano sopra gli edifici: non ne mostro uno per pezzo
+     (sarebbe un formicaio), ma li sommo e ne mostro uno ogni tanto.  */
+  var OGNI = 4;                // secondi tra un "+N" e l'altro, per ogni edificio
+  var somme = {};
+  function somma(b, ris, n) {
+    var s = somme[b.id] || (somme[b.id] = { n: 0, t: OGNI * ((b.id * 7) % 10) / 10, ris: ris });
+    if (s.ris !== ris) { s.n = 0; s.ris = ris; }
+    s.n += n;
+  }
+  function mostraSomme(a, dt) {
+    for (var i = 0; i < a.edifici.length; i++) {
+      var b = a.edifici[i], s = somme[b.id];
+      if (!s) continue;
+      s.t += dt;
+      if (s.n >= 1 && s.t >= OGNI) {
+        Z.emit('numerino', { x: b.x, y: b.y, ris: s.ris, n: Math.floor(s.n) });
+        s.n -= Math.floor(s.n); s.t = 0;
+      }
+    }
+  }
 
   /* ------------------------------------------------------------
      AZIONI DEL GIOCATORE
@@ -182,7 +272,7 @@
     if (max <= 0) return { ok: false, perche: 'bloccato', livello: G.sbloccoA(tipo) };
     if (G.conta(a, tipo) >= max) return { ok: false, perche: 'limite', max: max };
     var costo = def.costi[0];
-    if (!G.ha(a, costo)) return { ok: false, perche: 'costo', manca: G.manca(a, costo) };
+    if (!G.ha(a, costo)) return nonBasta(a, costo);
     paga(a, costo);
     var b = {
       id: Z.state.prossimoId++, t: tipo, x: x, y: y,
@@ -215,12 +305,24 @@
     if (!p) return { ok: false, perche: 'massimo' };
     if (b.t !== 'nucleo' && b.lvl >= G.livelloNucleo()) return { ok: false, perche: 'nucleo', livello: b.lvl + 1 };
     if (b.t === 'hangar' && b.nv === 1) return { ok: false, perche: 'niente' };
-    if (!G.ha(a, p.costo)) return { ok: false, perche: 'costo', manca: G.manca(a, p.costo) };
+    if (!G.ha(a, p.costo)) return nonBasta(a, p.costo);
     paga(a, p.costo);
     segnaSpesa(b, p.costo);
     b.cant = { t: 0, tot: p.tempo };
     return { ok: true };
   };
+
+  /* se ci sono più lavoratori assegnati che braccia, ne tolgo dagli ultimi edifici */
+  function sistemaLavoratori(a) {
+    var i;
+    for (i = 0; i < a.edifici.length; i++) {
+      var posti = a.edifici[i].cant && a.edifici[i].lvl === 0 ? 0 : G.postiLavoro(a.edifici[i]);
+      if ((a.edifici[i].w || 0) > posti) a.edifici[i].w = posti;
+    }
+    for (i = a.edifici.length - 1; i >= 0 && G.occupati(a) > G.braccia(a); i--) {
+      while (a.edifici[i].w > 0 && G.occupati(a) > G.braccia(a)) a.edifici[i].w--;
+    }
+  }
 
   /* Smonta un edificio: ti torna indietro tutto quello che hai speso */
   G.smonta = function (b) {
@@ -228,17 +330,17 @@
     if (!b || b.t === 'nucleo') return { ok: false, perche: 'niente' };
     if (b.t === 'hangar' && b.nv) return { ok: false, perche: 'nave' };
     for (var r in b.spesa) a.ris[r] = (a.ris[r] || 0) + b.spesa[r];
-    if ((b.t === 'fonderia' || b.t === 'officina') && b.on) {
+    if (C.ricette[b.t] && b.on) {
       var rc = ricettaPerId(b.t, b.rid);       // restituisce anche il lavoro a metà
       for (var k in rc.da) a.ris[k] = (a.ris[k] || 0) + rc.da[k];
     }
     a.edifici.splice(a.edifici.indexOf(b), 1);
+    delete somme[b.id];
+    memoSpazio = null;
     // se spariscono dei letti, i coloni in più ripartono
     var letti = G.letti(a);
     if (a.pop > letti) a.pop = letti;
-    for (var i = a.edifici.length - 1; i >= 0 && G.occupati(a) > a.pop; i--) {
-      if (a.edifici[i].w > 0) a.edifici[i].w--;
-    }
+    sistemaLavoratori(a);
     return { ok: true };
   };
 
@@ -247,7 +349,7 @@
     var def = b && C.edifici[b.t];
     if (!def || !def.lavoratori || b.cant && b.lvl === 0) return { ok: false, perche: 'niente' };
     if (su) {
-      if (b.w >= def.lavoratori) return { ok: false, perche: 'niente' };
+      if (b.w >= G.postiLavoro(b)) return { ok: false, perche: 'niente' };
       if (G.liberi(a) <= 0) return { ok: false, perche: 'coloni' };
       b.w++;
     } else if (b.w > 0) {
@@ -258,7 +360,7 @@
 
   G.scegliColtura = function (b, id) {
     var cr = C.colture[id];
-    if (!b || b.t !== 'cupola' || !cr) return { ok: false, perche: 'niente' };
+    if (!b || !G.haOrti(b) || !cr) return { ok: false, perche: 'niente' };
     if (cr.nucleo > G.livelloNucleo()) return { ok: false, perche: 'bloccato', livello: cr.nucleo };
     b.coltura = id;
     return { ok: true };
@@ -267,12 +369,12 @@
   /* Raccolta a mano: prende tutto quello che è pronto e risemina */
   G.raccogli = function (b) {
     var a = G.A();
-    if (!b || b.t !== 'cupola' || b.cant) return { ok: false, perche: 'niente' };
+    if (!b || !G.haOrti(b) || b.cant || !b.orti) return { ok: false, perche: 'niente' };
     var presi = 0;
     for (var i = 0; i < b.orti.length; i++) {
       var o = b.orti[i];
       if (G.ortoPronto(o)) {
-        presi += C.colture[o.c].resa;
+        presi += G.resa(o.c);
         o.c = null; o.t = 0;
         semina(a, b, o);
       }
@@ -284,7 +386,9 @@
 
   G.scegliRicetta = function (b, id) {
     if (!b || !C.ricette[b.t]) return { ok: false, perche: 'niente' };
-    b.ric = ricettaPerId(b.t, id).id;
+    var r = ricettaPerId(b.t, id);
+    if (!G.ricettaSbloccata(r)) return { ok: false, perche: 'bloccato', livello: r.nucleo };
+    b.ric = r.id;
     return { ok: true };
   };
 
@@ -309,7 +413,7 @@
     // controllo che ci sia materiale anche per quelle già in fila
     var serve = {};
     for (var k in r.da) serve[k] = r.da[k] * (giaPrenotate + 1);
-    if (!G.ha(a, serve)) return { ok: false, perche: 'costo', manca: G.manca(a, serve) };
+    if (!G.ha(a, serve)) return { ok: false, perche: 'costo', manca: G.manca(a, serve), spazio: [] };
     if (giaPrenotate >= 9) return { ok: false, perche: 'coda' };
     b.q = giaPrenotate + 1;
     return { ok: true };
@@ -319,10 +423,28 @@
     var a = G.casa();
     var pr = C.trapani[Z.state.trapano + 1];
     if (!pr) return { ok: false, perche: 'massimo' };
-    if (!G.ha(a, pr.costo)) return { ok: false, perche: 'costo', manca: G.manca(a, pr.costo) };
+    if ((pr.nucleo || 1) > G.livelloNucleo()) return { ok: false, perche: 'nucleo', livello: pr.nucleo };
+    if (!G.ha(a, pr.costo)) return nonBasta(a, pr.costo);
     paga(a, pr.costo);
     Z.state.trapano++;
     Z.emit('trapano', { lvl: Z.state.trapano });
+    return { ok: true };
+  };
+
+  G.compraRicerca = function (id) {
+    var a = G.A();
+    var r = C.ricerche[id];
+    if (!r) return { ok: false, perche: 'niente' };
+    var lvl = G.ricerca(id);
+    if (lvl >= r.costi.length) return { ok: false, perche: 'massimo' };
+    if (lvl >= G.livelloRicercaMax()) return { ok: false, perche: 'laboratorio', livello: C.laboratorioPerLivello[lvl] };
+    var costo = r.costi[lvl];
+    if (!G.ha(a, costo)) return nonBasta(a, costo);
+    paga(a, costo);
+    if (!Z.state.ricerche) Z.state.ricerche = {};
+    Z.state.ricerche[id] = lvl + 1;
+    memoSpazio = null;
+    Z.emit('ricerca', { id: id, lvl: lvl + 1 });
     return { ok: true };
   };
 
@@ -330,7 +452,7 @@
     var a = G.A();
     if (!b || b.t !== 'hangar' || b.cant || b.nv) return { ok: false, perche: 'niente' };
     var costo = C.navicella.costo;
-    if (!G.ha(a, costo)) return { ok: false, perche: 'costo', manca: G.manca(a, costo) };
+    if (!G.ha(a, costo)) return nonBasta(a, costo);
     paga(a, costo);
     b.nv = 1; b.np = 0;
     return { ok: true };
@@ -358,8 +480,8 @@
       case 'trapano': ora = st.trapano; break;
       case 'nucleo': ora = G.livelloNucleo(); break;
       case 'nave': ora = st.nave ? 1 : 0; break;
+      case 'ricerche': ora = G.totaleRicerche(); break;
     }
-    // per trapano e nucleo conta "arrivare al livello n"
     var fatto = ora >= m.n;
     return { m: m, ora: Math.min(Math.floor(ora), m.n), n: m.n, fatto: fatto, indice: st.missione, totale: C.missioni.length };
   };
@@ -384,6 +506,8 @@
   };
 
   function passo(a, dt) {
+    memoSpazio = null;
+    memoSpazio = { a: a, v: G.capienza(a) };
     lavoraCoda(a, dt);
     var bonus = G.bonus();
     var fame = a.fame ? C.coloni.rallentamentoFame : 1;
@@ -395,14 +519,18 @@
         continue;
       }
       switch (b.t) {
-        case 'cupola': passoCupola(a, b, dt, bonus); break;
+        case 'cupola':
+        case 'serra': passoOrti(a, b, dt, bonus, fame); break;
         case 'fonderia':
         case 'officina': passoMacchina(a, b, dt, bonus, fame); break;
         case 'trivella': passoTrivella(a, b, dt, bonus, fame); break;
+        case 'laboratorio': passoLaboratorio(a, b, dt, bonus, fame); break;
         case 'hangar': passoHangar(a, b, dt); break;
       }
     }
     passoColoni(a, dt);
+    mostraSomme(a, dt);
+    memoSpazio = null;
   }
 
   /* --- la coda di scavo: una roccia alla volta --- */
@@ -415,7 +543,7 @@
     var cella = W.cella(a, it.x, it.y);
     if (!cella) return;
     if (it.k === 'estrai') {
-      if (cella.v) G.prendi(a, cella.v, C.filone.resaManuale, { manuale: true, x: it.x, y: it.y });
+      if (cella.v) G.prendi(a, cella.v, G.trapano().estrae || 1, { manuale: true, x: it.x, y: it.y });
       return;
     }
     if (cella.st === W.APERTA) return;
@@ -440,21 +568,23 @@
     b.lvl++;
     var nuovo = b.lvl === 1;
     var def = C.edifici[b.t];
-    if (b.t === 'cupola') {
+    if (def.orti) {
       if (nuovo) { b.coltura = 'alga'; b.orti = []; }
       while (b.orti.length < def.orti[b.lvl - 1]) b.orti.push({ c: null, t: 0 });
-    } else if (b.t === 'fonderia' || b.t === 'officina') {
+    } else if (C.ricette[b.t]) {
       if (nuovo) { b.ric = C.ricette[b.t][0].id; b.q = 0; b.on = false; b.p = 0; b.rid = null; b.lim = def.limiteIniziale || 0; }
-    } else if (b.t === 'trivella') {
+    } else if (b.t === 'trivella' || b.t === 'laboratorio') {
       if (nuovo) b.p = 0;
     } else if (b.t === 'hangar') {
       if (nuovo) { b.nv = 0; b.np = 0; }
     }
+    memoSpazio = null;
+    memoSpazio = { a: a, v: G.capienza(a) };
     if (b.t === 'nucleo') Z.emit('nucleo', { lvl: b.lvl });
     else Z.emit('costruito', { b: b, nuovo: nuovo });
   }
 
-  /* --- cupola --- */
+  /* --- cupola e serra --- */
   function semina(a, b, o) {
     var id = b.coltura || 'alga';
     var cr = C.colture[id];
@@ -470,47 +600,50 @@
     return true;
   }
 
-  function passoCupola(a, b, dt, bonus) {
+  function passoOrti(a, b, dt, bonus, fame) {
+    var cresce = dt * bonus * (b.w > 0 ? b.w * fame : 1);
     for (var i = 0; i < b.orti.length; i++) {
       var o = b.orti[i];
       if (!o.c) { semina(a, b, o); continue; }
       var cr = C.colture[o.c];
-      if (o.t < cr.tempo) o.t += dt * bonus;
+      if (o.t < cr.tempo) o.t += cresce;
       if (o.t >= cr.tempo && b.w > 0) {
         // il colono raccoglie da solo (se c'è spazio)
-        var presi = G.prendi(a, 'cibo', cr.resa, { x: b.x, y: b.y });
-        if (presi > 0) { o.c = null; o.t = 0; semina(a, b, o); }
+        var presi = G.prendi(a, 'cibo', G.resa(o.c));
+        if (presi > 0) { somma(b, 'cibo', presi); o.c = null; o.t = 0; semina(a, b, o); }
       }
     }
   }
 
   /* --- fonderia e officina --- */
   function passoMacchina(a, b, dt, bonus, fame) {
-    var def = C.edifici[b.t];
     var auto = b.w > 0;
-    if (!b.on) {
-      if (!auto && !(b.q > 0)) { b.stato = 'ferma'; return; }
-      var r = G.ricetta(b);
-      if (!G.ha(a, r.da)) { b.stato = 'manca'; if (!auto) b.q = 0; return; }
-      if (auto) {
-        var cap = G.capienza(a), pieno = false, basta = false;
-        for (var k in r.a) {
-          if ((a.ris[k] || 0) >= cap) pieno = true;
-          else if (b.lim > 0 && (a.ris[k] || 0) >= b.lim) basta = true;
+    var lavoro = dt * G.velocitaMacchina(b) * (auto ? fame : 1);
+    for (var giro = 0; giro < 40; giro++) {
+      if (!b.on) {
+        if (!auto && !(b.q > 0)) { b.stato = 'ferma'; return; }
+        var r = G.ricetta(b);
+        if (!G.ha(a, r.da)) { b.stato = 'manca'; if (!auto) b.q = 0; return; }
+        if (auto) {
+          var cap = G.capienza(a), pieno = false, basta = false;
+          for (var k in r.a) {
+            if ((a.ris[k] || 0) >= cap) pieno = true;
+            else if (b.lim > 0 && (a.ris[k] || 0) >= b.lim) basta = true;
+          }
+          if (pieno) { b.stato = 'piena'; return; }
+          if (basta) { b.stato = 'basta'; return; }
         }
-        if (pieno) { b.stato = 'piena'; return; }
-        if (basta) { b.stato = 'basta'; return; }
+        paga(a, r.da);
+        b.on = true; b.p = 0; b.rid = r.id;
+        if (b.q > 0) b.q--;
       }
-      paga(a, r.da);
-      b.on = true; b.p = 0; b.rid = r.id;
-      if (b.q > 0) b.q--;
-    }
-    b.stato = 'ok';
-    var rc = ricettaPerId(b.t, b.rid);
-    b.p += dt * def.velocita[b.lvl - 1] * bonus * (auto ? fame : 1);
-    if (b.p >= rc.tempo) {
+      b.stato = 'ok';
+      var rc = ricettaPerId(b.t, b.rid);
+      var manca = rc.tempo - b.p;
+      if (lavoro < manca) { b.p += lavoro; return; }
+      lavoro -= manca;
       b.on = false; b.p = 0;
-      for (var o in rc.a) G.prendi(a, o, rc.a[o], { manuale: true, x: b.x, y: b.y });
+      for (var o in rc.a) { G.prendi(a, o, rc.a[o], { manuale: true }); somma(b, o, rc.a[o]); }
     }
   }
 
@@ -521,11 +654,26 @@
     if (!cella || !cella.v) { b.stato = 'ferma'; return; }
     if ((a.ris[cella.v] || 0) >= G.capienza(a)) { b.stato = 'piena'; return; }
     b.stato = 'ok';
-    b.p += dt * bonus * fame;
-    var ciclo = C.edifici.trivella.ciclo[b.lvl - 1];
+    var ciclo = G.cicloDi(b) / fame;
+    b.p += dt;
     if (b.p >= ciclo) {
-      b.p -= ciclo;
-      G.prendi(a, cella.v, 1, { x: b.x, y: b.y });
+      var n = Math.floor(b.p / ciclo);
+      b.p -= n * ciclo;
+      somma(b, cella.v, G.prendi(a, cella.v, n));
+    }
+  }
+
+  /* --- laboratorio: i coloni producono Dati --- */
+  function passoLaboratorio(a, b, dt, bonus, fame) {
+    if (!(b.w > 0)) { b.stato = 'ferma'; return; }
+    if ((a.ris.dati || 0) >= G.capienza(a)) { b.stato = 'piena'; return; }
+    b.stato = 'ok';
+    var ciclo = G.cicloDi(b) / fame;
+    b.p += dt;
+    if (b.p >= ciclo) {
+      var n = Math.floor(b.p / ciclo);
+      b.p -= n * ciclo;
+      somma(b, 'dati', G.prendi(a, 'dati', n));
     }
   }
 
@@ -554,7 +702,8 @@
       a.arrivo = 0;
     }
     if (a.pop <= 0) { a.pasto = 0; return; }
-    a.pasto += dt * a.pop / cc.ciboOgni;
+    var appetito = Math.max(0.2, 1 - (C.ricerche.razioni ? C.ricerche.razioni.effetto : 0) * G.ricerca('razioni'));
+    a.pasto += dt * a.pop * appetito / cc.ciboOgni;
     while (a.pasto >= 1) {
       a.pasto -= 1;
       if ((a.ris.cibo || 0) >= 1) {

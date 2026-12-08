@@ -9,13 +9,15 @@
    - I costi si scrivono così: { regolite: 10, ferro: 4 }
    - Nelle liste degli edifici ("costi", "tempi" ecc.) il primo
      valore vale per il livello 1, il secondo per il livello 2...
+   - Dopo un ritocco puoi lanciare "node tools/bot.js": un giocatore
+     automatico ti dice quanto dura la partita e se ci sono intoppi.
    ================================================================== */
 (function (Z) {
   'use strict';
 
   Z.CONFIG = {
 
-    versione: 'Fase 1',
+    versione: '0.2',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -26,35 +28,44 @@
     /* ---------------- RISORSE ----------------
        L'ordine qui è l'ordine nella barra in alto. */
     risorse: {
-      regolite:    { nome: 'Regolite',          desc: 'Polvere e sassi. Serve per costruire quasi tutto.' },
-      ghiaccio:    { nome: 'Ghiaccio',          desc: 'Acqua ghiacciata. Serve per le colture migliori.' },
-      ferroGrezzo: { nome: 'Ferro grezzo',      desc: 'Va fuso nella Fonderia per farne lingotti.' },
-      rameGrezzo:  { nome: 'Rame grezzo',       desc: 'Va fuso nella Fonderia per farne lingotti.' },
-      silicio:     { nome: 'Silicio',           desc: 'Nella Fonderia diventa vetro.' },
-      zarsite:     { nome: 'Zarsite',           desc: 'Cristallo raro che brilla. Si trova solo nel cuore degli asteroidi.' },
-      ferro:       { nome: 'Lingotti di ferro', desc: 'Ferro pronto per costruire.' },
-      rame:        { nome: 'Lingotti di rame',  desc: 'Rame pronto per costruire.' },
-      vetro:       { nome: 'Vetro',             desc: 'Serve per cupole e oblò.' },
-      componenti:  { nome: 'Componenti',        desc: 'Pezzi montati in Officina. Servono per le cose avanzate.' },
-      cibo:        { nome: 'Cibo',              desc: 'I coloni mangiano. Senza cibo lavorano più piano.' }
+      regolite:      { nome: 'Regolite',            desc: 'Polvere e sassi. Serve per costruire quasi tutto.' },
+      ghiaccio:      { nome: 'Ghiaccio',            desc: 'Acqua ghiacciata. Serve per le colture migliori.' },
+      ferroGrezzo:   { nome: 'Ferro grezzo',        desc: 'Va fuso nella Fonderia per farne lingotti.' },
+      rameGrezzo:    { nome: 'Rame grezzo',         desc: 'Va fuso nella Fonderia per farne lingotti.' },
+      silicio:       { nome: 'Silicio',             desc: 'Nella Fonderia diventa vetro.' },
+      titanioGrezzo: { nome: 'Titanio grezzo',      desc: 'Si trova solo in fondo, nell\'Abisso. Va fuso nella Fonderia.' },
+      zarsite:       { nome: 'Zarsite',             desc: 'Cristallo raro che brilla. Qualche tasca in profondità, e un filone nel Cuore.' },
+      ferro:         { nome: 'Lingotti di ferro',   desc: 'Ferro pronto per costruire.' },
+      rame:          { nome: 'Lingotti di rame',    desc: 'Rame pronto per costruire.' },
+      vetro:         { nome: 'Vetro',               desc: 'Serve per cupole e oblò.' },
+      acciaio:       { nome: 'Acciaio',             desc: 'Ferro reso più forte nella Fonderia. Serve dal livello 5 in su.' },
+      titanio:       { nome: 'Lingotti di titanio', desc: 'Leggero e durissimo. Serve per le cose più avanzate.' },
+      componenti:    { nome: 'Componenti',          desc: 'Pezzi montati in Officina. Servono per le cose avanzate.' },
+      circuiti:      { nome: 'Circuiti',            desc: 'Rame e vetro montati in Officina. Il cervello delle macchine.' },
+      cibo:          { nome: 'Cibo',                desc: 'I coloni mangiano. Senza cibo lavorano più piano.' },
+      dati:          { nome: 'Dati',                desc: 'Li produce il Laboratorio. Servono per le ricerche.' }
     },
 
     /* ---------------- TRAPANO (lo strumento con cui scavi) ----------------
        potenza  = quali strati riesce a bucare (vedi "durezza" negli strati)
        velocita = quanto scava in fretta (2 = il doppio)
-       coda     = quante rocce puoi mettere in fila                          */
+       coda     = quante rocce puoi mettere in fila
+       estrae   = pezzi che prendi ogni volta che estrai a mano da un filone
+       nucleo   = livello del Nucleo che serve per costruirlo                */
     trapani: [
       null,
-      { nome: 'Trapano Mk1', potenza: 1, velocita: 1.0, coda: 3 },
-      { nome: 'Trapano Mk2', potenza: 2, velocita: 1.6, coda: 4, costo: { ferro: 6 } },
-      { nome: 'Trapano Mk3', potenza: 3, velocita: 2.4, coda: 5, costo: { rame: 8, componenti: 6 } }
+      { nome: 'Trapano Mk1', potenza: 1, velocita: 1.0, coda: 3, estrae: 1 },
+      { nome: 'Trapano Mk2', potenza: 2, velocita: 1.6, coda: 4, estrae: 1, costo: { ferro: 6 } },
+      { nome: 'Trapano Mk3', potenza: 3, velocita: 2.4, coda: 5, estrae: 2, costo: { rame: 8, componenti: 6 } },
+      { nome: 'Trapano Mk4', potenza: 4, velocita: 3.4, coda: 6, estrae: 3, nucleo: 5, costo: { acciaio: 40, componenti: 50, vetro: 30 } },
+      { nome: 'Trapano Mk5', potenza: 5, velocita: 4.8, coda: 8, estrae: 4, nucleo: 7, costo: { acciaio: 80, titanio: 60, circuiti: 40 } }
     ],
 
     /* ---------------- FILONI (i punti che non finiscono mai) ---------------- */
     filone: {
       resaScoperta: 3,     // quanto ti dà quando lo scopri scavando
       tempoManuale: 3,     // secondi per estrarre a mano (diviso la velocità del trapano)
-      resaManuale: 1       // quanto ti dà ogni estrazione a mano
+      lentezza: { zarsite: 6 }   // i filoni rari si estraggono più piano (6 = sei volte più piano)
     },
 
     /* ---------------- COLONI ---------------- */
@@ -69,7 +80,9 @@
        capienza = spazio per OGNI risorsa (i Magazzini ne aggiungono)
        bonus    = velocità di tutta la produzione (1.10 = +10%)
        massimi  = quanti edifici di ogni tipo puoi avere a quel livello
-       Gli altri edifici non possono superare il livello del Nucleo.        */
+       Gli altri edifici non possono superare il livello del Nucleo.
+       Attenzione: se un costo è più grande dello spazio che hai, prima
+       servono Magazzini più grandi (il gioco lo dice).                     */
     nucleo: [
       null,
       { capienza: 60, bonus: 1.00,
@@ -81,26 +94,57 @@
         capienza: 200, bonus: 1.20,
         massimi: { cupola: 3, alloggio: 3, fonderia: 2, magazzino: 2, trivella: 6, officina: 1 } },
       { costo: { regolite: 100, ferro: 25, rame: 15, vetro: 10, componenti: 10, zarsite: 4, cibo: 60 }, tempo: 60,
-        capienza: 320, bonus: 1.35,
-        massimi: { cupola: 4, alloggio: 4, fonderia: 2, magazzino: 3, trivella: 9, officina: 2, hangar: 1 } }
+        capienza: 320, bonus: 1.30,
+        massimi: { cupola: 4, alloggio: 4, fonderia: 2, magazzino: 3, trivella: 9, officina: 2, hangar: 1 } },
+      { costo: { regolite: 320, ferro: 100, rame: 60, vetro: 50, componenti: 50, cibo: 250 }, tempo: 75,
+        capienza: 600, bonus: 1.40,
+        massimi: { cupola: 4, alloggio: 4, fonderia: 3, magazzino: 4, trivella: 10, officina: 2, hangar: 1, laboratorio: 1 } },
+      { costo: { regolite: 650, acciaio: 80, vetro: 100, componenti: 100, cibo: 520 }, tempo: 90,
+        capienza: 900, bonus: 1.50,
+        massimi: { cupola: 5, alloggio: 5, fonderia: 4, magazzino: 4, trivella: 11, officina: 3, hangar: 1, laboratorio: 1, serra: 1 } },
+      { costo: { regolite: 1250, acciaio: 200, titanio: 70, circuiti: 55, cibo: 980 }, tempo: 100,
+        capienza: 1300, bonus: 1.60,
+        massimi: { cupola: 5, alloggio: 5, fonderia: 4, magazzino: 5, trivella: 12, officina: 3, hangar: 1, laboratorio: 1, serra: 2, robot: 1 } },
+      { costo: { regolite: 2250, acciaio: 390, titanio: 180, circuiti: 150, zarsite: 30, cibo: 1800 }, tempo: 110,
+        capienza: 1900, bonus: 1.75,
+        massimi: { cupola: 6, alloggio: 6, fonderia: 5, magazzino: 6, trivella: 13, officina: 4, hangar: 1, laboratorio: 2, serra: 2, robot: 2 } },
+      { costo: { regolite: 3600, acciaio: 680, titanio: 390, circuiti: 330, zarsite: 75, cibo: 3000 }, tempo: 120,
+        capienza: 2800, bonus: 1.90,
+        massimi: { cupola: 6, alloggio: 7, fonderia: 6, magazzino: 7, trivella: 14, officina: 4, hangar: 1, laboratorio: 2, serra: 3, robot: 2 } },
+      { costo: { regolite: 5700, acciaio: 1200, titanio: 750, circuiti: 680, zarsite: 180, cibo: 5250 }, tempo: 120,
+        capienza: 4000, bonus: 2.00,
+        massimi: { cupola: 7, alloggio: 8, fonderia: 6, magazzino: 8, trivella: 14, officina: 5, hangar: 1, laboratorio: 2, serra: 4, robot: 3 } }
     ],
 
     /* ---------------- EDIFICI ----------------
        dove: 'superficie' = sopra l'asteroide
              'grotta'     = in una stanza scavata
              'filone'     = solo sopra un filone
-       lavoratori: quanti coloni ci possono lavorare                        */
+       lavoratori: quanti coloni (o robot) ci possono lavorare a ogni livello.
+                   Due lavoratori = velocità doppia, tre = tripla...          */
     edifici: {
       nucleo: {
         nome: 'Nucleo', dove: 'superficie',
         desc: 'Il cuore dell\'avamposto. Più sale di livello, più cose puoi costruire.'
       },
       cupola: {
-        nome: 'Cupola', dove: 'superficie', lavoratori: 1,
-        desc: 'Una serra sotto vetro: qui cresce il cibo.',
-        costi: [{ regolite: 10 }, { regolite: 25, ferro: 4 }, { regolite: 50, vetro: 6 }, { regolite: 90, vetro: 12, componenti: 6 }],
-        tempi: [5, 15, 30, 45],
-        orti: [2, 3, 4, 5]                 // quanti orti ha a ogni livello
+        nome: 'Cupola', dove: 'superficie',
+        desc: 'Una serra sotto vetro: qui cresce il cibo. Con un colono raccoglie e semina da sola.',
+        lavoratori: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        costi: [
+          { regolite: 10 },
+          { regolite: 25, ferro: 4 },
+          { regolite: 50, vetro: 6 },
+          { regolite: 90, vetro: 12, componenti: 6 },
+          { regolite: 380, vetro: 50, acciaio: 25 },
+          { regolite: 670, vetro: 100, acciaio: 55, circuiti: 17 },
+          { regolite: 1200, vetro: 180, acciaio: 110, titanio: 50 },
+          { regolite: 2150, vetro: 320, titanio: 110, circuiti: 70 },
+          { regolite: 3800, vetro: 560, titanio: 220, circuiti: 140, zarsite: 25 },
+          { regolite: 6750, vetro: 990, titanio: 400, circuiti: 270, zarsite: 55 }
+        ],
+        tempi: [5, 15, 30, 45, 60, 75, 90, 100, 110, 120],
+        orti: [2, 3, 4, 5, 5, 6, 6, 7, 7, 8]      // quanti orti ha a ogni livello
       },
       hangar: {
         nome: 'Hangar', dove: 'superficie',
@@ -111,68 +155,212 @@
       alloggio: {
         nome: 'Alloggio', dove: 'grotta',
         desc: 'Casa per i coloni. Arrivano da soli se c\'è un letto libero e un po\' di cibo.',
-        costi: [{ regolite: 12 }, { regolite: 30, ferro: 5 }, { regolite: 60, ferro: 10, rame: 6 }, { regolite: 100, vetro: 6, componenti: 8 }],
-        tempi: [6, 15, 30, 45],
-        letti: [2, 4, 6, 8]
+        costi: [
+          { regolite: 12 },
+          { regolite: 30, ferro: 5 },
+          { regolite: 60, ferro: 10, rame: 6 },
+          { regolite: 100, vetro: 6, componenti: 8 },
+          { regolite: 400, ferro: 100, vetro: 40, acciaio: 20 },
+          { regolite: 700, acciaio: 55, componenti: 55 },
+          { regolite: 1300, acciaio: 110, componenti: 95, circuiti: 25 },
+          { regolite: 2250, acciaio: 220, titanio: 70, circuiti: 55 },
+          { regolite: 3900, titanio: 180, circuiti: 120, zarsite: 20 },
+          { regolite: 7000, titanio: 360, circuiti: 220, zarsite: 45 }
+        ],
+        tempi: [6, 15, 30, 45, 60, 75, 90, 100, 110, 120],
+        letti: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
       },
       fonderia: {
-        nome: 'Fonderia', dove: 'grotta', lavoratori: 1,
+        nome: 'Fonderia', dove: 'grotta',
         desc: 'Fonde i minerali grezzi. Con un colono lavora da sola.',
-        costi: [{ regolite: 20, ferroGrezzo: 4 }, { regolite: 40, ferro: 8 }, { regolite: 70, rame: 10 }, { regolite: 110, componenti: 10 }],
-        tempi: [8, 20, 35, 50],
-        velocita: [1, 1.4, 1.8, 2.3]
+        lavoratori: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],
+        costi: [
+          { regolite: 20, ferroGrezzo: 4 },
+          { regolite: 40, ferro: 8 },
+          { regolite: 70, rame: 10 },
+          { regolite: 110, componenti: 10 },
+          { regolite: 420, componenti: 50, acciaio: 30 },
+          { regolite: 760, acciaio: 85, vetro: 85 },
+          { regolite: 1400, acciaio: 160, titanio: 50 },
+          { regolite: 2450, titanio: 130, circuiti: 70 },
+          { regolite: 4200, titanio: 240, circuiti: 140, zarsite: 25 },
+          { regolite: 7650, titanio: 450, circuiti: 270, zarsite: 55 }
+        ],
+        tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120],
+        velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6]
       },
       magazzino: {
         nome: 'Magazzino', dove: 'grotta',
         desc: 'Dà più spazio a tutte le risorse.',
-        costi: [{ regolite: 25, ferro: 4 }, { regolite: 50, ferro: 10 }, { regolite: 90, rame: 10 }, { regolite: 140, componenti: 8 }],
-        tempi: [8, 20, 35, 50],
-        capienza: [60, 130, 210, 300]      // spazio in più per ogni risorsa
+        costi: [
+          { regolite: 25, ferro: 4 },
+          { regolite: 50, ferro: 10 },
+          { regolite: 90, rame: 10 },
+          { regolite: 140, componenti: 8 },
+          { regolite: 500, ferro: 150, acciaio: 25 },
+          { regolite: 900, acciaio: 85, vetro: 55 },
+          { regolite: 1600, acciaio: 180, componenti: 130 },
+          { regolite: 2800, acciaio: 320, titanio: 90 },
+          { regolite: 4800, titanio: 220, circuiti: 100 },
+          { regolite: 8550, titanio: 430, circuiti: 200, zarsite: 35 }
+        ],
+        tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120],
+        capienza: [60, 130, 210, 300, 1050, 1550, 2300, 3250, 4400, 5850]      // spazio in più per ogni risorsa
       },
       officina: {
-        nome: 'Officina', dove: 'grotta', lavoratori: 1,
+        nome: 'Officina', dove: 'grotta',
         desc: 'Monta i pezzi complessi. Con un colono lavora da sola.',
-        costi: [{ regolite: 40, ferro: 10, rame: 6 }, { regolite: 60, ferro: 14, rame: 10 }, { regolite: 90, rame: 14, vetro: 8 }, { regolite: 130, vetro: 10, componenti: 14 }],
-        tempi: [12, 20, 35, 50],
-        velocita: [1, 1.4, 1.8, 2.3],
+        lavoratori: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],
+        costi: [
+          { regolite: 40, ferro: 10, rame: 6 },
+          { regolite: 60, ferro: 14, rame: 10 },
+          { regolite: 90, rame: 14, vetro: 8 },
+          { regolite: 130, vetro: 10, componenti: 14 },
+          { regolite: 480, vetro: 60, componenti: 60, acciaio: 25 },
+          { regolite: 840, acciaio: 85, componenti: 110 },
+          { regolite: 1500, acciaio: 160, circuiti: 40, titanio: 30 },
+          { regolite: 2650, titanio: 130, circuiti: 90 },
+          { regolite: 4600, titanio: 260, circuiti: 160, zarsite: 25 },
+          { regolite: 8100, titanio: 500, circuiti: 320, zarsite: 55 }
+        ],
+        tempi: [12, 20, 35, 50, 60, 75, 90, 100, 110, 120],
+        velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6],
         limiteIniziale: 10                 // appena costruita si ferma a 10 pezzi (si cambia dal pannello)
       },
+      laboratorio: {
+        nome: 'Laboratorio', dove: 'grotta',
+        desc: 'I coloni studiano e producono Dati. Con i Dati compri le ricerche.',
+        lavoratori: [1, 1, 2, 2, 2, 2, 3, 3, 3, 3],
+        costi: [
+          { regolite: 380, vetro: 50, componenti: 50, acciaio: 25 },
+          { regolite: 500, vetro: 75, componenti: 75 },
+          { regolite: 650, acciaio: 50, vetro: 100 },
+          { regolite: 820, acciaio: 75, componenti: 110 },
+          { regolite: 1050, acciaio: 110, vetro: 150 },
+          { regolite: 1500, acciaio: 170, circuiti: 40 },
+          { regolite: 2250, titanio: 80, circuiti: 80 },
+          { regolite: 3250, titanio: 160, circuiti: 140 },
+          { regolite: 4800, titanio: 280, circuiti: 240, zarsite: 30 },
+          { regolite: 7650, titanio: 500, circuiti: 400, zarsite: 70 }
+        ],
+        tempi: [30, 30, 40, 50, 60, 75, 90, 100, 110, 120],
+        ciclo: [6, 5.4, 4.8, 4.3, 3.8, 3.4, 3, 2.7, 2.4, 2.2]      // secondi per 1 dato, per ogni lavoratore
+      },
+      serra: {
+        nome: 'Serra idroponica', dove: 'grotta',
+        desc: 'Orti sotto le lampade, dentro la roccia. Funziona come una Cupola.',
+        lavoratori: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        costi: [
+          { regolite: 560, vetro: 110, acciaio: 55, circuiti: 14 },
+          { regolite: 670, vetro: 140, acciaio: 70 },
+          { regolite: 810, vetro: 170, acciaio: 85 },
+          { regolite: 980, vetro: 210, componenti: 110 },
+          { regolite: 1200, vetro: 250, acciaio: 130 },
+          { regolite: 1500, vetro: 310, circuiti: 40 },
+          { regolite: 2250, vetro: 450, titanio: 65 },
+          { regolite: 3250, titanio: 130, circuiti: 90 },
+          { regolite: 4800, titanio: 240, circuiti: 160, zarsite: 25 },
+          { regolite: 7650, titanio: 430, circuiti: 290, zarsite: 55 }
+        ],
+        tempi: [40, 30, 40, 50, 60, 75, 90, 100, 110, 120],
+        orti: [3, 4, 4, 5, 5, 6, 6, 7, 7, 8]
+      },
+      robot: {
+        nome: 'Stazione robot', dove: 'grotta',
+        desc: 'Costruisce robot operai: lavorano come i coloni ma non mangiano.',
+        costi: [
+          { acciaio: 190, componenti: 190, circuiti: 65, titanio: 50 },
+          { acciaio: 220, componenti: 220, circuiti: 80 },
+          { acciaio: 270, circuiti: 100, titanio: 65 },
+          { acciaio: 320, circuiti: 130, titanio: 90 },
+          { acciaio: 380, circuiti: 160, titanio: 120 },
+          { acciaio: 480, circuiti: 200, titanio: 150 },
+          { acciaio: 610, circuiti: 250, titanio: 190 },
+          { titanio: 290, circuiti: 360, zarsite: 20 },
+          { titanio: 440, circuiti: 520, zarsite: 40 },
+          { titanio: 680, circuiti: 760, zarsite: 70 }
+        ],
+        tempi: [60, 40, 50, 60, 70, 80, 90, 100, 110, 120],
+        robot: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12]       // quanti robot dà a ogni livello
+      },
       trivella: {
-        nome: 'Trivella', dove: 'filone', lavoratori: 1,
-        desc: 'Si monta su un filone ed estrae da sola. Ha bisogno di un colono.',
-        costi: [{ regolite: 10, ferro: 6 }, { ferro: 12, rame: 4 }, { rame: 12, componenti: 4 }, { componenti: 12, zarsite: 2 }],
-        tempi: [8, 20, 35, 50],
-        ciclo: [3, 2.2, 1.6, 1.2]          // secondi per estrarre 1 pezzo
+        nome: 'Trivella', dove: 'filone',
+        desc: 'Si monta su un filone ed estrae da sola. Ha bisogno di almeno un colono.',
+        lavoratori: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],
+        costi: [
+          { regolite: 10, ferro: 6 },
+          { ferro: 12, rame: 4 },
+          { rame: 12, componenti: 4 },
+          { componenti: 12, vetro: 6 },
+          { componenti: 50, acciaio: 25 },
+          { acciaio: 60, vetro: 55, componenti: 55 },
+          { acciaio: 110, titanio: 30, circuiti: 16 },
+          { acciaio: 140, titanio: 80, circuiti: 45 },
+          { titanio: 160, circuiti: 90, zarsite: 12 },
+          { titanio: 290, circuiti: 170, zarsite: 25 }
+        ],
+        tempi: [8, 20, 35, 50, 60, 70, 80, 90, 100, 110],
+        ciclo: [3, 2.3, 1.9, 1.6, 1.4, 1.25, 1.15, 1.05, 0.95, 0.9]      // secondi per estrarre 1 pezzo, per ogni lavoratore
       }
     },
 
-    /* ---------------- COLTURE (cosa cresce nelle cupole) ----------------
+    /* ---------------- COLTURE (cosa cresce nelle cupole e nelle serre) ----------------
        tempo = secondi per crescere, resa = cibo che dà,
        costo = cosa serve per seminare, nucleo = livello che la sblocca,
        colore = il colore del frutto (un nome preso da js/palette.js)       */
     colture: {
-      alga:    { nome: 'Alghe',            tempo: 15, resa: 2,  costo: {},              nucleo: 1, colore: 'turchese' },
-      patata:  { nome: 'Patate di roccia', tempo: 40, resa: 8,  costo: { ghiaccio: 1 }, nucleo: 2, colore: 'sabbia' },
-      fagiolo: { nome: 'Fagioli lunari',   tempo: 60, resa: 16, costo: { ghiaccio: 2 }, nucleo: 3, colore: 'giallo' }
+      alga:     { nome: 'Alghe',            tempo: 15,  resa: 2,  costo: {},              nucleo: 1, colore: 'turchese' },
+      patata:   { nome: 'Patate di roccia', tempo: 40,  resa: 7,  costo: { ghiaccio: 1 }, nucleo: 2, colore: 'sabbia' },
+      fagiolo:  { nome: 'Fagioli lunari',   tempo: 60,  resa: 13, costo: { ghiaccio: 2 }, nucleo: 3, colore: 'giallo' },
+      pomodoro: { nome: 'Pomodori nani',    tempo: 60,  resa: 16, costo: { ghiaccio: 3 }, nucleo: 5, colore: 'rosso' },
+      grano:    { nome: 'Grano stellare',   tempo: 80,  resa: 26, costo: { ghiaccio: 4 }, nucleo: 7, colore: 'giallo' },
+      zucca:    { nome: 'Zucche giganti',   tempo: 100, resa: 40, costo: { ghiaccio: 6 }, nucleo: 9, colore: 'arancio' }
     },
 
     /* ---------------- RICETTE (cosa fanno le macchine) ----------------
-       da = cosa consuma, a = cosa produce                                  */
+       da = cosa consuma, a = cosa produce, nucleo = livello che la sblocca */
     ricette: {
       fonderia: [
-        { id: 'ferro', nome: 'Lingotto di ferro', da: { ferroGrezzo: 2 }, a: { ferro: 1 }, tempo: 6 },
-        { id: 'rame',  nome: 'Lingotto di rame',  da: { rameGrezzo: 2 },  a: { rame: 1 },  tempo: 7 },
-        { id: 'vetro', nome: 'Vetro',             da: { silicio: 2 },     a: { vetro: 1 }, tempo: 8 }
+        { id: 'ferro',   nome: 'Lingotto di ferro',   da: { ferroGrezzo: 2 },        a: { ferro: 1 },   tempo: 6 },
+        { id: 'rame',    nome: 'Lingotto di rame',    da: { rameGrezzo: 2 },         a: { rame: 1 },    tempo: 7 },
+        { id: 'vetro',   nome: 'Vetro',               da: { silicio: 2 },            a: { vetro: 1 },   tempo: 8 },
+        { id: 'acciaio', nome: 'Acciaio',             da: { ferro: 2, regolite: 2 }, a: { acciaio: 1 }, tempo: 10, nucleo: 5 },
+        { id: 'titanio', nome: 'Lingotto di titanio', da: { titanioGrezzo: 2 },      a: { titanio: 1 }, tempo: 12, nucleo: 6 }
       ],
       officina: [
-        { id: 'componenti', nome: 'Componenti', da: { ferro: 1, rame: 1 }, a: { componenti: 1 }, tempo: 8 }
+        { id: 'componenti', nome: 'Componenti', da: { ferro: 1, rame: 1 },  a: { componenti: 1 }, tempo: 8 },
+        { id: 'circuiti',   nome: 'Circuiti',   da: { rame: 2, vetro: 1 },  a: { circuiti: 1 },   tempo: 12, nucleo: 6 }
       ]
     },
 
     /* Le macchine con un colono si fermano quando hai già abbastanza pezzi,
        così non consumano tutto il materiale. Questi sono i limiti tra cui
        scegliere col tasto − e + (0 = nessun limite, va avanti finché c'è spazio). */
-    limitiProduzione: [5, 10, 20, 30, 50, 100, 0],
+    limitiProduzione: [5, 10, 20, 30, 50, 100, 200, 500, 1000, 0],
+
+    /* ---------------- RICERCHE (si comprano nel Laboratorio) ----------------
+       Ogni ricerca ha più livelli. "effetto" è quanto migliora OGNI livello
+       (0.15 = +15%). Il livello più alto che puoi comprare dipende dal
+       livello del Laboratorio: vedi "laboratorioPerLivello".                */
+    laboratorioPerLivello: [1, 3, 5, 7, 9],      // il livello 1 delle ricerche vuole il Laboratorio a 1, il 2 a 3...
+    ricerche: {
+      punte:     { nome: 'Punte al diamante',   effetto: 0.12, desc: 'Briciola scava e estrae più in fretta.',
+                   costi: [{ dati: 40, acciaio: 40 }, { dati: 110, acciaio: 110 }, { dati: 290, titanio: 80 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 60 }] },
+      semi:      { nome: 'Semi scelti',         effetto: 0.10, desc: 'Ogni raccolto dà più cibo.',
+                   costi: [{ dati: 40, ghiaccio: 75 }, { dati: 110, ghiaccio: 220 }, { dati: 290, vetro: 190 }, { dati: 650, vetro: 500 }, { dati: 1300, circuiti: 320, zarsite: 40 }] },
+      forni:     { nome: 'Forni efficienti',    effetto: 0.10, desc: 'Le Fonderie lavorano più in fretta.',
+                   costi: [{ dati: 40, ferro: 150 }, { dati: 110, acciaio: 110 }, { dati: 290, acciaio: 290 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 40 }] },
+      montaggio: { nome: 'Catena di montaggio', effetto: 0.10, desc: 'Le Officine lavorano più in fretta.',
+                   costi: [{ dati: 40, componenti: 75 }, { dati: 110, componenti: 200 }, { dati: 290, circuiti: 80 }, { dati: 650, circuiti: 220 }, { dati: 1300, circuiti: 520, zarsite: 40 }] },
+      turbo:     { nome: 'Trivelle turbo',      effetto: 0.10, desc: 'Le Trivelle estraggono più in fretta.',
+                   costi: [{ dati: 50, componenti: 75 }, { dati: 140, acciaio: 140 }, { dati: 350, titanio: 95 }, { dati: 790, titanio: 250, circuiti: 140 }, { dati: 1500, titanio: 560, zarsite: 60 }] },
+      scaffali:  { nome: 'Scaffali alti',       effetto: 0.10, desc: 'Più spazio per tutte le risorse.',
+                   costi: [{ dati: 50, ferro: 200 }, { dati: 140, acciaio: 170 }, { dati: 350, acciaio: 420 }, { dati: 790, titanio: 290 }, { dati: 1500, titanio: 640, zarsite: 60 }] },
+      razioni:   { nome: 'Razioni furbe',       effetto: 0.08, desc: 'I coloni mangiano un po\' meno.',
+                   costi: [{ dati: 40, cibo: 380 }, { dati: 110, cibo: 840 }, { dati: 290, cibo: 1900 }, { dati: 650, cibo: 4300 }, { dati: 1300, cibo: 9600 }] },
+      archivio:  { nome: 'Archivio ordinato',   effetto: 0.12, desc: 'Il Laboratorio produce più Dati.',
+                   costi: [{ dati: 50, vetro: 75 }, { dati: 140, vetro: 200 }, { dati: 350, circuiti: 80 }, { dati: 790, circuiti: 220 }, { dati: 1500, circuiti: 520, zarsite: 40 }] }
+    },
 
     /* ---------------- NAVICELLA (si costruisce nell'Hangar) ---------------- */
     navicella: {
@@ -183,6 +371,7 @@
     /* ---------------- ASTEROIDI ----------------
        profilo = quante celle di roccia ha ogni colonna (dall'alto in basso)
        strati  = le fasce di roccia, dall'alto verso il cuore:
+         aspetto    = come è disegnato (crosta, mantello, profondo, abisso, cuore)
          righe      = da quale a quale riga
          durezza    = potenza del trapano che serve
          tempoScavo = secondi per scavare una cella col Trapano Mk1
@@ -194,27 +383,35 @@
       casa: {
         nome: 'Casa',
         seme: 7,                                   // cambia questo numero per avere un asteroide diverso (solo partite nuove)
-        profilo: [4, 7, 9, 10, 11, 10, 9, 7, 4],
+        profilo: [6, 10, 13, 15, 16, 15, 13, 10, 6],
         colonnaNucleo: 4,
         strati: [
-          { nome: 'Crosta', righe: [1, 3], durezza: 1, tempoScavo: 2, regolite: 2, resaTasca: 4,
+          { nome: 'Crosta', aspetto: 'crosta', righe: [1, 3], durezza: 1, tempoScavo: 2, regolite: 2, resaTasca: 4,
             filoni: [{ ris: 'regolite', righe: [1, 1] }, { ris: 'ferroGrezzo', righe: [2, 3] }],
-            tasche: [{ ris: 'ferroGrezzo', quante: 2, righe: [1, 1] }, { ris: 'ferroGrezzo', quante: 4 }, { ris: 'ghiaccio', quante: 3 }] },
-          { nome: 'Mantello', righe: [4, 7], durezza: 2, tempoScavo: 4, regolite: 3, resaTasca: 5,
+            tasche: [{ ris: 'ferroGrezzo', quante: 2, righe: [1, 1] }, { ris: 'ferroGrezzo', quante: 5 }, { ris: 'ghiaccio', quante: 4 }] },
+          { nome: 'Mantello', aspetto: 'mantello', righe: [4, 7], durezza: 2, tempoScavo: 4, regolite: 3, resaTasca: 5,
             filoni: [{ ris: 'rameGrezzo', righe: [4, 6] }, { ris: 'ghiaccio', righe: [4, 5] }, { ris: 'regolite' }, { ris: 'ferroGrezzo' }],
-            tasche: [{ ris: 'rameGrezzo', quante: 6 }, { ris: 'ferroGrezzo', quante: 3 }, { ris: 'ghiaccio', quante: 4 }] },
-          { nome: 'Cuore', aspetto: 'cuore', righe: [8, 11], durezza: 3, tempoScavo: 7, regolite: 4, resaTasca: 6,
-            filoni: [{ ris: 'zarsite', righe: [11, 11] }, { ris: 'silicio', righe: [8, 9] }, { ris: 'rameGrezzo' }],
-            tasche: [{ ris: 'silicio', quante: 4 }, { ris: 'zarsite', quante: 2 }] }
+            tasche: [{ ris: 'rameGrezzo', quante: 7 }, { ris: 'ferroGrezzo', quante: 4 }, { ris: 'ghiaccio', quante: 5 }] },
+          { nome: 'Profondo', aspetto: 'profondo', righe: [8, 11], durezza: 3, tempoScavo: 6, regolite: 4, resaTasca: 6,
+            filoni: [{ ris: 'silicio', righe: [8, 9] }, { ris: 'rameGrezzo' }, { ris: 'ghiaccio' }, { ris: 'regolite' }],
+            tasche: [{ ris: 'silicio', quante: 5 }, { ris: 'zarsite', quante: 4 }, { ris: 'rameGrezzo', quante: 3 }] },
+          { nome: 'Abisso', aspetto: 'abisso', righe: [12, 14], durezza: 4, tempoScavo: 9, regolite: 5, resaTasca: 8,
+            filoni: [{ ris: 'titanioGrezzo', righe: [12, 13] }, { ris: 'silicio' }],
+            tasche: [{ ris: 'titanioGrezzo', quante: 4 }, { ris: 'zarsite', quante: 3 }, { ris: 'ghiaccio', quante: 2 }] },
+          { nome: 'Cuore', aspetto: 'cuore', righe: [15, 16], durezza: 5, tempoScavo: 12, regolite: 6, resaTasca: 10,
+            filoni: [{ ris: 'zarsite', righe: [16, 16] }, { ris: 'titanioGrezzo', righe: [15, 15] }],
+            tasche: [{ ris: 'zarsite', quante: 2 }] }
         ]
       }
     },
 
     /* ---------------- OBIETTIVI ----------------
        Si fanno uno dopo l'altro. "n" è il traguardo, "premio" il regalo.
-       tipo: scavate | edificio | totale | coloni | lavoratori | trapano | nucleo | nave */
+       tipo: scavate | edificio | totale | coloni | lavoratori | trapano | nucleo | nave | ricerche
+       ATTENZIONE: aggiungine pure in fondo, ma non cambiare l'ordine di quelli che ci sono
+       (chi ha una partita salvata si ritroverebbe su un obiettivo sbagliato).            */
     missioni: [
-      { titolo: 'Primi colpi di trapano', testo: 'Tocca le rocce più chiare sotto la superficie: il robot Briciola le scava per te.',
+      { titolo: 'Primi colpi di trapano', testo: 'Tocca le rocce a blocchi sotto la superficie: il robot Briciola le scava per te.',
         tipo: 'scavate', n: 3, premio: { regolite: 6 } },
       { titolo: 'Una serra tra le stelle', testo: 'Tocca un punto libero in superficie (il segno +) e costruisci una Cupola.',
         tipo: 'edificio', edificio: 'cupola', n: 1, premio: { regolite: 8 } },
@@ -242,7 +439,7 @@
         tipo: 'coloni', n: 4, premio: { cibo: 15 } },
       { titolo: 'Fare spazio', testo: 'Costruisci un Magazzino: ogni risorsa avrà più spazio.',
         tipo: 'edificio', edificio: 'magazzino', n: 1, premio: { regolite: 20 } },
-      { titolo: 'Verde rame', testo: 'Più in basso c\'è il rame grezzo (puntini verdi). Fondilo nella Fonderia.',
+      { titolo: 'Verde rame', testo: 'Più in basso c\'è il rame grezzo (puntini verde acqua). Fondilo nella Fonderia.',
         tipo: 'totale', ris: 'rame', n: 4, premio: { rame: 3 } },
       { titolo: 'Un Nucleo più grande', testo: 'Porta il Nucleo al livello 3.',
         tipo: 'nucleo', n: 3, premio: { ghiaccio: 10 } },
@@ -250,20 +447,71 @@
         tipo: 'edificio', edificio: 'officina', n: 1, premio: { ferro: 4, rame: 4 } },
       { titolo: 'Pezzo per pezzo', testo: 'Nell\'Officina produci i Componenti (ferro + rame).',
         tipo: 'totale', ris: 'componenti', n: 4, premio: { componenti: 2 } },
-      { titolo: 'Fino al cuore', testo: 'Tocca il Nucleo e costruisci il Trapano Mk3: buca anche il Cuore dell\'asteroide.',
+      { titolo: 'Roccia scura', testo: 'Tocca il Nucleo e costruisci il Trapano Mk3: buca anche lo strato Profondo.',
         tipo: 'trapano', n: 3, premio: { regolite: 30 } },
-      { titolo: 'Trasparente', testo: 'Nel Cuore c\'è il silicio. Nella Fonderia diventa vetro.',
+      { titolo: 'Trasparente', testo: 'Nello strato Profondo c\'è il silicio (puntini bianchi). Nella Fonderia diventa vetro.',
         tipo: 'totale', ris: 'vetro', n: 4, premio: { vetro: 3 } },
       { titolo: 'Una serra come si deve', testo: 'Migliora una Cupola fino al livello 3.',
         tipo: 'edificio', edificio: 'cupola', livello: 3, n: 1, premio: { cibo: 30 } },
-      { titolo: 'La luce viola', testo: 'In fondo all\'asteroide c\'è un cristallo raro: la Zarsite. Trovala.',
+      { titolo: 'La luce viola', testo: 'Nella roccia scura c\'è un cristallo raro: la Zarsite (puntini viola). Trovala.',
         tipo: 'totale', ris: 'zarsite', n: 1, premio: { zarsite: 1 } },
       { titolo: 'Una piccola città', testo: 'Porta il Nucleo al livello 4.',
         tipo: 'nucleo', n: 4, premio: { componenti: 5 } },
       { titolo: 'La pista', testo: 'Costruisci l\'Hangar in superficie.',
         tipo: 'edificio', edificio: 'hangar', n: 1, premio: { zarsite: 2 } },
       { titolo: 'Ali tue', testo: 'Tocca l\'Hangar e costruisci la navicella. Là fuori ci sono altri asteroidi...',
-        tipo: 'nave', n: 1, premio: {} }
+        tipo: 'nave', n: 1, premio: { cibo: 60 } },
+
+      { titolo: 'Spazio alle scorte', testo: 'Per crescere serve spazio: porta un Magazzino al livello 4.',
+        tipo: 'edificio', edificio: 'magazzino', livello: 4, n: 1, premio: { regolite: 80 } },
+      { titolo: 'Si fa sul serio', testo: 'Porta il Nucleo al livello 5: arrivano l\'acciaio, il Laboratorio e un trapano nuovo.',
+        tipo: 'nucleo', n: 5, premio: { ferro: 30 } },
+      { titolo: 'Tempra', testo: 'Nella Fonderia scegli la ricetta Acciaio (ferro + regolite).',
+        tipo: 'totale', ris: 'acciaio', n: 10, premio: { acciaio: 8 } },
+      { titolo: 'Giù nell\'Abisso', testo: 'Costruisci il Trapano Mk4: buca la roccia blu dell\'Abisso.',
+        tipo: 'trapano', n: 4, premio: { regolite: 100 } },
+      { titolo: 'Metallo leggero', testo: 'Nell\'Abisso c\'è il titanio grezzo (puntini blu). Scavane un po\'.',
+        tipo: 'totale', ris: 'titanioGrezzo', n: 8, premio: { titanioGrezzo: 6 } },
+      { titolo: 'Cervelli al lavoro', testo: 'Costruisci un Laboratorio in una stanza vuota e dagli un colono.',
+        tipo: 'edificio', edificio: 'laboratorio', n: 1, premio: { dati: 10 } },
+      { titolo: 'Eureka!', testo: 'Tocca il Laboratorio e compra 3 ricerche (bastano i primi livelli).',
+        tipo: 'ricerche', n: 3, premio: { dati: 20 } },
+      { titolo: 'Un bel paesino', testo: 'Arriva a 20 coloni.',
+        tipo: 'coloni', n: 20, premio: { cibo: 150 } },
+      { titolo: 'Sempre più su', testo: 'Porta il Nucleo al livello 6: arrivano titanio, circuiti e la Serra idroponica.',
+        tipo: 'nucleo', n: 6, premio: { acciaio: 20 } },
+      { titolo: 'Verde sottoterra', testo: 'Costruisci una Serra idroponica in una stanza vuota.',
+        tipo: 'edificio', edificio: 'serra', n: 1, premio: { ghiaccio: 60 } },
+      { titolo: 'Lingotti leggeri', testo: 'Nella Fonderia fondi il titanio grezzo.',
+        tipo: 'totale', ris: 'titanio', n: 10, premio: { titanio: 8 } },
+      { titolo: 'Il cervello delle macchine', testo: 'Nell\'Officina monta i Circuiti (rame + vetro).',
+        tipo: 'totale', ris: 'circuiti', n: 10, premio: { circuiti: 8 } },
+      { titolo: 'Quota sette', testo: 'Porta il Nucleo al livello 7: arrivano i robot e l\'ultimo trapano.',
+        tipo: 'nucleo', n: 7, premio: { titanio: 15 } },
+      { titolo: 'La punta definitiva', testo: 'Costruisci il Trapano Mk5: arriva fino al Cuore dell\'asteroide.',
+        tipo: 'trapano', n: 5, premio: { regolite: 300 } },
+      { titolo: 'Colleghi di latta', testo: 'Costruisci una Stazione robot: i robot lavorano e non mangiano.',
+        tipo: 'edificio', edificio: 'robot', n: 1, premio: { circuiti: 15 } },
+      { titolo: 'Il cuore di Zars', testo: 'In fondo a tutto c\'è un filone di Zarsite. Raggiungilo e montaci una Trivella.',
+        tipo: 'totale', ris: 'zarsite', n: 80, premio: { zarsite: 10 } },
+      { titolo: 'Sapere è potere', testo: 'Arriva a 16 livelli di ricerca in tutto (migliora anche il Laboratorio).',
+        tipo: 'ricerche', n: 16, premio: { dati: 100 } },
+      { titolo: 'Otto volante', testo: 'Porta il Nucleo al livello 8.',
+        tipo: 'nucleo', n: 8, premio: { titanio: 40 } },
+      { titolo: 'Una vera città', testo: 'Arriva a 60 coloni.',
+        tipo: 'coloni', n: 60, premio: { cibo: 800 } },
+      { titolo: 'Gruviera', testo: 'Scava 95 rocce in tutto: ormai l\'asteroide è quasi tutto stanze.',
+        tipo: 'scavate', n: 95, premio: { regolite: 500 } },
+      { titolo: 'Quasi in cima', testo: 'Porta il Nucleo al livello 9.',
+        tipo: 'nucleo', n: 9, premio: { circuiti: 60 } },
+      { titolo: 'Maestri fonditori', testo: 'Porta una Fonderia al livello 9.',
+        tipo: 'edificio', edificio: 'fonderia', livello: 9, n: 1, premio: { zarsite: 20 } },
+      { titolo: 'Tutto lo scibile', testo: 'Arriva a 32 livelli di ricerca in tutto.',
+        tipo: 'ricerche', n: 32, premio: { dati: 300 } },
+      { titolo: 'Il grande Nucleo', testo: 'Porta il Nucleo al livello 10. È il più alto, per ora.',
+        tipo: 'nucleo', n: 10, premio: { zarsite: 50 } },
+      { titolo: 'Capolavoro', testo: 'Porta una Cupola al livello 10: dodici orti sotto un solo vetro.',
+        tipo: 'edificio', edificio: 'cupola', livello: 10, n: 1, premio: { cibo: 2000 } }
     ]
   };
 
