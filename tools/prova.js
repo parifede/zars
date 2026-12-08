@@ -81,6 +81,58 @@ const stato = (page, f) => page.evaluate(f);
   const m1 = await stato(page, () => ZARS.Audio.statoMusica());
   controlla('la musica parte dopo il primo tocco e va avanti', m1.accesa && m1.secondi > m0.secondi, '(' + m1.secondi.toFixed(1) + ' s)');
   controlla('la musica gira a ripetizione, dal mixer (quindi segue il silenzioso)', m1.giro === true && m1.modo === 'mixer');
+
+  console.log('\nIl taccuino degli obiettivi e i tasti');
+  await page.locator('#panel [data-act="chiudi"]').tap();
+  await page.waitForTimeout(300);
+  const altoPrima = await stato(page, () => ZARS.view.top);
+  await page.locator('#btnTask').tap();
+  await page.waitForTimeout(400);
+  const altoDopo = await stato(page, () => ZARS.view.top);
+  controlla('il tasto taccuino chiude la striscia dell\'obiettivo e libera spazio', await page.locator('#mission .mis').count() === 0 && altoDopo < altoPrima - 40, '(barra alta ' + altoPrima + ' → ' + altoDopo + ' px)');
+  controlla('obiettivo pronto a striscia chiusa: il tasto ha il bordo giallo e il numerino', await page.locator('#btnTask.fatto').count() === 1 && await page.locator('#btnTask .badge').isVisible());
+  await page.locator('#btnTask').tap();
+  await page.waitForTimeout(300);
+  controlla('ritoccando il tasto la striscia si riapre', await page.locator('#mission .mis.fatto').count() === 1);
+  await page.locator('#mission .mis.fatto .mis-d').tap();
+  await page.waitForTimeout(300);
+  controlla('toccando la striscia si ritira il premio', await stato(page, () => ZARS.state.missione) === 2 && await page.locator('#btnTask.fatto').count() === 0);
+  await page.locator('#mission .mis-x').tap();
+  await page.waitForTimeout(300);
+  controlla('la X della striscia la richiude', await page.locator('#mission .mis').count() === 0 && await stato(page, () => ZARS.state.taccuino) === false);
+  // i tasti devono scattare quando il dito si alza, anche se il "click" del browser non arriva (succede su iPhone)
+  const senzaClick = await stato(page, () => {
+    const b = document.getElementById('btnSpeed'), r = b.getBoundingClientRect();
+    const dove = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    const prima = ZARS.state.velocita;
+    b.dispatchEvent(new PointerEvent('pointerdown', dove));
+    b.dispatchEvent(new PointerEvent('pointerup', dove));
+    const dopoTocco = ZARS.state.velocita;
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));      // il click in ritardo non deve valere una seconda volta
+    const dopoClick = ZARS.state.velocita;
+    ZARS.state.velocita = 1;
+    return { prima, dopoTocco, dopoClick };
+  });
+  controlla('un tasto scatta anche senza il click del browser, e una volta sola', senzaClick.dopoTocco !== senzaClick.prima && senzaClick.dopoClick === senzaClick.dopoTocco, JSON.stringify(senzaClick));
+  // la barra in alto non deve essere riscritta di continuo
+  const riscritture = await stato(page, () => new Promise(fine => {
+    let n = 0;
+    const oss = new MutationObserver(l => { n += l.filter(m => m.type === 'childList' && m.addedNodes.length).length; });
+    oss.observe(document.getElementById('hud'), { childList: true, subtree: true });
+    ZARS.debug.dai('regolite', 3);
+    setTimeout(() => { oss.disconnect(); fine(n); }, 2000);
+  }));
+  controlla('la barra in alto non viene riscritta di continuo', riscritture <= 3, '(' + riscritture + ' volte in 2 secondi)');
+  // un tocco che scivola di qualche pixel sulla roccia vale lo stesso
+  const scivolo = await centro(page, 6, 1);
+  const codaPrima = await stato(page, () => ZARS.Game.A().coda.length);
+  await page.evaluate((pt) => {
+    const cv = document.getElementById('scene');
+    const ev = (tipo, dx, dy) => cv.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: pt.x + dx, clientY: pt.y + dy }));
+    ev('pointerdown', 0, 0); ev('pointermove', 6, 5); ev('pointermove', 9, 8); ev('pointerup', 9, 8);
+  }, scivolo);
+  controlla('un tocco sulla roccia che scivola di una decina di pixel vale lo stesso', await stato(page, () => ZARS.Game.A().coda.length) === codaPrima + 1);
+  await stato(page, () => ZARS.debug.avanti(6));      // lascio finire lo scavo, così dopo la partita non cambia più
   // i pannelli non devono uscire dallo schermo
   const largo = await page.evaluate(() => document.documentElement.scrollWidth);
   controlla('niente esce di lato', largo <= 390, '(' + largo + ' px)');
@@ -107,6 +159,7 @@ const stato = (page, f) => page.evaluate(f);
   const dopo = await stato(page, () => ({ s: ZARS.state.stat.scavate, m: ZARS.state.missione, e: ZARS.Game.A().edifici.length }));
   controlla('dopo aver ricaricato la partita è la stessa', JSON.stringify(prima) === JSON.stringify(dopo), JSON.stringify(dopo));
   controlla('e la presentazione non ricompare', !(await page.locator('#modal .carta').isVisible()));
+  controlla('il taccuino resta chiuso come l\'avevi lasciato', await page.locator('#mission .mis').count() === 0);
   controlla('le scelte restano anche dopo aver ricaricato (suoni spenti, musica bassa)', await stato(page, () => ZARS.Audio.opzioni().suoni) === 0 && await stato(page, () => ZARS.Audio.opzioni().musica) === 1);
   await stato(page, () => { ZARS.Audio.imposta('suoni', 2); ZARS.Audio.imposta('musica', 2); });
   await page.locator('#btnMenu').tap();

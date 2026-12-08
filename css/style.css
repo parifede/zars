@@ -58,6 +58,20 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #res { display: flex; flex-wrap: wrap; gap: 2px; }
 #res .chip { padding: 0 4px 0 2px; gap: 2px; height: 23px; font-size: 17px; }
 #stato .chip .ic + b { margin-right: 2px; }
+#stato .chip small i { font-style: normal; }
+/* schermi stretti (telefono in verticale): tasti un filo più piccoli e "liberi" sottinteso */
+@media (max-width: 480px) {
+  .ctl { width: 38px; }
+  #stato .chip small i { display: none; }
+  #stato .chip { padding: 0 7px 0 5px; }
+}
+/* telefoni piccoli */
+@media (max-width: 380px) {
+  .ctl { width: 34px; }
+  #stato .chip { font-size: 17px; padding: 0 5px 0 4px; gap: 3px; }
+  #stato .chip.nuc { padding-left: 6px; }
+  #stato .chip.nuc b { font-size: 21px; }
+}
 
 /* i tasti: una faccia piena, il bordo scuro, uno "scalino" sotto */
 .ctl {
@@ -68,7 +82,17 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 }
 .ctl svg { width: 16px; height: 16px; shape-rendering: crispEdges; }
 .ctl.on { background: var(--giallo); color: var(--notte); border-color: var(--arancio); }
-.ctl:active { border-bottom-width: 2px; margin-top: 3px; height: 33px; }
+.ctl:active { transform: translateY(2px); }
+.ctl { position: relative; }
+.ctl .ic { width: 16px; height: 16px; vertical-align: 0; pointer-events: none; }
+.ctl.aperto { background: var(--bordo); }
+.ctl.fatto { border-color: var(--giallo); animation: lampeggia 0.8s steps(1) infinite; }
+.ctl .badge {
+  display: none; position: absolute; top: -7px; right: -7px; min-width: 19px; height: 19px; padding: 0 3px;
+  background: var(--giallo); color: var(--notte); border: 2px solid var(--notte);
+  font-size: 16px; line-height: 14px; text-align: center; pointer-events: none;
+}
+.ctl.fatto .badge { display: block; }
 
 .chip {
   display: inline-flex; align-items: center; gap: 4px;
@@ -96,6 +120,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .mis-t { display: flex; align-items: baseline; gap: 6px; font-size: 20px; }
 .mis-t b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mis-n { color: var(--accento); font-size: 17px; }
+.mis-x {
+  flex: none; align-self: flex-start; width: 28px; height: 24px; margin: -1px -4px 0 2px;
+  background: var(--notte); border: 2px solid var(--bordo); color: var(--tenue); font-size: 12px; font-family: sans-serif;
+}
 .mis-p { color: var(--tenue); font-size: 18px; font-variant-numeric: tabular-nums; }
 .mis-d { color: var(--tenue); font-size: 17px; margin-top: 1px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mis .bar { margin-top: 5px; height: 6px; }
@@ -142,7 +170,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .ptit { flex: 1; font-size: 26px; color: var(--giallo); }
 .plvl { color: var(--accento); font-size: 19px; margin-left: 4px; }
 .pchiudi { width: 34px; height: 32px; background: var(--notte); border: 2px solid var(--bordo); border-bottom-width: 4px; font-size: 14px; color: var(--tenue); font-family: sans-serif; }
-.pchiudi:active { border-bottom-width: 2px; margin-top: 2px; height: 30px; }
+.pchiudi:active { transform: translateY(2px); }
 .pdesc { color: var(--tenue); margin: 2px 0 8px; font-size: 17px; }
 .sez { margin: 11px 0 5px; padding-bottom: 2px; font-size: 16px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); border-bottom: 2px solid var(--bordo); }
 .nota { color: var(--tenue); font-size: 17px; margin: 8px 0 2px; }

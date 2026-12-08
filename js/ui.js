@@ -8,7 +8,7 @@
   function $(id) { return document.getElementById(id); }
 
   var sel = null;               // la cella selezionata { x, y }
-  var ultimoPannello = null, ultimaMissione = null, ultimaBarra = null;
+  var ultimoPannello = null;
   var occupatoFino = 0;         // non ridisegnare il pannello mentre lo si tocca
   var confermaSmonta = 0, confermaReset = 0;
   var conto = 0, contoBarre = 0;
@@ -106,56 +106,102 @@
   /* ------------------------------------------------------------
      BARRA IN ALTO
      ------------------------------------------------------------ */
-  function barraRisorse() {
-    var a = G.A(), st = Z.state, cap = G.capienza(a);
-    var chiave = '', h = '';
-    for (var r in C.risorse) {
-      if (!st.scoperte[r]) continue;
-      var n = quanto(a, r);
-      var pieno = n >= cap;
-      chiave += r + n + (pieno ? '!' : '') + ',';
-      h += '<button class="chip' + (pieno ? ' pieno' : '') + '" data-r="' + r + '">' + ic(r) + '<b>' + Z.corto(n) + '</b></button>';
-    }
-    var hs = '<button class="chip nuc" data-r="_nucleo">Nucleo <b>' + G.livelloNucleo() + '</b></button>';
-    chiave += 'n' + G.livelloNucleo();
-    var letti = G.letti(a);
-    if (letti > 0 || a.pop > 0) {
-      var lib = G.liberi(a);
-      chiave += 'p' + a.pop + '/' + lib + (a.fame ? 'f' : '');
-      var rob = G.robot(a);
-      chiave += 'r' + rob;
-      hs += '<button class="chip col' + (a.fame ? ' fame' : '') + '" data-r="_coloni">' + ic('colono') + '<b>' + a.pop + '</b>' +
-        (rob > 0 ? ic('robot') + '<b>' + rob + '</b>' : '') +
-        (lib > 0 ? '<small>' + lib + (lib === 1 ? ' libero' : ' liberi') + '</small>' : '') + '</button>';
-    }
-    if (chiave !== ultimaBarra) { ultimaBarra = chiave; $('res').innerHTML = h; $('stato').innerHTML = hs; }
+  /* La barra si aggiorna "sul posto": i riquadri si creano una volta sola e poi
+     cambia solo il numero scritto dentro. Riscriverla tutta di continuo (lo faceva
+     una ventina di volte al secondo) su iPhone faceva perdere i tocchi sui tasti. */
+  var riquadri = {}, ordineRis = null, ultimoStato = null, ultimaPausa = null, ultimaVel = null;
+  var DISEGNO_PAUSA = '<svg viewBox="0 0 8 8"><path d="M1 0h2v8h-2zM5 0h2v8h-2z" fill="currentColor"/></svg>';
+  var DISEGNO_VIA = '<svg viewBox="0 0 8 8"><path d="M1 0h2v1h2v2h2v2h-2v2h-2v1h-2z" fill="currentColor"/></svg>';
 
-    $('btnPause').classList.toggle('on', !!st.pausa);
-    $('btnPause').innerHTML = st.pausa
-      ? '<svg viewBox="0 0 8 8"><path d="M1 0h2v1h2v2h2v2h-2v2h-2v1h-2z" fill="currentColor"/></svg>'
-      : '<svg viewBox="0 0 8 8"><path d="M1 0h2v8h-2zM5 0h2v8h-2z" fill="currentColor"/></svg>';
-    $('btnSpeed').textContent = '×' + st.velocita;
-    $('btnSpeed').classList.toggle('on', st.velocita > 1);
+  function barraRisorse() {
+    var a = G.A(), st = Z.state, cap = G.capienza(a), r;
+    // 1. le risorse
+    var ordine = '';
+    for (r in C.risorse) if (st.scoperte[r]) ordine += r + ',';
+    if (ordine !== ordineRis) {                       // ne è stata scoperta una nuova: solo adesso rifaccio i riquadri
+      ordineRis = ordine; riquadri = {};
+      var h = '';
+      for (r in C.risorse) if (st.scoperte[r]) h += '<button class="chip" data-r="' + r + '">' + ic(r) + '<b> </b></button>';
+      $('res').innerHTML = h;
+      var l = $('res').children;
+      for (var i = 0; i < l.length; i++) riquadri[l[i].dataset.r] = { el: l[i], testo: l[i].querySelector('b').firstChild, scritto: null, pieno: null };
+    }
+    for (r in riquadri) {
+      var q = riquadri[r], n = quanto(a, r), scritto = Z.corto(n), pieno = n >= cap;
+      if (q.scritto !== scritto) { q.scritto = scritto; q.testo.nodeValue = scritto; }
+      if (q.pieno !== pieno) { q.pieno = pieno; q.el.classList.toggle('pieno', pieno); }
+    }
+    // 2. Nucleo e coloni: si riscrivono solo quando cambiano davvero
+    var lvl = G.livelloNucleo(), letti = G.letti(a), lib = G.liberi(a), rob = G.robot(a);
+    var chiave = lvl + '|' + letti + '|' + a.pop + '|' + lib + '|' + rob + '|' + (a.fame ? 1 : 0);
+    if (chiave !== ultimoStato) {
+      ultimoStato = chiave;
+      var hs = '<button class="chip nuc" data-r="_nucleo">Nucleo <b>' + lvl + '</b></button>';
+      if (letti > 0 || a.pop > 0) {
+        hs += '<button class="chip col' + (a.fame ? ' fame' : '') + '" data-r="_coloni">' + ic('colono') + '<b>' + a.pop + '</b>' +
+          (rob > 0 ? ic('robot') + '<b>' + rob + '</b>' : '') +
+          (lib > 0 ? '<small>' + lib + '<i>' + (lib === 1 ? ' libero' : ' liberi') + '</i></small>' : '') + '</button>';
+      }
+      $('stato').innerHTML = hs;
+    }
+    // 3. pausa e velocità
+    if (ultimaPausa !== !!st.pausa) {
+      ultimaPausa = !!st.pausa;
+      $('btnPause').classList.toggle('on', ultimaPausa);
+      $('btnPause').innerHTML = ultimaPausa ? DISEGNO_VIA : DISEGNO_PAUSA;
+    }
+    if (ultimaVel !== st.velocita) {
+      ultimaVel = st.velocita;
+      $('btnSpeed').textContent = '×' + st.velocita;
+      $('btnSpeed').classList.toggle('on', st.velocita > 1);
+    }
   }
 
+  /* L'obiettivo. Il tasto col taccuino (in alto, accanto alla pausa) apre e chiude
+     la striscia grande. Da chiusa non occupa spazio: quando un obiettivo è pronto
+     il tasto prende il bordo giallo e un numerino.                                */
+  var chiaveMis = null, misDaRifare = true, misProg = null, misBarra = null, misScritto = null, primaMis = true;
   function barraMissione() {
-    var info = G.missione(), h;
-    if (!info) {
-      h = '<div class="mis finita"><div class="mis-t"><b>Hai finito tutti gli obiettivi!</b></div>' +
-        '<div class="mis-d">Per ora è tutto. Puoi ancora portare ogni edificio al massimo: i viaggi tra asteroidi arrivano con la prossima fase.</div></div>';
-    } else if (info.fatto) {
-      h = '<div class="mis fatto" data-act="ritira"><div class="mis-t"><span class="mis-n">' + (info.indice + 1) + '/' + info.totale + '</span><b>' + info.m.titolo + '</b></div>' +
-        '<div class="mis-d">Fatto! Tocca qui per il premio ' + soloIcone(info.m.premio) + '</div></div>';
-    } else {
-      h = '<div class="mis"><div class="mis-t"><span class="mis-n">' + (info.indice + 1) + '/' + info.totale + '</span><b>' + info.m.titolo + '</b>' +
-        (info.n > 1 ? '<span class="mis-p">' + info.ora + '/' + info.n + '</span>' : '') + '</div>' +
-        '<div class="mis-d">' + info.m.testo + '</div>' +
-        (info.n > 1 ? '<div class="bar"><i style="width:' + Math.round(info.ora / info.n * 100) + '%"></i></div>' : '') + '</div>';
-    }
+    var info = G.missione(), st = Z.state;
+    var aperto = st.taccuino !== false;
     var pronto = !!(info && info.fatto);
-    if (pronto && !eraFatto && ultimaMissione !== null) suono('obiettivo');
-    eraFatto = pronto;
-    if (h !== ultimaMissione) { ultimaMissione = h; $('mission').innerHTML = h; }
+    if (pronto && !eraFatto && !primaMis) suono('obiettivo');
+    eraFatto = pronto; primaMis = false;
+    var chiave = (info ? info.indice : 'fine') + '|' + pronto + '|' + aperto;
+    if (chiave !== chiaveMis || misDaRifare) {
+      chiaveMis = chiave; misDaRifare = false;
+      var h = '', x = '<button class="mis-x" data-act="chiudi-mis" aria-label="Chiudi">&#10005;</button>';
+      if (aperto) {
+        if (!info) {
+          h = '<div class="mis finita"><div class="mis-t"><b>Hai finito tutti gli obiettivi!</b>' + x + '</div>' +
+            '<div class="mis-d">Per ora è tutto. Puoi ancora portare ogni edificio al massimo: i viaggi tra asteroidi arrivano con la prossima fase.</div></div>';
+        } else if (pronto) {
+          h = '<div class="mis fatto" data-act="ritira"><div class="mis-t"><span class="mis-n">' + (info.indice + 1) + '/' + info.totale + '</span><b>' + info.m.titolo + '</b>' + x + '</div>' +
+            '<div class="mis-d">Fatto! Tocca qui per il premio ' + soloIcone(info.m.premio) + '</div></div>';
+        } else {
+          h = '<div class="mis"><div class="mis-t"><span class="mis-n">' + (info.indice + 1) + '/' + info.totale + '</span><b>' + info.m.titolo + '</b>' +
+            (info.n > 1 ? '<span class="mis-p"> </span>' : '') + x + '</div>' +
+            '<div class="mis-d">' + info.m.testo + '</div>' +
+            (info.n > 1 ? '<div class="bar"><i></i></div>' : '') + '</div>';
+        }
+      }
+      $('mission').innerHTML = h;
+      var pr = $('mission').querySelector('.mis-p');
+      misProg = pr ? pr.firstChild : null;
+      misBarra = $('mission').querySelector('.bar > i');
+      misScritto = null;
+      $('btnTask').classList.toggle('fatto', pronto);
+      $('btnTask').classList.toggle('aperto', aperto);
+      misura();
+    }
+    if (info && !pronto && misProg) {                 // l'avanzamento cambia spesso: tocco solo il numero e la barretta
+      var scritto = info.ora + '/' + info.n;
+      if (scritto !== misScritto) {
+        misScritto = scritto;
+        misProg.nodeValue = scritto;
+        if (misBarra) misBarra.style.width = Math.round(info.ora / info.n * 100) + '%';
+      }
+    }
   }
 
   /* ------------------------------------------------------------
@@ -466,9 +512,11 @@
   }
 
   function tocco(px, py) {
-    var a = G.A();
     var c = Z.Render.cellaDaPunto(px, py);
-    var x = c.x, y = c.y;
+    toccoCella(c.x, c.y);
+  }
+  function toccoCella(x, y) {
+    var a = G.A();
     if (y < 0 && y >= -2) {         // la torre del Nucleo è più alta di una cella
       var bn = W.edificioIn(a, x, 0);
       if (bn && bn.t === 'nucleo') y = 0;
@@ -629,8 +677,12 @@
     /* --- tocchi e trascinamento sulla scena --- */
     var dito = null;
     cv.addEventListener('pointerdown', function (e) {
-      if (dito) return;
-      dito = { id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: v.camX, cy: v.camY, mosso: false };
+      if (dito && !e.isPrimary) return;                // un secondo dito appoggiato: lo ignoro
+      dito = {
+        id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: v.camX, cy: v.camY,
+        cella: Z.Render.cellaDaPunto(e.clientX, e.clientY),     // la cella sotto il dito quando si appoggia: è quella che conta
+        mosso: false, t0: performance.now(), lontano: 0, ox: 0, oy: 0
+      };
       try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
     });
     cv.addEventListener('pointermove', function (e) {
@@ -640,17 +692,25 @@
       }
       if (e.pointerId !== dito.id) return;
       var dx = e.clientX - dito.sx, dy = e.clientY - dito.sy;
-      if (!dito.mosso && Math.abs(dx) + Math.abs(dy) > 12) { dito.mosso = true; v.trascina = true; }
-      if (dito.mosso) { v.camX = dito.cx + dx; v.camY = dito.cy + dy; }
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > dito.lontano) dito.lontano = dist;
+      // un dito che tocca scivola sempre di qualche pixel: diventa un trascinamento solo oltre i 18
+      if (!dito.mosso && dist > 18) { dito.mosso = true; dito.ox = dx; dito.oy = dy; v.trascina = true; }
+      if (dito.mosso) { v.camX = dito.cx + dx - dito.ox; v.camY = dito.cy + dy - dito.oy; }
     });
     function su(e) {
       if (!dito || e.pointerId !== dito.id) return;
       var era = dito;
       dito = null; v.trascina = false;
-      if (!era.mosso && e.type === 'pointerup') tocco(e.clientX, e.clientY);
+      if (e.type !== 'pointerup') return;
+      // un tocco svelto che è scivolato un po' resta un tocco (e la vista torna dov'era)
+      var svelto = performance.now() - era.t0 < 220 && era.lontano < 30;
+      if (era.mosso && svelto) { v.camX = era.cx; v.camY = era.cy; }
+      if (!era.mosso || svelto) toccoCella(era.cella.x, era.cella.y);
     }
     cv.addEventListener('pointerup', su);
     cv.addEventListener('pointercancel', su);
+    cv.addEventListener('lostpointercapture', function (e) { if (dito && e.pointerId === dito.id && dito.mosso) { dito = null; v.trascina = false; } });
     cv.addEventListener('pointerleave', function () { v.hover = null; });
     cv.addEventListener('wheel', function (e) { e.preventDefault(); v.vaiY = null; v.camY -= e.deltaY * 0.6; v.camX -= e.deltaX * 0.6; }, { passive: false });
     // niente zoom della pagina con due dita o doppio tocco (Safari)
@@ -664,41 +724,79 @@
     }, { passive: false });
     document.addEventListener('contextmenu', function (e) { if (!(e.target && e.target.tagName === 'TEXTAREA')) e.preventDefault(); });
 
+    /* --- i tasti: un "tocco" fatto in casa ---
+       Su iPhone il "click" normale a volte non arriva (Safari, se la pagina cambia
+       mentre tocchi, pensa che tu stia solo passando sopra). Qui il tasto scatta
+       quando il dito si alza, senza aspettare il click. Il click vero resta come
+       riserva (tastiera, casi strani) ma non vale due volte.                      */
+    var toccoFatto = -99999;
+    function firma(el) { return el.id + '|' + JSON.stringify(el.dataset); }
+    function alTocco(scatola, quali, fai, soloClick) {
+      var giu = null;
+      scatola.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button > 0) { giu = null; return; }
+        var el = e.target.closest ? e.target.closest(quali) : null;
+        giu = el && scatola.contains(el) ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), firma: firma(el) } : null;
+      });
+      scatola.addEventListener('pointercancel', function () { giu = null; });       // era uno scorrimento, non un tocco
+      scatola.addEventListener('pointerup', function (e) {
+        var g0 = giu; giu = null;
+        if (!g0 || e.pointerId !== g0.id) return;
+        if (Math.abs(e.clientX - g0.x) + Math.abs(e.clientY - g0.y) > 16 || performance.now() - g0.t > 900) return;
+        var sotto = document.elementFromPoint(e.clientX, e.clientY);
+        var el = sotto && sotto.closest ? sotto.closest(quali) : null;
+        if (!el || !scatola.contains(el) || firma(el) !== g0.firma) return;
+        if (soloClick && soloClick(el)) return;
+        toccoFatto = performance.now();
+        fai(el);
+      });
+      scatola.addEventListener('click', function (e) {
+        var el = e.target.closest ? e.target.closest(quali) : null;
+        if (!el || !scatola.contains(el)) return;
+        if (performance.now() - toccoFatto < 600 && !(soloClick && soloClick(el))) return;      // già scattato col tocco
+        fai(el);
+      });
+    }
+
     /* --- pannello --- */
     var p = $('panel');
     p.addEventListener('pointerdown', function () { occupatoFino = performance.now() + 700; });
-    p.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-act]');
-      occupatoFino = 0;
-      if (!t) return;
-      azione(t.dataset);
-    });
+    alTocco(p, '[data-act]', function (el) { occupatoFino = 0; azione(el.dataset); });
 
     /* --- barra in alto --- */
-    $('hud').addEventListener('click', function (e) {
-      var t = e.target.closest('[data-r]');
-      if (!t) return;
-      var a = G.A(), r = t.dataset.r;
+    function toccoBarra(el) {
+      var a = G.A(), r = el.dataset.r;
       suono('tocco');
       if (r === '_coloni') toast(ic('colono') + '<b>Coloni</b>: ' + a.pop + ' su ' + G.letti(a) + ' letti' + (G.robot(a) ? ', più ' + G.robot(a) + ' robot' : '') + '. Senza lavoro: ' + G.liberi(a) + '.' + (a.fame ? ' Hanno fame!' : ' Ogni colono mangia 1 cibo ogni ' + C.coloni.ciboOgni + 's.'), 'lungo');
       else if (r === '_nucleo') { var n = G.trova(G.casa(), 'nucleo'); seleziona({ x: n.x, y: n.y }); }
       else toast(ic(r) + '<b>' + nomeRis(r) + '</b>: ' + Z.corto(quanto(a, r)) + ' su ' + Z.corto(G.capienza(a)) + '. ' + C.risorse[r].desc, 'lungo');
+    }
+    alTocco($('stato'), '[data-r]', toccoBarra);
+    alTocco($('res'), '[data-r]', toccoBarra);
+    alTocco($('mission'), '[data-act]', function (el) {
+      if (el.dataset.act === 'chiudi-mis') { suono('tocco'); Z.state.taccuino = false; }
+      else if (el.dataset.act === 'ritira') G.ritira();
+      barraMissione(); barraRisorse();
     });
-    $('mission').addEventListener('click', function (e) {
-      if (e.target.closest('[data-act="ritira"]')) { G.ritira(); barraMissione(); barraRisorse(); }
+    $('btnTask').querySelector('img').src = Z.Icons.url('taccuino');
+    alTocco($('controls'), 'button', function (el) {
+      var st = Z.state;
+      if (el.id === 'btnTask') { suono('apri'); st.taccuino = st.taccuino === false; barraMissione(); }
+      else if (el.id === 'btnPause') { suono('tocco'); st.pausa = !st.pausa; barraRisorse(); }
+      else if (el.id === 'btnSpeed') {
+        suono('tocco');
+        var l = C.tempo.velocita, i = l.indexOf(st.velocita);
+        st.velocita = l[(i + 1) % l.length];
+        barraRisorse();
+      } else if (el.id === 'btnMenu') { suono('apri'); apriMenu(); }
     });
-    $('btnPause').addEventListener('click', function () { suono('tocco'); Z.state.pausa = !Z.state.pausa; barraRisorse(); });
-    $('btnSpeed').addEventListener('click', function () {
-      suono('tocco');
-      var l = C.tempo.velocita, i = l.indexOf(Z.state.velocita);
-      Z.state.velocita = l[(i + 1) % l.length];
-      barraRisorse();
-    });
-    $('btnMenu').addEventListener('click', function () { suono('apri'); apriMenu(); });
+    // "Copia il codice" resta sul click vero: è l'unico modo sicuro di copiare negli appunti
+    alTocco($('modal'), '[data-m]', function (el) {
+      if (el.dataset.m !== 'suoni') suono('tocco');
+      azioneMenu(el.dataset.m, el);
+    }, function (el) { return el.dataset.m === 'copia'; });
     $('modal').addEventListener('click', function (e) {
-      var t = e.target.closest('[data-m]');
-      if (t) { if (t.dataset.m !== 'suoni') suono('tocco'); azioneMenu(t.dataset.m, t); }
-      else if (e.target === $('modal') && !$('modal').querySelector('textarea')) chiudiFinestra();
+      if (e.target === $('modal') && performance.now() - toccoFatto > 600 && !$('modal').querySelector('textarea')) chiudiFinestra();
     });
 
     /* --- tastiera (PC) --- */
@@ -753,7 +851,7 @@
         '<p class="nota">Intanto l\'avamposto può crescere ancora molto: il Nucleo arriva fino al livello 10.</p>' +
         '<button class="btn largo" data-m="chiudi">Bene!</button>');
     });
-    Z.on('missione', function () { ultimaMissione = null; });
+    Z.on('missione', function () { misDaRifare = true; });
     Z.on('ricerca', function (d) {
       toast(ic('dati') + '<b>' + C.ricerche[d.id].nome + '</b> al livello ' + d.lvl + '.');
       ultimoPannello = null;
