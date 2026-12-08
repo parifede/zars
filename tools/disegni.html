@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{background:#10121c;color:#f0ead8;font:12px monospace;margin:10px}
+.s{display:inline-block;margin:6px;text-align:center;vertical-align:top}
+.s div{padding:8px}
+img{image-rendering:pixelated;display:block;margin:0 auto 4px}
+</style></head><body>
+<script src="../js/palette.js"></script><script src="../js/sprites.js"></script>
+<script>
+var S=ZARS.Sprites; var bgs=['#10121c','#2b2f45'];
+S.nomi().forEach(function(n){var c=S.get(n);var d=document.createElement('div');d.className='s';
+ var h='';bgs.forEach(function(b){h+='<div style="background:'+b+'"><img src="'+S.url(n,8)+'" width="'+c.width*8+'" height="'+c.height*8+'"></div>';});
+ d.innerHTML=h+n;document.body.appendChild(d);});
+</script></body></html>

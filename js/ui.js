@@ -1,0 +1,696 @@
+/* ZARS — l'interfaccia: barra in alto, obiettivo, pannello,
+   messaggi, menu, e i tocchi sulla scena.                     */
+(function (Z) {
+  'use strict';
+
+  var UI = Z.UI = {};
+  var C = Z.CONFIG, G = Z.Game, W = Z.World;
+  function $(id) { return document.getElementById(id); }
+
+  var sel = null;               // la cella selezionata { x, y }
+  var ultimoPannello = null, ultimaMissione = null, ultimaBarra = null;
+  var occupatoFino = 0;         // non ridisegnare il pannello mentre lo si tocca
+  var confermaSmonta = 0, confermaReset = 0;
+  var conto = 0, contoBarre = 0;
+  var ultimoToast = '', ultimoToastQuando = 0, ultimaFame = -999;
+  var laterale = false;
+
+  UI.selezione = function () { return sel; };
+
+  /* ------------------------------------------------------------
+     PEZZETTI DI HTML
+     ------------------------------------------------------------ */
+  function ic(id, classe) { return '<img class="ic' + (classe ? ' ' + classe : '') + '" src="' + Z.Icons.url(id) + '" alt="">'; }
+  function nomeRis(r) { return C.risorse[r] ? C.risorse[r].nome : r; }
+  function quanto(a, r) { return Math.floor(a.ris[r] || 0); }
+
+  /* un costo con le iconcine; rosso quello che manca */
+  function costo(a, c) {
+    var h = '<span class="costo">', vuoto = true;
+    for (var r in c) {
+      vuoto = false;
+      h += '<span class="c' + (quanto(a, r) >= c[r] ? '' : ' no') + '" data-act="info" data-r="' + r + '">' + ic(r) + c[r] + '</span>';
+    }
+    return vuoto ? '' : h + '</span>';
+  }
+  function soloIcone(c) {
+    var h = '';
+    for (var r in c) h += '<span class="c">' + ic(r) + c[r] + '</span>';
+    return h;
+  }
+  function barra(chiave, classe) { return '<div class="bar' + (classe ? ' ' + classe : '') + '"><i data-bar="' + chiave + '"></i></div>'; }
+  function testa(titolo, sotto) {
+    return '<div class="ptesta"><div class="ptit">' + titolo + (sotto ? ' <span class="plvl">' + sotto + '</span>' : '') +
+      '</div><button class="pchiudi" data-act="chiudi" aria-label="Chiudi">&#10005;</button></div>';
+  }
+  function bottone(testo, act, opz) {
+    opz = opz || {};
+    var h = '<button class="btn' + (opz.classe ? ' ' + opz.classe : '') + (opz.spento ? ' off' : '') + '" data-act="' + act + '"';
+    for (var k in (opz.dati || {})) h += ' data-' + k + '="' + opz.dati[k] + '"';
+    return h + '>' + testo + (opz.sotto ? '<small>' + opz.sotto + '</small>' : '') + '</button>';
+  }
+
+  /* ------------------------------------------------------------
+     MESSAGGI (toast) E FINESTRE
+     ------------------------------------------------------------ */
+  function toast(html, tipo) {
+    var ora = performance.now();
+    if (html === ultimoToast && ora - ultimoToastQuando < 1800) return;
+    ultimoToast = html; ultimoToastQuando = ora;
+    var box = $('toasts');
+    while (box.children.length >= 3) box.removeChild(box.firstChild);
+    var t = document.createElement('div');
+    t.className = 'toast' + (tipo ? ' ' + tipo : '');
+    t.innerHTML = html;
+    box.appendChild(t);
+    setTimeout(function () { t.classList.add('via'); }, tipo === 'lungo' ? 6500 : 3600);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, tipo === 'lungo' ? 7000 : 4100);
+  }
+  UI.toast = toast;
+
+  function finestra(html) {
+    var m = $('modal');
+    m.innerHTML = '<div class="carta">' + html + '</div>';
+    m.classList.remove('hidden');
+  }
+  function chiudiFinestra() { $('modal').classList.add('hidden'); $('modal').innerHTML = ''; }
+
+  function spiega(r) {
+    if (!r || r.ok) return;
+    switch (r.perche) {
+      case 'costo':
+        toast('Ti manca: ' + r.manca.map(function (m) { return ic(m.ris) + m.n + ' ' + nomeRis(m.ris); }).join(', '), 'no'); break;
+      case 'limite': toast('Ne puoi avere al massimo ' + r.max + '. Fai salire di livello il Nucleo.', 'no'); break;
+      case 'bloccato': toast('Si sblocca con il Nucleo al livello ' + r.livello + '.', 'no'); break;
+      case 'nucleo': toast('Prima porta il Nucleo al livello ' + r.livello + '.', 'no'); break;
+      case 'coloni': toast('Non hai coloni liberi. Costruisci o migliora un Alloggio.', 'no'); break;
+      case 'coda': toast('La fila è piena. Aspetta un attimo.', 'no'); break;
+      case 'lontana': toast('Troppo lontana: scava prima le rocce vicine.', 'no'); break;
+      case 'dura': toast('Roccia troppo dura: serve il ' + C.trapani[r.serve].nome + '. Tocca il Nucleo.', 'no'); break;
+      case 'acerbo': toast('Non è ancora pronto.', 'no'); break;
+      case 'nave': toast('L\'Hangar con la navicella non si smonta.', 'no'); break;
+    }
+  }
+
+  /* ------------------------------------------------------------
+     BARRA IN ALTO
+     ------------------------------------------------------------ */
+  function barraRisorse() {
+    var a = G.A(), st = Z.state, cap = G.capienza(a);
+    var chiave = '', h = '';
+    for (var r in C.risorse) {
+      if (!st.scoperte[r]) continue;
+      var n = quanto(a, r);
+      var pieno = n >= cap;
+      chiave += r + n + (pieno ? '!' : '') + ',';
+      h += '<button class="chip' + (pieno ? ' pieno' : '') + '" data-r="' + r + '">' + ic(r) + '<b>' + Z.corto(n) + '</b></button>';
+    }
+    var hs = '<button class="chip nuc" data-r="_nucleo">Nucleo <b>' + G.livelloNucleo() + '</b></button>';
+    chiave += 'n' + G.livelloNucleo();
+    var letti = G.letti(a);
+    if (letti > 0 || a.pop > 0) {
+      var lib = G.liberi(a);
+      chiave += 'p' + a.pop + '/' + lib + (a.fame ? 'f' : '');
+      hs += '<button class="chip col' + (a.fame ? ' fame' : '') + '" data-r="_coloni">' + ic('colono') + '<b>' + a.pop + '</b>' +
+        (lib > 0 ? '<small>' + lib + (lib === 1 ? ' libero' : ' liberi') + '</small>' : '') + '</button>';
+    }
+    if (chiave !== ultimaBarra) { ultimaBarra = chiave; $('res').innerHTML = h; $('stato').innerHTML = hs; }
+
+    $('btnPause').classList.toggle('on', !!st.pausa);
+    $('btnPause').innerHTML = st.pausa
+      ? '<svg viewBox="0 0 8 8"><path d="M1 0h2v1h2v2h2v2h-2v2h-2v1h-2z" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 8 8"><path d="M1 0h2v8h-2zM5 0h2v8h-2z" fill="currentColor"/></svg>';
+    $('btnSpeed').textContent = '×' + st.velocita;
+    $('btnSpeed').classList.toggle('on', st.velocita > 1);
+  }
+
+  function barraMissione() {
+    var info = G.missione(), h;
+    if (!info) {
+      h = '<div class="mis finita"><div class="mis-t"><b>Fase 1 completata!</b></div>' +
+        '<div class="mis-d">La navicella è pronta. Continua pure a far crescere l\'avamposto: i viaggi arrivano con la prossima fase.</div></div>';
+    } else if (info.fatto) {
+      h = '<div class="mis fatto" data-act="ritira"><div class="mis-t"><span class="mis-n">' + (info.indice + 1) + '/' + info.totale + '</span><b>' + info.m.titolo + '</b></div>' +
+        '<div class="mis-d">Fatto! Tocca qui per il premio ' + soloIcone(info.m.premio) + '</div></div>';
+    } else {
+      h = '<div class="mis"><div class="mis-t"><span class="mis-n">' + (info.indice + 1) + '/' + info.totale + '</span><b>' + info.m.titolo + '</b>' +
+        (info.n > 1 ? '<span class="mis-p">' + info.ora + '/' + info.n + '</span>' : '') + '</div>' +
+        '<div class="mis-d">' + info.m.testo + '</div>' +
+        (info.n > 1 ? '<div class="bar"><i style="width:' + Math.round(info.ora / info.n * 100) + '%"></i></div>' : '') + '</div>';
+    }
+    if (h !== ultimaMissione) { ultimaMissione = h; $('mission').innerHTML = h; }
+  }
+
+  /* ------------------------------------------------------------
+     PANNELLO
+     ------------------------------------------------------------ */
+  function sbloccaTesto(lvl) {
+    var n = C.nucleo[lvl], prima = C.nucleo[lvl - 1] || { massimi: {} };
+    if (!n) return [];
+    var righe = [], nuovi = [], piu = [];
+    for (var t in n.massimi) {
+      var p = (prima.massimi || {})[t] || 0;
+      if (!p) nuovi.push(C.edifici[t].nome);
+      else if (n.massimi[t] > p) piu.push(C.edifici[t].nome);
+    }
+    if (nuovi.length) righe.push('Edifici nuovi: <b>' + nuovi.join(', ') + '</b>');
+    var colt = [];
+    for (var c in C.colture) if (C.colture[c].nucleo === lvl) colt.push(C.colture[c].nome);
+    if (colt.length) righe.push('Colture nuove: <b>' + colt.join(', ') + '</b>');
+    if (piu.length) righe.push('Ne puoi avere di più: ' + piu.join(', '));
+    righe.push('Gli edifici possono salire al livello ' + lvl);
+    righe.push('Spazio per ogni risorsa: ' + n.capienza);
+    if (n.bonus > (prima.bonus || 1)) righe.push('Tutto produce più in fretta: +' + Math.round((n.bonus - 1) * 100) + '%');
+    return righe;
+  }
+
+  function effetto(b) {
+    var d = C.edifici[b.t], l = b.lvl;
+    switch (b.t) {
+      case 'cupola': return 'Orti: ' + d.orti[l - 1] + ' → ' + d.orti[l];
+      case 'alloggio': return 'Letti: ' + d.letti[l - 1] + ' → ' + d.letti[l];
+      case 'magazzino': return 'Spazio in più: ' + d.capienza[l - 1] + ' → ' + d.capienza[l];
+      case 'fonderia':
+      case 'officina': return 'Velocità: ×' + Z.num(d.velocita[l - 1]) + ' → ×' + Z.num(d.velocita[l]);
+      case 'trivella': return '1 pezzo ogni ' + Z.num(d.ciclo[l - 1]) + 's → ogni ' + Z.num(d.ciclo[l]) + 's';
+    }
+    return '';
+  }
+
+  function rigaLavoratori(a, b, def) {
+    if (!def.lavoratori) return '';
+    var lib = G.liberi(a);
+    if (b.w > 0) {
+      return '<div class="riga">' + ic('colono', 'grande') + '<div class="rtesto"><b>Un colono lavora qui</b><small>Fa tutto da solo.</small></div>' +
+        bottone('Togli', 'togli', { classe: 'sec' }) + '</div>';
+    }
+    return '<div class="riga">' + ic('colono', 'grande spento') + '<div class="rtesto"><b>Nessun colono</b><small>Coloni liberi: ' + lib + '</small></div>' +
+      bottone('Assegna', 'assegna', { spento: lib <= 0 }) + '</div>';
+  }
+
+  function rigaMigliora(a, b, def) {
+    var p = G.prossimoLivello(b);
+    if (b.t === 'nucleo') {
+      if (!p) return '<p class="nota">Il Nucleo è al livello più alto di questa fase. Ne arriveranno altri!</p>';
+      return '<div class="sez">Livello ' + (b.lvl + 1) + '</div><ul class="elenco"><li>' + sbloccaTesto(b.lvl + 1).join('</li><li>') + '</li></ul>' +
+        '<div class="riga su"><div class="rtesto">' + costo(a, p.costo) + '</div>' +
+        bottone('Migliora', 'migliora', { spento: !G.ha(a, p.costo), sotto: p.tempo + 's' }) + '</div>';
+    }
+    if (!p) return def.costi.length > 1 ? '<p class="nota">Livello massimo.</p>' : '';
+    if (b.lvl >= G.livelloNucleo()) return '<p class="nota">Per migliorarlo ancora serve il Nucleo al livello ' + (b.lvl + 1) + '.</p>';
+    return '<div class="riga su"><div class="rtesto"><b>Migliora al livello ' + (b.lvl + 1) + '</b><small>' + effetto(b) + '</small>' + costo(a, p.costo) + '</div>' +
+      bottone('Migliora', 'migliora', { spento: !G.ha(a, p.costo), sotto: p.tempo + 's' }) + '</div>';
+  }
+
+  function corpoCupola(a, b) {
+    var h = '<div class="sez">Cosa coltivare</div><div class="scelte">';
+    var lvl = G.livelloNucleo();
+    for (var id in C.colture) {
+      var cr = C.colture[id], bloccata = cr.nucleo > lvl;
+      h += '<button class="scelta' + (b.coltura === id ? ' on' : '') + (bloccata ? ' off' : '') + '" data-act="coltura" data-id="' + id + '">' +
+        '<b>' + cr.nome + '</b><small>' + (bloccata ? 'Nucleo liv. ' + cr.nucleo : cr.tempo + 's → ' + ic('cibo') + cr.resa + (soloIcone(cr.costo) ? ' · costa ' + soloIcone(cr.costo) : '')) + '</small></button>';
+    }
+    h += '</div><div class="orti">';
+    for (var i = 0; i < b.orti.length; i++) h += barra('orto:' + b.id + ':' + i, 'verde');
+    h += '</div>';
+    if (b.secca && b.coltura !== 'alga') h += '<p class="nota avviso">Manca il ghiaccio: per ora semino alghe.</p>';
+    if (!b.w) {
+      var pronti = G.ortiPronti(b);
+      h += bottone(pronti ? 'Raccogli (' + pronti + (pronti === 1 ? ' orto pronto)' : ' orti pronti)') : 'Sta crescendo...', 'raccogli', { classe: 'largo', spento: !pronti });
+    }
+    return h;
+  }
+
+  function corpoMacchina(a, b) {
+    var def = C.edifici[b.t], bonus = G.bonus();
+    var h = '<div class="sez">Cosa produrre</div><div class="scelte">';
+    C.ricette[b.t].forEach(function (r) {
+      var sec = r.tempo / (def.velocita[b.lvl - 1] * bonus);
+      h += '<button class="scelta' + (b.ric === r.id ? ' on' : '') + '" data-act="ricetta" data-id="' + r.id + '">' +
+        '<b>' + soloIcone(r.da) + ' → ' + soloIcone(r.a) + '</b><small>' + r.nome + ' · ' + Z.num(sec) + 's</small></button>';
+    });
+    h += '</div>' + barra('mac:' + b.id);
+    var stato = '';
+    if (b.w > 0) {
+      if (b.stato === 'manca') stato = 'Ferma: manca il materiale.';
+      else if (b.stato === 'piena') stato = 'Ferma: il magazzino è pieno.';
+      else if (b.stato === 'basta') stato = 'In pausa: ne hai già abbastanza (vedi il limite qui sotto).';
+      if (stato) h += '<p class="nota avviso">' + stato + '</p>';
+      h += '<div class="riga"><div class="rtesto"><b>Fermati quando ne hai</b><small>Così il colono non consuma tutto il materiale.</small></div>' +
+        '<div class="passi"><button class="btn sec" data-act="limite" data-v="-1">−</button><span>' + (b.lim > 0 ? b.lim : 'sempre') + '</span>' +
+        '<button class="btn sec" data-act="limite" data-v="1">+</button></div></div>';
+    } else {
+      h += bottone(b.t === 'fonderia' ? 'Avvia una fusione' : 'Avvia una lavorazione', 'avvia', { classe: 'largo', sotto: b.q > 0 ? 'in fila: ' + b.q : '' });
+    }
+    return h;
+  }
+
+  function pannelloEdificio(a, b) {
+    var def = C.edifici[b.t];
+    var h = testa(def.nome, b.lvl > 0 ? 'Liv. ' + b.lvl : '');
+    if (b.cant) {
+      return h + '<p class="pdesc">' + (b.lvl === 0 ? 'In costruzione...' : 'Miglioramento in corso...') + '</p>' + barra('cant:' + b.id) +
+        (b.lvl === 0 ? '<button class="link" data-act="smonta">' + (confermaSmonta > performance.now() ? 'Sicuro? Tocca ancora per annullare' : 'Annulla (ti torna tutto indietro)') + '</button>' : '');
+    }
+    h += '<p class="pdesc">' + def.desc + '</p>';
+    var cella = W.cella(a, b.x, b.y);
+    switch (b.t) {
+      case 'nucleo':
+        var tr = G.trapano(), pr = C.trapani[Z.state.trapano + 1];
+        h += '<div class="dati"><span>Spazio per risorsa <b>' + G.capienza(a) + '</b></span><span>Velocità <b>+' + Math.round((G.bonus() - 1) * 100) + '%</b></span></div>';
+        h += '<div class="sez">Trapano</div>';
+        if (pr) {
+          h += '<div class="riga">' + ic('trapano', 'grande') + '<div class="rtesto"><b>' + pr.nome + '</b><small>Ora hai il ' + tr.nome + '. Questo scava più in fretta' +
+            (pr.potenza > tr.potenza ? ' e buca la roccia più dura' : '') + '.</small>' + costo(a, pr.costo) + '</div>' +
+            bottone('Costruisci', 'trapano', { spento: !G.ha(a, pr.costo) }) + '</div>';
+        } else {
+          h += '<div class="riga">' + ic('trapano', 'grande') + '<div class="rtesto"><b>' + tr.nome + '</b><small>Il migliore di questa fase.</small></div></div>';
+        }
+        break;
+      case 'cupola': h += corpoCupola(a, b); break;
+      case 'fonderia':
+      case 'officina': h += corpoMacchina(a, b); break;
+      case 'trivella':
+        var ciclo = def.ciclo[b.lvl - 1] / G.bonus();
+        h += '<div class="dati"><span>Estrae ' + ic(cella.v) + ' <b>' + nomeRis(cella.v) + '</b></span><span>1 ogni <b>' + Z.num(ciclo) + 's</b></span></div>' + barra('triv:' + b.id);
+        if (b.w > 0 && b.stato === 'piena') h += '<p class="nota avviso">Ferma: il magazzino è pieno.</p>';
+        break;
+      case 'alloggio':
+        h += '<div class="dati"><span>Letti qui <b>' + def.letti[b.lvl - 1] + '</b></span><span>Coloni <b>' + a.pop + '/' + G.letti(a) + '</b></span></div>';
+        if (a.fame) h += '<p class="nota avviso">I coloni hanno fame: finché manca il cibo non arriva nessuno.</p>';
+        break;
+      case 'magazzino':
+        h += '<div class="dati"><span>Spazio in più <b>+' + def.capienza[b.lvl - 1] + '</b></span><span>Totale <b>' + G.capienza(a) + '</b></span></div>';
+        break;
+      case 'hangar':
+        if (b.nv === 2) h += '<p class="nota ok">La navicella è pronta! Con la prossima fase si parte verso altri asteroidi.</p>';
+        else if (b.nv === 1) h += '<p class="pdesc">Navicella in costruzione...</p>' + barra('nave:' + b.id);
+        else h += '<div class="riga su"><div class="rtesto"><b>Navicella</b><small>La tua nave per viaggiare tra gli asteroidi.</small>' + costo(a, C.navicella.costo) + '</div>' +
+          bottone('Costruisci', 'nave', { spento: !G.ha(a, C.navicella.costo), sotto: C.navicella.tempo + 's' }) + '</div>';
+        break;
+    }
+    h += rigaLavoratori(a, b, def);
+    h += rigaMigliora(a, b, def);
+    if (b.t !== 'nucleo' && !(b.t === 'hangar' && b.nv)) {
+      h += '<button class="link" data-act="smonta">' + (confermaSmonta > performance.now() ? 'Sicuro? Tocca ancora per smontare' : 'Smonta (ti torna tutto indietro)') + '</button>';
+    }
+    return h;
+  }
+
+  function listaCostruzioni(a, dove, titolo, desc) {
+    var h = testa(titolo) + '<p class="pdesc">' + desc + '</p>';
+    for (var t in C.edifici) {
+      var def = C.edifici[t];
+      if (t === 'nucleo' || def.dove !== dove) continue;
+      var sblocco = G.sbloccoA(t);
+      if (!sblocco) continue;
+      var max = G.massimo(t), n = G.conta(a, t);
+      if (max <= 0) {
+        h += '<div class="riga chiusa"><div class="rtesto"><b>' + def.nome + '</b><small>Si sblocca con il Nucleo al livello ' + sblocco + '.</small></div></div>';
+        continue;
+      }
+      var c = def.costi[0], pieno = n >= max;
+      h += '<div class="riga"><div class="rtesto"><b>' + def.nome + ' <span class="cnt">' + n + '/' + max + '</span></b><small>' + def.desc + '</small>' + costo(a, c) + '</div>' +
+        bottone('Costruisci', 'costruisci', { dati: { t: t }, spento: pieno || !G.ha(a, c), sotto: def.tempi[0] + 's' }) + '</div>';
+    }
+    return h;
+  }
+
+  function pannelloFilone(a, cella) {
+    var h = testa('Filone di ' + nomeRis(cella.v).toLowerCase());
+    h += '<p class="pdesc">Non finisce mai. Toccalo per estrarre a mano, oppure montaci una Trivella che lavora da sola.</p>';
+    h += bottone('Estrai a mano ' + ic(cella.v) + '+' + C.filone.resaManuale, 'estrai', { classe: 'largo sec' });
+    return h + listaCostruzioni(a, 'filone', '', '').replace(/^<div class="ptesta">.*?<\/div><\/div><p class="pdesc"><\/p>/, '');
+  }
+
+  function htmlPannello() {
+    if (!sel) return '';
+    var a = G.A();
+    var cella = W.cella(a, sel.x, sel.y);
+    if (!cella) return '';
+    var b = W.edificioIn(a, sel.x, sel.y);
+    if (b) return pannelloEdificio(a, b);
+    if (sel.y === 0) return listaCostruzioni(a, 'superficie', 'Posto libero in superficie', 'Qui vanno gli edifici che hanno bisogno del cielo.');
+    if (cella.st !== W.APERTA) return '';
+    if (cella.v) return pannelloFilone(a, cella);
+    return listaCostruzioni(a, 'grotta', 'Stanza vuota', 'Una stanza scavata nella roccia. Cosa ci mettiamo?');
+  }
+
+  function aggiornaPannello(forza) {
+    var p = $('panel');
+    var h = htmlPannello();
+    if (!h) {
+      if (sel) sel = null;
+      if (p.classList.contains('open')) { p.classList.remove('open'); misura(); }
+      ultimoPannello = '';
+      return;
+    }
+    if (h === ultimoPannello) return;
+    if (!forza && performance.now() < occupatoFino) return;
+    var scroll = p.scrollTop;
+    ultimoPannello = h;
+    p.innerHTML = h;
+    p.scrollTop = scroll;
+    if (!p.classList.contains('open')) p.classList.add('open');
+    aggiornaBarre();
+    misura();
+  }
+
+  function valoreBarra(chiave) {
+    var a = G.A(), p = chiave.split(':'), id = +p[1], b = null;
+    for (var i = 0; i < a.edifici.length; i++) if (a.edifici[i].id === id) b = a.edifici[i];
+    if (!b) return 0;
+    switch (p[0]) {
+      case 'cant': return b.cant ? b.cant.t / b.cant.tot : 1;
+      case 'orto': var o = b.orti && b.orti[+p[2]]; return o && o.c ? o.t / C.colture[o.c].tempo : 0;
+      case 'mac': if (!b.on) return 0; var rc = C.ricette[b.t].filter(function (r) { return r.id === b.rid; })[0]; return rc ? b.p / rc.tempo : 0;
+      case 'triv': return b.w > 0 ? b.p / C.edifici.trivella.ciclo[b.lvl - 1] : 0;
+      case 'nave': return b.np / C.navicella.tempo;
+    }
+    return 0;
+  }
+  function aggiornaBarre() {
+    var l = $('panel').querySelectorAll('[data-bar]');
+    for (var i = 0; i < l.length; i++) {
+      var v = Z.clamp(valoreBarra(l[i].getAttribute('data-bar')), 0, 1);
+      l[i].style.width = (v * 100).toFixed(1) + '%';
+      l[i].parentNode.classList.toggle('piena', v >= 1);
+    }
+  }
+
+  /* ------------------------------------------------------------
+     MISURE: quanto spazio copre l'interfaccia
+     ------------------------------------------------------------ */
+  function misura() {
+    var v = Z.view;
+    var top = Math.round($('hud').getBoundingClientRect().bottom);
+    if (top !== v.top) { v.top = top; document.documentElement.style.setProperty('--hudh', top + 'px'); }
+    laterale = window.matchMedia('(orientation: landscape) and (min-width: 560px)').matches;
+    var p = $('panel'), r = p.getBoundingClientRect(), aperto = p.classList.contains('open');
+    var riserva = laterale ? Math.round(r.width) : 0;
+    if (riserva !== v.riservaLato) { v.riservaLato = riserva; Z.Render.layout(); }
+    v.right = laterale && aperto ? riserva : 0;
+    v.bottom = !laterale && aperto ? Math.round(r.height) : 0;
+  }
+  UI.misura = misura;
+
+  /* ------------------------------------------------------------
+     SELEZIONE E TOCCHI SULLA SCENA
+     ------------------------------------------------------------ */
+  function seleziona(c) {
+    sel = c;
+    confermaSmonta = 0;
+    $('panel').scrollTop = 0;
+    aggiornaPannello(true);
+    if (sel) Z.Render.mostra(sel.x, sel.y);
+  }
+
+  function tocco(px, py) {
+    var a = G.A();
+    var c = Z.Render.cellaDaPunto(px, py);
+    var x = c.x, y = c.y;
+    if (y < 0 && y >= -2) {         // la torre del Nucleo è più alta di una cella
+      var bn = W.edificioIn(a, x, 0);
+      if (bn && bn.t === 'nucleo') y = 0;
+    }
+    var cella = W.cella(a, x, y);
+    if (!cella) { seleziona(null); return; }
+    var b = W.edificioIn(a, x, y);
+    if (y === 0) {
+      if (b && b.t === 'cupola' && !b.cant && !b.w && G.ortiPronti(b) > 0) G.raccogli(b);
+      seleziona({ x: x, y: y });
+      return;
+    }
+    if (cella.st !== W.APERTA) {
+      spiega(G.scava(x, y));
+      if (sel) seleziona(null);
+      return;
+    }
+    if (!b && cella.v) spiega(G.scava(x, y));   // filone: ogni tocco è un'estrazione a mano
+    seleziona({ x: x, y: y });
+  }
+
+  function azione(d) {
+    var a = G.A();
+    var b = sel ? W.edificioIn(a, sel.x, sel.y) : null;
+    var r = null;
+    switch (d.act) {
+      case 'chiudi': seleziona(null); return;
+      case 'info':
+        toast(ic(d.r) + '<b>' + nomeRis(d.r) + '</b>: ne hai ' + quanto(a, d.r) + '. ' + C.risorse[d.r].desc);
+        return;
+      case 'costruisci': r = G.costruisci(d.t, sel.x, sel.y); break;
+      case 'migliora': r = G.migliora(b); break;
+      case 'assegna': r = G.assegna(b, true); break;
+      case 'togli': r = G.assegna(b, false); break;
+      case 'coltura': r = G.scegliColtura(b, d.id); break;
+      case 'raccogli': r = G.raccogli(b); break;
+      case 'ricetta': r = G.scegliRicetta(b, d.id); break;
+      case 'avvia': r = G.avvia(b); break;
+      case 'limite': r = G.cambiaLimite(b, +d.v); break;
+      case 'trapano': r = G.miglioraTrapano(); break;
+      case 'nave': r = G.costruisciNave(b); break;
+      case 'estrai': r = G.scava(sel.x, sel.y); break;
+      case 'smonta':
+        if (confermaSmonta > performance.now()) { confermaSmonta = 0; r = G.smonta(b); if (r.ok) toast('Smontato. Ti è tornato tutto indietro.'); }
+        else confermaSmonta = performance.now() + 3500;
+        break;
+    }
+    spiega(r);
+    aggiornaPannello(true);
+    barraRisorse();
+  }
+
+  /* ------------------------------------------------------------
+     MENU, SALVATAGGIO, AIUTO
+     ------------------------------------------------------------ */
+  function apriMenu() {
+    confermaReset = 0;
+    finestra('<h2>Zars <small>' + C.versione + '</small></h2>' +
+      '<button class="btn largo" data-m="salva">Salva adesso</button>' +
+      '<button class="btn largo sec" data-m="esporta">Esporta il salvataggio (codice)</button>' +
+      '<button class="btn largo sec" data-m="importa">Importa un salvataggio</button>' +
+      '<button class="btn largo sec" data-m="aiuto">Come si gioca</button>' +
+      '<button class="btn largo sec pericolo" data-m="reset">Ricomincia da capo</button>' +
+      '<button class="btn largo" data-m="chiudi">Torna al gioco</button>' +
+      '<p class="nota">Il gioco salva da solo ogni pochi secondi. Il tempo va avanti solo mentre giochi.</p>');
+  }
+
+  function apriAiuto() {
+    finestra('<h2>Come si gioca</h2><ul class="elenco">' +
+      '<li><b>Scava</b>: tocca le rocce chiare. Quelle con i puntini colorati hanno un minerale dentro.</li>' +
+      '<li><b>Filoni</b>: le stanze con i cristalli non finiscono mai. Toccale per estrarre, o montaci una Trivella.</li>' +
+      '<li><b>Costruisci</b>: tocca un posto libero in superficie (il segno +) o una stanza scavata.</li>' +
+      '<li><b>Coloni</b>: arrivano se ci sono letti e cibo. Assegnali agli edifici e lavorano da soli.</li>' +
+      '<li><b>Nucleo</b>: fallo salire di livello per sbloccare cose nuove e andare più veloce.</li>' +
+      '<li><b>Muovi la vista</b>: trascina col dito o col mouse.</li>' +
+      '<li><b>In alto a destra</b>: pausa, velocità ×1 ×2 ×3 e menu.</li>' +
+      '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, Esc = chiudi.</li></ul>' +
+      '<button class="btn largo" data-m="chiudi">Ho capito</button>');
+  }
+
+  function apriIntro() {
+    finestra('<h2>Zars</h2>' +
+      '<p>Un sasso, una torretta e un robottino di nome Briciola: per ora il tuo avamposto nella <b>Cintura di Zars</b> è tutto qui.</p>' +
+      '<p>Scava la roccia, coltiva sotto le cupole, chiama coloni e fai crescere tutto, un pezzo alla volta.</p>' +
+      '<p class="nota">Si comincia toccando le rocce chiare sotto la superficie.</p>' +
+      '<button class="btn largo" data-m="chiudi">Si parte</button>');
+  }
+
+  function azioneMenu(m, el) {
+    var ta;
+    switch (m) {
+      case 'chiudi': chiudiFinestra(); break;
+      case 'salva': toast(Z.State.salva() ? 'Partita salvata.' : 'Non riesco a salvare in questo browser. Usa "Esporta".', ''); chiudiFinestra(); break;
+      case 'aiuto': apriAiuto(); break;
+      case 'esporta':
+        finestra('<h2>Esporta</h2><p>Questo codice è la tua partita. Copialo e tienilo da parte (per esempio nelle Note).</p>' +
+          '<textarea id="codice" readonly>' + Z.State.esporta() + '</textarea>' +
+          '<button class="btn largo" data-m="copia">Copia il codice</button>' +
+          '<button class="btn largo sec" data-m="chiudi">Chiudi</button>');
+        break;
+      case 'copia':
+        ta = $('codice');
+        ta.focus(); ta.select();
+        try { ta.setSelectionRange(0, ta.value.length); } catch (e) { /* ok */ }
+        var fatto = false;
+        try { fatto = document.execCommand('copy'); } catch (e2) { fatto = false; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ta.value).then(function () { toast('Codice copiato.'); }, function () { if (!fatto) toast('Tieni premuto sul codice e scegli "Copia".', 'no'); });
+        } else toast(fatto ? 'Codice copiato.' : 'Tieni premuto sul codice e scegli "Copia".', fatto ? '' : 'no');
+        break;
+      case 'importa':
+        finestra('<h2>Importa</h2><p>Incolla qui un codice esportato. <b>La partita di adesso verrà sostituita.</b></p>' +
+          '<textarea id="codice" placeholder="ZARS1:..."></textarea><p id="errore" class="nota avviso"></p>' +
+          '<button class="btn largo" data-m="carica">Carica questa partita</button>' +
+          '<button class="btn largo sec" data-m="chiudi">Annulla</button>');
+        break;
+      case 'carica':
+        var st = Z.State.leggiCodice($('codice').value);
+        if (!st) { $('errore').textContent = 'Questo codice non va bene. Controlla di averlo copiato tutto.'; break; }
+        Z.state = st;
+        Z.State.salva();
+        Z.State.bloccato = true;
+        location.reload();
+        break;
+      case 'reset':
+        if (confermaReset > performance.now()) { Z.State.cancella(); location.reload(); }
+        else { confermaReset = performance.now() + 4000; el.textContent = 'Sicuro? Perdi tutto. Tocca ancora.'; }
+        break;
+    }
+  }
+
+  /* ------------------------------------------------------------
+     AVVIO
+     ------------------------------------------------------------ */
+  UI.init = function (nuovaPartita) {
+    var cv = $('scene'), v = Z.view;
+
+    /* --- tocchi e trascinamento sulla scena --- */
+    var dito = null;
+    cv.addEventListener('pointerdown', function (e) {
+      if (dito) return;
+      dito = { id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: v.camX, cy: v.camY, mosso: false };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!dito) {
+        if (e.pointerType === 'mouse') v.hover = Z.Render.cellaDaPunto(e.clientX, e.clientY);
+        return;
+      }
+      if (e.pointerId !== dito.id) return;
+      var dx = e.clientX - dito.sx, dy = e.clientY - dito.sy;
+      if (!dito.mosso && Math.abs(dx) + Math.abs(dy) > 12) { dito.mosso = true; v.trascina = true; }
+      if (dito.mosso) { v.camX = dito.cx + dx; v.camY = dito.cy + dy; }
+    });
+    function su(e) {
+      if (!dito || e.pointerId !== dito.id) return;
+      var era = dito;
+      dito = null; v.trascina = false;
+      if (!era.mosso && e.type === 'pointerup') tocco(e.clientX, e.clientY);
+    }
+    cv.addEventListener('pointerup', su);
+    cv.addEventListener('pointercancel', su);
+    cv.addEventListener('pointerleave', function () { v.hover = null; });
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); v.vaiY = null; v.camY -= e.deltaY * 0.6; v.camX -= e.deltaX * 0.6; }, { passive: false });
+    // niente zoom della pagina con due dita o doppio tocco (Safari)
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }); });
+    var ultimoTap = 0;
+    document.addEventListener('touchend', function (e) {
+      var ora = Date.now();
+      // ...ma mai sui tasti: due tocchi veloci su un tasto devono valere due volte
+      if (ora - ultimoTap < 320 && !(e.target && e.target.closest && e.target.closest('textarea, button, [data-act], [data-m], [data-r]'))) e.preventDefault();
+      ultimoTap = ora;
+    }, { passive: false });
+    document.addEventListener('contextmenu', function (e) { if (!(e.target && e.target.tagName === 'TEXTAREA')) e.preventDefault(); });
+
+    /* --- pannello --- */
+    var p = $('panel');
+    p.addEventListener('pointerdown', function () { occupatoFino = performance.now() + 700; });
+    p.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-act]');
+      occupatoFino = 0;
+      if (!t) return;
+      azione(t.dataset);
+    });
+
+    /* --- barra in alto --- */
+    $('hud').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-r]');
+      if (!t) return;
+      var a = G.A(), r = t.dataset.r;
+      if (r === '_coloni') toast(ic('colono') + '<b>Coloni</b>: ' + a.pop + ' su ' + G.letti(a) + ' letti, ' + G.liberi(a) + ' senza lavoro.' + (a.fame ? ' Hanno fame!' : ' Mangiano 1 cibo ogni ' + C.coloni.ciboOgni + 's a testa.'), 'lungo');
+      else if (r === '_nucleo') { var n = G.trova(G.casa(), 'nucleo'); seleziona({ x: n.x, y: n.y }); }
+      else toast(ic(r) + '<b>' + nomeRis(r) + '</b>: ' + quanto(a, r) + ' su ' + G.capienza(a) + '. ' + C.risorse[r].desc, 'lungo');
+    });
+    $('mission').addEventListener('click', function (e) {
+      if (e.target.closest('[data-act="ritira"]')) { G.ritira(); barraMissione(); barraRisorse(); }
+    });
+    $('btnPause').addEventListener('click', function () { Z.state.pausa = !Z.state.pausa; barraRisorse(); });
+    $('btnSpeed').addEventListener('click', function () {
+      var l = C.tempo.velocita, i = l.indexOf(Z.state.velocita);
+      Z.state.velocita = l[(i + 1) % l.length];
+      barraRisorse();
+    });
+    $('btnMenu').addEventListener('click', apriMenu);
+    $('modal').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-m]');
+      if (t) azioneMenu(t.dataset.m, t);
+      else if (e.target === $('modal') && !$('modal').querySelector('textarea')) chiudiFinestra();
+    });
+
+    /* --- tastiera (PC) --- */
+    document.addEventListener('keydown', function (e) {
+      if (e.target && e.target.tagName === 'TEXTAREA') return;
+      if (e.key === ' ') { e.preventDefault(); Z.state.pausa = !Z.state.pausa; barraRisorse(); }
+      else if (e.key === '1' || e.key === '2' || e.key === '3') { Z.state.velocita = +e.key; barraRisorse(); }
+      else if (e.key === 'Escape') { if (!$('modal').classList.contains('hidden')) chiudiFinestra(); else seleziona(null); }
+    });
+
+    /* --- cose che succedono nel gioco -> messaggi --- */
+    Z.on('scoperta', function (d) {
+      if (d.ris === 'regolite') return;
+      toast(ic(d.ris) + 'Nuova scoperta: <b>' + nomeRis(d.ris) + '</b>. ' + C.risorse[d.ris].desc, 'lungo');
+    });
+    Z.on('filone', function (d) {
+      var st = Z.state;
+      if (!st.visti.filone) {
+        st.visti.filone = true;
+        toast(ic(d.ris) + '<b>Un filone!</b> Non finisce mai: toccalo quando vuoi per estrarre ancora.', 'lungo');
+      } else toast(ic(d.ris) + 'Un filone di <b>' + nomeRis(d.ris).toLowerCase() + '</b>!');
+    });
+    Z.on('colono', function (d) {
+      var st = Z.state;
+      if (!st.visti.colono) {
+        st.visti.colono = true;
+        toast(ic('colono') + '<b>È arrivato un colono!</b> Tocca un edificio col casco tratteggiato per metterlo al lavoro.', 'lungo');
+      } else toast(ic('colono') + 'È arrivato un colono. Ora siete in ' + d.pop + '.');
+    });
+    Z.on('fame', function (d) {
+      if (!d.on || Z.state.tempo - ultimaFame < 45) return;
+      ultimaFame = Z.state.tempo;
+      toast(ic('cibo') + '<b>Il cibo è finito.</b> I coloni lavorano più piano finché non ce n\'è.', 'no');
+    });
+    Z.on('costruito', function (d) {
+      var nome = C.edifici[d.b.t].nome;
+      toast(d.nuovo ? '<b>' + nome + '</b>: costruzione finita.' : '<b>' + nome + '</b> al livello ' + d.b.lvl + '.');
+      ultimoPannello = null;
+    });
+    Z.on('trapano', function (d) {
+      toast(ic('trapano') + '<b>' + C.trapani[d.lvl].nome + ' pronto!</b> Scava più in fretta e buca roccia più dura.', 'lungo');
+    });
+    Z.on('nucleo', function (d) {
+      finestra('<h2>Nucleo al livello ' + d.lvl + '!</h2><ul class="elenco"><li>' + sbloccaTesto(d.lvl).join('</li><li>') + '</li></ul>' +
+        '<button class="btn largo" data-m="chiudi">Avanti</button>');
+      ultimoPannello = null;
+    });
+    Z.on('nave', function () {
+      finestra('<h2>La navicella è pronta!</h2>' +
+        '<p>Briciola fa tre giri di gioia intorno all\'Hangar. Da qui si vedono le luci degli altri asteroidi della Cintura.</p>' +
+        '<p><b>Hai finito la Fase 1.</b> Con la prossima fase si parte: nuovi asteroidi, minerali più rari e i razzetti da carico.</p>' +
+        '<p class="nota">Intanto puoi continuare a far crescere l\'avamposto.</p>' +
+        '<button class="btn largo" data-m="chiudi">Bene!</button>');
+    });
+    Z.on('missione', function () { ultimaMissione = null; });
+
+    window.addEventListener('resize', function () { Z.Render.resize(); misura(); });
+    window.addEventListener('orientationchange', function () { setTimeout(function () { Z.Render.resize(); misura(); }, 250); });
+
+    barraRisorse(); barraMissione(); misura();
+    Z.Render.layout();
+    if (nuovaPartita) apriIntro();
+  };
+
+  /* chiamata a ogni fotogramma */
+  UI.update = function (dt) {
+    conto += dt; contoBarre += dt;
+    if (contoBarre >= 0.08) { contoBarre = 0; if (sel) aggiornaBarre(); }
+    if (conto < 0.2) return;
+    conto = 0;
+    barraRisorse();
+    barraMissione();
+    aggiornaPannello(false);
+    misura();
+  };
+
+})(window.ZARS = window.ZARS || {});
