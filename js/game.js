@@ -358,10 +358,38 @@
     return { ok: true };
   };
 
+  /* Una coltura si può piantare se il Nucleo l'ha sbloccata E la cupola (o serra) è abbastanza alta */
+  G.colturaPermessa = function (b, id) {
+    var cr = C.colture[id];
+    return !!cr && cr.nucleo <= G.livelloNucleo() && (cr.livello || 1) <= Math.max(1, b.lvl);
+  };
+  /* la più nutriente tra quelle che questo edificio può coltivare */
+  G.colturaMigliore = function (b) {
+    var meglio = 'alga', voto = 0;
+    for (var id in C.colture) {
+      var v = C.colture[id].resa / C.colture[id].tempo;
+      if (G.colturaPermessa(b, id) && v > voto) { voto = v; meglio = id; }
+    }
+    return meglio;
+  };
+  /* Il bilancio del cibo: quanto ne possono dare cupole e serre con quello che
+     stanno coltivando, e quanto ne mangiano i coloni (tutto al secondo).       */
+  G.bilancioCibo = function (a) {
+    var produce = 0;
+    for (var i = 0; i < a.edifici.length; i++) {
+      var b = a.edifici[i];
+      if (!G.haOrti(b) || b.lvl < 1 || !b.orti) continue;
+      var id = G.colturaPermessa(b, b.coltura || 'alga') ? (b.coltura || 'alga') : G.colturaMigliore(b);
+      produce += b.orti.length * G.resa(id) / C.colture[id].tempo;
+    }
+    var appetito = Math.max(0.2, 1 - (C.ricerche.razioni ? C.ricerche.razioni.effetto : 0) * G.ricerca('razioni'));
+    return { produce: produce, mangiano: a.pop * appetito / C.coloni.ciboOgni };
+  };
   G.scegliColtura = function (b, id) {
     var cr = C.colture[id];
     if (!b || !G.haOrti(b) || !cr) return { ok: false, perche: 'niente' };
     if (cr.nucleo > G.livelloNucleo()) return { ok: false, perche: 'bloccato', livello: cr.nucleo };
+    if ((cr.livello || 1) > b.lvl) return { ok: false, perche: 'cupola', livello: cr.livello, coltura: cr.nome, edificio: C.edifici[b.t].nome };
     b.coltura = id;
     return { ok: true };
   };
@@ -587,6 +615,7 @@
   /* --- cupola e serra --- */
   function semina(a, b, o) {
     var id = b.coltura || 'alga';
+    if (!G.colturaPermessa(b, id)) { id = G.colturaMigliore(b); b.coltura = id; }      // partite vecchie: ripiego sulla migliore permessa
     var cr = C.colture[id];
     b.secca = false;
     if (!G.ha(a, cr.costo)) {
@@ -601,7 +630,8 @@
   }
 
   function passoOrti(a, b, dt, bonus, fame) {
-    var cresce = dt * bonus * (b.w > 0 ? b.w * fame : 1);
+    // le piante crescono sempre alla stessa velocità: non contano né il bonus del Nucleo né la fame dei coloni
+    var cresce = dt;
     for (var i = 0; i < b.orti.length; i++) {
       var o = b.orti[i];
       if (!o.c) { semina(a, b, o); continue; }

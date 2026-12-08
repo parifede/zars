@@ -43,6 +43,8 @@ var riserva = {};             // quello che sto mettendo da parte per l'acquisto
 var cosaAspetto = '';
 var acquisti = [];            // { t, cosa }
 var livelli = {};             // livello del Nucleo -> quando ci sono arrivato
+var cibo = {};                // livello del Nucleo -> com'era messo il cibo in quel momento
+var secondiFame = 0;          // quanto tempo i coloni sono rimasti senza cibo
 
 /* quanto entra al secondo di ogni risorsa (media dell'ultimo minuto) */
 var campioni = [], entrate = {};
@@ -104,7 +106,12 @@ function migliora(b) {
   var r = G.migliora(b);
   if (r.ok) {
     segna(C.edifici[b.t].nome + ' → livello ' + (b.lvl + 1));
-    if (b.t === 'nucleo') livelli[b.lvl + 1] = Z.state.tempo + b.cant.tot;
+    if (b.t === 'nucleo') {
+      livelli[b.lvl + 1] = Z.state.tempo + b.cant.tot;
+      var a0 = G.casa(), orti = 0;
+      a0.edifici.forEach(function (e) { if (e.orti) orti += e.orti.length; });
+      cibo[b.lvl + 1] = { entra: raccolto(a0), mangiano: fame(a0), coloni: a0.pop, letti: G.letti(a0), orti: orti, scorta: Math.floor(a0.ris.cibo || 0) };
+    }
   }
   return r.ok;
 }
@@ -251,15 +258,30 @@ function macchine(a) {
 
 /* ---------- le colture: la migliore che il ghiaccio permette ---------- */
 function colture(a) {
-  var lista = Object.keys(C.colture).filter(function (id) { return C.colture[id].nucleo <= G.livelloNucleo(); })
-    .sort(function (p, q) { return C.colture[q].resa / C.colture[q].tempo - C.colture[p].resa / C.colture[p].tempo; });
   var ghiaccio = a.ris.ghiaccio || 0;
-  var scelta = 'alga';
-  for (var i = 0; i < lista.length; i++) {
-    var g = C.colture[lista[i]].costo.ghiaccio || 0;
-    if (ghiaccio >= g * 12 + (riserva.ghiaccio || 0)) { scelta = lista[i]; break; }
-  }
-  a.edifici.forEach(function (b) { if (G.haOrti(b) && b.lvl > 0) G.scegliColtura(b, scelta); });
+  a.edifici.forEach(function (b) {
+    if (!G.haOrti(b) || b.lvl < 1) return;
+    var lista = Object.keys(C.colture).filter(function (id) { return G.colturaPermessa(b, id); })
+      .sort(function (p, q) { return C.colture[q].resa / C.colture[q].tempo - C.colture[p].resa / C.colture[p].tempo; });
+    var scelta = 'alga';
+    for (var i = 0; i < lista.length; i++) {
+      var g = C.colture[lista[i]].costo.ghiaccio || 0;
+      if (ghiaccio >= g * 12 + (riserva.ghiaccio || 0)) { scelta = lista[i]; break; }
+    }
+    G.scegliColtura(b, scelta);
+  });
+}
+/* quanto cibo mangiano i coloni al secondo */
+function fame(a) { return a.pop * Math.max(0.2, 1 - C.ricerche.razioni.effetto * G.ricerca('razioni')) / C.coloni.ciboOgni; }
+/* quanto cibo al secondo possono dare cupole e serre con quello che stanno coltivando */
+function raccolto(a) {
+  var tot = 0;
+  a.edifici.forEach(function (b) {
+    if (!G.haOrti(b) || b.lvl < 1 || !b.orti) return;
+    var id = b.coltura || 'alga';
+    tot += b.orti.length * G.resa(id) / C.colture[id].tempo;
+  });
+  return tot;
 }
 
 /* ---------- cose che un giocatore attento sistema prima di andare avanti ---------- */
@@ -284,10 +306,12 @@ function infrastruttura(a, costoObiettivo) {
     b = migliorabili(a, 'alloggio')[0];
     if (b) { vuoleMigliorare(a, b); return true; }
   }
-  // 3. il cibo
-  if ((a.ris.cibo || 0) < a.pop * 2) {
+  // 3. il cibo: deve entrarne più di quanto se ne mangia (un giocatore attento se ne accorge prima di restare senza)
+  var scarso = (a.ris.cibo || 0) < a.pop * 3 || (a.pop >= 4 && raccolto(a) < fame(a) * 1.2);
+  if (scarso) {
     if (G.conta(a, 'cupola') < G.massimo('cupola') && posto(a, 'cupola')) { vuoleEdificio(a, 'cupola'); return true; }
-    b = migliorabili(a, 'cupola')[0] || migliorabili(a, 'serra')[0];
+    if (G.conta(a, 'serra') < G.massimo('serra') && posto(a, 'serra')) { vuoleEdificio(a, 'serra'); return true; }
+    b = migliorabili(a, 'cupola').concat(migliorabili(a, 'serra')).sort(function (p, q) { return p.lvl - q.lvl; })[0];
     if (b) { vuoleMigliorare(a, b); return true; }
   }
   // 4. una trivella su ogni filone scoperto
@@ -440,6 +464,7 @@ var passo = 0.1, limite = 30 * 3600, prossima = 0, vivo = true;
 var ultimoAcquisto = 0, fermo = '';
 while (vivo && Z.state.tempo < limite) {
   G.tick(passo);
+  if (G.casa().fame) secondiFame += passo;
   if (Z.state.tempo >= prossima) {
     prossima = Z.state.tempo + 0.5;
     var prima = acquisti.length;
@@ -462,12 +487,15 @@ console.log('\nLivelli del Nucleo:');
 var primaT = 0;
 for (var liv = 2; liv <= 10; liv++) {
   if (livelli[liv] == null) continue;
-  console.log('  Nucleo ' + String(liv).padStart(2) + ' a ' + mmss(livelli[liv]).padStart(8) + '   (+' + mmss(livelli[liv] - primaT) + ')');
+  var c = cibo[liv] || {};
+  console.log('  Nucleo ' + String(liv).padStart(2) + ' a ' + mmss(livelli[liv]).padStart(8) + '   (+' + mmss(livelli[liv] - primaT).padStart(7) + ')' +
+    '   cibo: le cupole danno ' + (c.entra || 0).toFixed(1) + '/s, ne mangiano ' + (c.mangiano || 0).toFixed(1) + '/s (×' + ((c.entra || 0) / Math.max(0.01, c.mangiano || 0)).toFixed(1) + '), coloni ' + c.coloni + '/' + c.letti + ', orti ' + c.orti + ', scorta ' + c.scorta);
   primaT = livelli[liv];
 }
 var buchi = [];
 for (var i = 1; i < acquisti.length; i++) buchi.push({ d: acquisti[i].t - acquisti[i - 1].t, t: acquisti[i].t, cosa: acquisti[i].cosa });
 buchi.sort(function (p, q) { return q.d - p.d; });
+console.log('\nColoni rimasti senza cibo per ' + mmss(secondiFame) + ' in tutto.');
 console.log('\nAcquisti: ' + acquisti.length + ' in tutto, uno ogni ' + Math.round(Z.state.tempo / Math.max(1, acquisti.length)) + ' secondi in media.');
 console.log('Le attese più lunghe tra un acquisto e l\'altro:');
 buchi.slice(0, 6).forEach(function (b) { console.log('  ' + mmss(b.d).padStart(6) + '  prima di "' + b.cosa + '" (a ' + mmss(b.t) + ')'); });

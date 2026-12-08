@@ -3,10 +3,10 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 8 dicembre 2026
-**Siamo qui:** versione 0.9. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
+**Siamo qui:** versione 0.10. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
 ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
 Tutta la parte "tecnica" (tocchi, audio, grafica) è stata provata da te su iPhone e **confermata**.
-**Adesso si parla di gameplay:** le tue osservazioni sul gioco giocato sono il prossimo passo.
+**Si sta sistemando il gameplay** con le tue osservazioni dalla partita vera (per ora: cibo e fonderie).
 La prossima fase grande resta la Fase 2: mappa della Cintura e viaggi.
 
 ---
@@ -35,7 +35,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 3. Cosa è fatto
 
-**Il gioco (versione 0.9)**
+**Il gioco (versione 0.10)**
 - Asteroide "Casa" a griglia: 9 colonne, fino a 16 righe, **5 strati**: Crosta, Mantello, Profondo, Abisso, Cuore.
   104 rocce da scavare, 14 filoni che non finiscono mai, tasche di minerale.
 - Scavo con il robot Briciola: fila di scavo, **trapani Mk1 → Mk5** (ognuno buca uno strato più duro).
@@ -86,6 +86,28 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   accanto alla pausa: la apre e la chiude (c'è anche una X sulla striscia). Da chiusa, quando un obiettivo
   è pronto il tasto prende il bordo giallo e un numerino. La scelta resta salvata nella partita.
 
+**Gameplay: cibo e fonderie (versione 0.10, dalle tue osservazioni al Nucleo 5)**
+- Il problema: eri sempre pieno di cibo anche con le cupole lasciate indietro, quindi le ricerche sul cibo
+  non servivano; e con 3 fonderie per 4 cose da fondere dovevi cambiare ricetta di continuo
+  (grezzo fermo al tetto, lingotti che mancano).
+- **Cibo: bisogna stare al passo.**
+  - I coloni mangiano 1 cibo ogni 10 secondi (prima 20).
+  - Le piante crescono sempre alla stessa velocità: non prendono più il bonus del Nucleo
+    (che resta per macchine, trivelle e laboratorio) e non rallentano se i coloni hanno fame.
+  - Le colture migliori vogliono anche una Cupola (o Serra) abbastanza alta: patate liv. 2, fagioli liv. 3,
+    pomodori liv. 5, grano liv. 7, zucche liv. 9.
+  - Meno cupole e serre ai livelli alti (cupole 4 fino al Nucleo 6, poi 5, e 6 al Nucleo 10; serre 1, poi 2
+    dal Nucleo 9), così ognuna conta di più.
+  - Risultato, con le case piene: cupole al livello del Nucleo = circa 1,3–1,5 volte il consumo;
+    un livello indietro = circa 1,15; due livelli indietro = in pari (non metti più da parte niente,
+    quindi non paghi i livelli del Nucleo); tre indietro = fame.
+  - Nei pannelli di cupole e serre (e toccando il cibo o i coloni in alto) c'è scritto quanto cibo
+    produci e quanto ne mangiano.
+- **Fonderie: una in più dal Nucleo 4**, così ce n'è una per ogni cosa da fondere
+  (3 al Nucleo 4, 4 al 5, 5 al 6 e 7, 6 all'8, 7 al 9 e 10).
+- Controllo col giocatore automatico: finisce in 3h43 come prima, circa 380 acquisti, attesa più lunga
+  meno di 7 minuti, i coloni non restano mai senza cibo.
+
 **Quanto dura**
 - Il giocatore automatico (`tools/bot.js`), che non sbaglia e non si ferma mai, finisce i 50 obiettivi
   in **circa 3 ore e 40** a velocità ×1, con 365 acquisti (uno ogni 37 secondi) e mai più di 7–8 minuti
@@ -132,7 +154,10 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
    - a fine partita il materiale grezzo avanza e i lingotti scarseggiano: va bene (è un invito a
      migliorare le Fonderie), ma si può addolcire;
    - un tasto "fai quello che manca di più" per le macchine, se cambiare ricetta a mano stanca;
-   - il bilanciamento è stato misurato solo col giocatore automatico: come si sente giocando lo dici tu.
+   - il bilanciamento è stato misurato solo col giocatore automatico: come si sente giocando lo dici tu;
+   - idea: un limite già impostato per le ricette che consumano lingotti (acciaio, circuiti), così una
+     fonderia messa sull'acciaio non si mangia tutto il ferro senza avvisare;
+   - il margine del cibo ai livelli alti (8–10) è stretto, circa 1,3: da riguardare quando ci arrivi.
    Cose chiuse (non servono più): la fascia dietro la barra in alto (va bene senza); volumi e suoni (confermati).
 4. Più avanti: altre idee tue.
 
@@ -195,6 +220,16 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Su iPhone/iPad, **col telefono in silenzioso tace tutto**, musica compresa (chiesto l'8/12).
 - Tutti i volumi dimezzati rispetto alla prima taratura (chiesto l'8/12): i tre livelli valgono
   0.3 / 0.5 / 0.8 per gli effetti e 0.1 / 0.22 / 0.45 per la musica (stanno in `js/config.js`).
+
+**Il cibo (deciso l'8/12 notte: "chi trascura deve proprio avere problemi")**
+- Cupole e serre vanno tenute al passo con le case. Tenerle al livello del Nucleo deve bastare con un po'
+  di margine; lasciarle indietro di due o tre livelli no.
+- Le ricerche sul cibo e i robot (che non mangiano) devono servire a qualcosa: servono a darsi margine.
+- Niente morti: senza cibo i coloni lavorano a metà velocità e non ne arrivano di nuovi.
+
+**La filiera (deciso l'8/12 notte)**
+- Andando avanti, le cose vecchie devono andare da sole: una fonderia per ricetta, senza dover cambiare
+  ricetta a mano di continuo.
 
 **Regole di gioco decise strada facendo**
 - La produzione automatica si ferma quando il magazzino è pieno; quello che prendi a mano entra sempre.

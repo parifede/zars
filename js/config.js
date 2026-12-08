@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.9',
+    versione: '0.10',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -81,7 +81,7 @@
 
     /* ---------------- COLONI ---------------- */
     coloni: {
-      ciboOgni: 20,            // ogni quanti secondi un colono mangia 1 cibo
+      ciboOgni: 10,            // ogni quanti secondi un colono mangia 1 cibo
       arrivoOgni: 8,           // secondi tra un arrivo e l'altro (se c'è un letto libero)
       ciboMinimoArrivo: 4,     // serve almeno questo cibo perché arrivi qualcuno
       rallentamentoFame: 0.5   // se manca il cibo i coloni lavorano a questa velocità (0.5 = metà)
@@ -89,7 +89,7 @@
 
     /* ---------------- NUCLEO (il "municipio") ----------------
        capienza = spazio per OGNI risorsa (i Magazzini ne aggiungono)
-       bonus    = velocità di tutta la produzione (1.10 = +10%)
+       bonus    = velocità di macchine, trivelle e laboratorio (1.10 = +10%). Le piante no.
        massimi  = quanti edifici di ogni tipo puoi avere a quel livello
        Gli altri edifici non possono superare il livello del Nucleo.
        Attenzione: se un costo è più grande dello spazio che hai, prima
@@ -106,25 +106,25 @@
         massimi: { cupola: 3, alloggio: 3, fonderia: 2, magazzino: 2, trivella: 6, officina: 1 } },
       { costo: { regolite: 100, ferro: 25, rame: 15, vetro: 10, componenti: 10, zarsite: 4, cibo: 60 }, tempo: 60,
         capienza: 320, bonus: 1.30,
-        massimi: { cupola: 4, alloggio: 4, fonderia: 2, magazzino: 3, trivella: 9, officina: 2, hangar: 1 } },
+        massimi: { cupola: 4, alloggio: 4, fonderia: 3, magazzino: 3, trivella: 9, officina: 2, hangar: 1 } },
       { costo: { regolite: 320, ferro: 100, rame: 60, vetro: 50, componenti: 50, cibo: 250 }, tempo: 75,
         capienza: 600, bonus: 1.40,
-        massimi: { cupola: 4, alloggio: 4, fonderia: 3, magazzino: 4, trivella: 10, officina: 2, hangar: 1, laboratorio: 1 } },
+        massimi: { cupola: 4, alloggio: 4, fonderia: 4, magazzino: 4, trivella: 10, officina: 2, hangar: 1, laboratorio: 1 } },
       { costo: { regolite: 650, acciaio: 80, vetro: 100, componenti: 100, cibo: 520 }, tempo: 90,
         capienza: 900, bonus: 1.50,
-        massimi: { cupola: 5, alloggio: 5, fonderia: 4, magazzino: 4, trivella: 11, officina: 3, hangar: 1, laboratorio: 1, serra: 1 } },
+        massimi: { cupola: 4, alloggio: 5, fonderia: 5, magazzino: 4, trivella: 11, officina: 3, hangar: 1, laboratorio: 1, serra: 1 } },
       { costo: { regolite: 1250, acciaio: 200, titanio: 70, circuiti: 55, cibo: 980 }, tempo: 100,
         capienza: 1300, bonus: 1.60,
-        massimi: { cupola: 5, alloggio: 5, fonderia: 4, magazzino: 5, trivella: 12, officina: 3, hangar: 1, laboratorio: 1, serra: 2, robot: 1 } },
+        massimi: { cupola: 5, alloggio: 5, fonderia: 5, magazzino: 5, trivella: 12, officina: 3, hangar: 1, laboratorio: 1, serra: 1, robot: 1 } },
       { costo: { regolite: 2250, acciaio: 390, titanio: 180, circuiti: 150, zarsite: 30, cibo: 1800 }, tempo: 110,
         capienza: 1900, bonus: 1.75,
-        massimi: { cupola: 6, alloggio: 6, fonderia: 5, magazzino: 6, trivella: 13, officina: 4, hangar: 1, laboratorio: 2, serra: 2, robot: 2 } },
+        massimi: { cupola: 5, alloggio: 6, fonderia: 6, magazzino: 6, trivella: 13, officina: 4, hangar: 1, laboratorio: 2, serra: 1, robot: 2 } },
       { costo: { regolite: 3600, acciaio: 680, titanio: 390, circuiti: 330, zarsite: 75, cibo: 3000 }, tempo: 120,
         capienza: 2800, bonus: 1.90,
-        massimi: { cupola: 6, alloggio: 7, fonderia: 6, magazzino: 7, trivella: 14, officina: 4, hangar: 1, laboratorio: 2, serra: 3, robot: 2 } },
+        massimi: { cupola: 5, alloggio: 7, fonderia: 7, magazzino: 7, trivella: 14, officina: 4, hangar: 1, laboratorio: 2, serra: 2, robot: 2 } },
       { costo: { regolite: 5700, acciaio: 1200, titanio: 750, circuiti: 680, zarsite: 180, cibo: 5250 }, tempo: 120,
         capienza: 4000, bonus: 2.00,
-        massimi: { cupola: 7, alloggio: 8, fonderia: 6, magazzino: 8, trivella: 14, officina: 5, hangar: 1, laboratorio: 2, serra: 4, robot: 3 } }
+        massimi: { cupola: 6, alloggio: 8, fonderia: 7, magazzino: 8, trivella: 14, officina: 5, hangar: 1, laboratorio: 2, serra: 2, robot: 3 } }
     ],
 
     /* ---------------- EDIFICI ----------------
@@ -317,15 +317,20 @@
 
     /* ---------------- COLTURE (cosa cresce nelle cupole e nelle serre) ----------------
        tempo = secondi per crescere, resa = cibo che dà,
-       costo = cosa serve per seminare, nucleo = livello che la sblocca,
-       colore = il colore del frutto (un nome preso da js/palette.js)       */
+       costo = cosa serve per seminare,
+       nucleo  = livello del Nucleo che la sblocca,
+       livello = livello che deve avere la Cupola (o la Serra) per coltivarla,
+       colore = il colore del frutto (un nome preso da js/palette.js).
+       Il cibo deve bastare "giusto giusto": con cupole e serre tenute al livello
+       del Nucleo se ne produce circa una volta e mezza quello che si mangia;
+       lasciandole indietro di un paio di livelli non basta più.              */
     colture: {
-      alga:     { nome: 'Alghe',            tempo: 15,  resa: 2,  costo: {},              nucleo: 1, colore: 'turchese' },
-      patata:   { nome: 'Patate di roccia', tempo: 40,  resa: 7,  costo: { ghiaccio: 1 }, nucleo: 2, colore: 'sabbia' },
-      fagiolo:  { nome: 'Fagioli lunari',   tempo: 60,  resa: 13, costo: { ghiaccio: 2 }, nucleo: 3, colore: 'giallo' },
-      pomodoro: { nome: 'Pomodori nani',    tempo: 60,  resa: 16, costo: { ghiaccio: 3 }, nucleo: 5, colore: 'rosso' },
-      grano:    { nome: 'Grano stellare',   tempo: 80,  resa: 26, costo: { ghiaccio: 4 }, nucleo: 7, colore: 'giallo' },
-      zucca:    { nome: 'Zucche giganti',   tempo: 100, resa: 40, costo: { ghiaccio: 6 }, nucleo: 9, colore: 'arancio' }
+      alga:     { nome: 'Alghe',            tempo: 12,  resa: 2,  costo: {},              nucleo: 1, livello: 1, colore: 'turchese' },
+      patata:   { nome: 'Patate di roccia', tempo: 40,  resa: 8,  costo: { ghiaccio: 1 }, nucleo: 2, livello: 2, colore: 'sabbia' },
+      fagiolo:  { nome: 'Fagioli lunari',   tempo: 60,  resa: 14, costo: { ghiaccio: 2 }, nucleo: 3, livello: 3, colore: 'giallo' },
+      pomodoro: { nome: 'Pomodori nani',    tempo: 60,  resa: 17, costo: { ghiaccio: 3 }, nucleo: 5, livello: 5, colore: 'rosso' },
+      grano:    { nome: 'Grano stellare',   tempo: 80,  resa: 24, costo: { ghiaccio: 4 }, nucleo: 7, livello: 7, colore: 'giallo' },
+      zucca:    { nome: 'Zucche giganti',   tempo: 100, resa: 33, costo: { ghiaccio: 6 }, nucleo: 9, livello: 9, colore: 'arancio' }
     },
 
     /* ---------------- RICETTE (cosa fanno le macchine) ----------------

@@ -95,6 +95,7 @@
       case 'nucleo': toast('Prima porta il Nucleo al livello ' + r.livello + '.', 'no'); break;
       case 'coloni': toast('Non hai coloni liberi. Costruisci o migliora un Alloggio.', 'no'); break;
       case 'laboratorio': toast('Per questa ricerca serve il Laboratorio al livello ' + r.livello + '.', 'no'); break;
+      case 'cupola': toast('Per coltivare ' + r.coltura.toLowerCase() + ' qui, prima porta questo edificio al livello ' + r.livello + '.', 'no'); break;
       case 'coda': toast('La fila è piena. Aspetta un attimo.', 'no'); break;
       case 'lontana': toast('Troppo lontana: scava prima le rocce vicine.', 'no'); break;
       case 'dura': toast('Roccia troppo dura: serve il ' + C.trapani[r.serve].nome + '. Tocca il Nucleo.', 'no'); break;
@@ -227,7 +228,7 @@
     if (piu.length) righe.push('Ne puoi avere di più: ' + piu.join(', '));
     righe.push('Gli edifici possono salire al livello ' + lvl);
     righe.push('Spazio per ogni risorsa: ' + Z.corto(prima.capienza || 0) + ' → ' + Z.corto(n.capienza));
-    if (n.bonus > (prima.bonus || 1)) righe.push('Tutto produce più in fretta: +' + Math.round((n.bonus - 1) * 100) + '%');
+    if (n.bonus > (prima.bonus || 1)) righe.push('Macchine, trivelle e laboratorio più veloci: +' + Math.round((n.bonus - 1) * 100) + '%');
     return righe;
   }
 
@@ -276,13 +277,21 @@
       bottone('Migliora', 'migliora', { spento: !G.ha(a, p.costo), sotto: p.tempo + 's' }) + '</div>';
   }
 
+  function testoBilancio(a) {
+    var bil = G.bilancioCibo(a);
+    return 'Cupole e serre danno <b>' + Z.num(bil.produce) + '</b> cibo al secondo, i coloni ne mangiano <b>' + Z.num(bil.mangiano) + '</b>.';
+  }
   function corpoCupola(a, b) {
-    var h = '<div class="sez">Cosa coltivare</div><div class="scelte">';
+    var bil = G.bilancioCibo(a);
+    var h = '<p class="nota' + (bil.produce < bil.mangiano ? ' avviso' : '') + '">' + testoBilancio(a) +
+      (bil.produce < bil.mangiano ? ' Non basta: migliora cupole e serre, o scegli colture migliori.' : '') + '</p>';
+    h += '<div class="sez">Cosa coltivare</div><div class="scelte">';
     var lvl = G.livelloNucleo();
     for (var id in C.colture) {
-      var cr = C.colture[id], bloccata = cr.nucleo > lvl;
-      h += '<button class="scelta' + (b.coltura === id ? ' on' : '') + (bloccata ? ' off' : '') + '" data-act="coltura" data-id="' + id + '">' +
-        '<b>' + cr.nome + '</b><small>' + (bloccata ? 'Nucleo liv. ' + cr.nucleo : Z.num(cr.tempo / G.bonus()) + 's → ' + ic('cibo') + Z.num(G.resa(id)) + (soloIcone(cr.costo) ? ' · costa ' + soloIcone(cr.costo) : '')) + '</small></button>';
+      var cr = C.colture[id], senzaNucleo = cr.nucleo > lvl, troppoBassa = (cr.livello || 1) > b.lvl;
+      var perche = senzaNucleo ? 'Nucleo liv. ' + cr.nucleo : (troppoBassa ? (b.t === 'serra' ? 'Serra' : 'Cupola') + ' liv. ' + cr.livello : '');
+      h += '<button class="scelta' + (b.coltura === id ? ' on' : '') + (perche ? ' off' : '') + '" data-act="coltura" data-id="' + id + '">' +
+        '<b>' + cr.nome + '</b><small>' + (perche || Z.num(cr.tempo) + 's → ' + ic('cibo') + Z.num(G.resa(id)) + (soloIcone(cr.costo) ? ' · costa ' + soloIcone(cr.costo) : '')) + '</small></button>';
     }
     h += '</div><div class="orti">';
     for (var i = 0; i < b.orti.length; i++) h += barra('orto:' + b.id + ':' + i, 'verde');
@@ -347,7 +356,7 @@
     switch (b.t) {
       case 'nucleo':
         var tr = G.trapano(), pr = C.trapani[Z.state.trapano + 1];
-        h += '<div class="dati"><span>Spazio per risorsa <b>' + Z.corto(G.capienza(a)) + '</b></span><span>Velocità <b>+' + Math.round((G.bonus() - 1) * 100) + '%</b></span></div>';
+        h += '<div class="dati"><span>Spazio per risorsa <b>' + Z.corto(G.capienza(a)) + '</b></span><span>Velocità delle macchine <b>+' + Math.round((G.bonus() - 1) * 100) + '%</b></span></div>';
         h += '<div class="sez">Trapano</div>';
         if (pr) {
           var chiuso = (pr.nucleo || 1) > G.livelloNucleo();
@@ -767,7 +776,8 @@
     function toccoBarra(el) {
       var a = G.A(), r = el.dataset.r;
       suono('tocco');
-      if (r === '_coloni') toast(ic('colono') + '<b>Coloni</b>: ' + a.pop + ' su ' + G.letti(a) + ' letti' + (G.robot(a) ? ', più ' + G.robot(a) + ' robot' : '') + '. Senza lavoro: ' + G.liberi(a) + '.' + (a.fame ? ' Hanno fame!' : ' Ogni colono mangia 1 cibo ogni ' + C.coloni.ciboOgni + 's.'), 'lungo');
+      if (r === '_coloni') toast(ic('colono') + '<b>Coloni</b>: ' + a.pop + ' su ' + G.letti(a) + ' letti' + (G.robot(a) ? ', più ' + G.robot(a) + ' robot' : '') + '. Senza lavoro: ' + G.liberi(a) + '.' + (a.fame ? ' Hanno fame! ' : ' ') + testoBilancio(a), 'lungo');
+      else if (r === 'cibo') toast(ic(r) + '<b>Cibo</b>: ' + Z.corto(quanto(a, r)) + ' su ' + Z.corto(G.capienza(a)) + '. ' + testoBilancio(a), 'lungo');
       else if (r === '_nucleo') { var n = G.trova(G.casa(), 'nucleo'); seleziona({ x: n.x, y: n.y }); }
       else toast(ic(r) + '<b>' + nomeRis(r) + '</b>: ' + Z.corto(quanto(a, r)) + ' su ' + Z.corto(G.capienza(a)) + '. ' + C.risorse[r].desc, 'lungo');
     }
@@ -829,7 +839,7 @@
     Z.on('fame', function (d) {
       if (!d.on || Z.state.tempo - ultimaFame < 45) return;
       ultimaFame = Z.state.tempo;
-      toast(ic('cibo') + '<b>Il cibo è finito.</b> I coloni lavorano più piano finché non ce n\'è.', 'no');
+      toast(ic('cibo') + '<b>Il cibo è finito.</b> I coloni lavorano più piano finché non ce n\'è. Migliora cupole e serre.', 'no');
     });
     Z.on('costruito', function (d) {
       var nome = C.edifici[d.b.t].nome;

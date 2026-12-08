@@ -304,6 +304,21 @@ const stato = (page, f) => page.evaluate(f);
   await tocca(page, fil.x, fil.y);
   const testoFil = await page.locator('#panel').textContent();
   controlla('pannello del filone: una X sola e niente scritte strane', await page.locator('#panel .pchiudi').count() === 1 && /Estrai a mano\s*\+\d/.test(testoFil) && !/undefined/.test(testoFil), testoFil.slice(0, 0));
+  // le colture migliori vogliono una cupola abbastanza alta, e il pannello dice come va il cibo
+  const cu = await stato(page, () => { const b = ZARS.Game.trova(ZARS.Game.A(), 'cupola'); return { x: b.x, y: b.y, lvl: b.lvl }; });
+  await page.locator('#panel [data-act="chiudi"]').tap();
+  await page.waitForTimeout(300);
+  await stato(page, () => { const b = ZARS.Game.trova(ZARS.Game.A(), 'cupola'); b.orti.forEach(o => { o.c = 'alga'; o.t = 0; }); });
+  await tocca(page, cu.x, cu.y);
+  const testoCu = await page.locator('#panel').textContent();
+  controlla('una Cupola bassa non può coltivare i pomodori (serve il livello 5) e il pannello lo dice', cu.lvl < 5 && /Cupola liv\. 5/.test(testoCu));
+  await page.locator('#panel [data-act="coltura"][data-id="pomodoro"]').tap();
+  await page.waitForTimeout(300);
+  controlla('e toccandoli resta la coltura di prima', await stato(page, () => ZARS.Game.trova(ZARS.Game.A(), 'cupola').coltura) !== 'pomodoro');
+  controlla('il pannello della Cupola dice quanto cibo produci e quanto ne mangiano', /cibo al secondo/.test(testoCu) && /ne mangiano/.test(testoCu));
+  await page.locator('#panel [data-act="chiudi"]').tap();
+  await page.waitForTimeout(300);
+  await tocca(page, fo.x, fo.y);
   // un costo che non ci sta in magazzino viene spiegato
   await stato(page, () => { const a = ZARS.Game.A(); ZARS.Game.trova(a, 'nucleo').lvl = 6; ZARS.Game.trova(a, 'magazzino') && (ZARS.Game.trova(a, 'magazzino').lvl = 1); });
   const nu = await stato(page, () => { const b = ZARS.Game.trova(ZARS.Game.A(), 'nucleo'); return { x: b.x, y: b.y }; });
