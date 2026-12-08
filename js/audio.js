@@ -71,6 +71,8 @@
       rumore = ctx.createBuffer(1, n, ctx.sampleRate);
       var d = rumore.getChannelData(0);
       for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      // un colpetto muto: è il modo classico di "sbloccare" l'audio su iPhone
+      try { var muto = ctx.createBufferSource(); muto.buffer = ctx.createBuffer(1, 1, 22050); muto.connect(ctx.destination); muto.start(0); } catch (e3) { /* ok */ }
     }
     // "suspended" = in attesa del primo tocco; su iPhone c'è anche "interrupted" (dopo una telefonata, per esempio)
     if (ctx.state !== 'running' && ctx.resume && !document.hidden) { try { ctx.resume(); } catch (e2) { /* ok */ } }
@@ -160,16 +162,20 @@
      Il file viene scaricato e "srotolato" in memoria una volta sola,
      poi gira a ripetizione. Se ce n'è più di uno, suonano in fila.
      ------------------------------------------------------------ */
-  var mixMusica = null, nastro = null, sorgente = null, partitaA = 0;
+  var mixMusica = null, nastro = null, sorgente = null, partitaA = 0, daDove = 0;
   var indice = 0, caricando = false, ripiego = null;
   A.haMusica = function () { return !!(C.musica && C.musica.length); };
+  function posizione() {                              // a che secondo del brano siamo
+    if (!sorgente || !nastro || !ctx) return daDove;
+    return (daDove + Math.max(0, ctx.currentTime - partitaA)) % nastro.duration;
+  }
   A.statoMusica = function () {                       // serve alle prove
     if (ripiego) return { accesa: !ripiego.paused, secondi: ripiego.currentTime, giro: ripiego.loop, modo: 'file' };
-    return { accesa: !!sorgente && !!ctx && ctx.state === 'running', secondi: sorgente ? ctx.currentTime - partitaA : 0, giro: !!sorgente && sorgente.loop, modo: 'mixer' };
+    return { accesa: !!sorgente && !!ctx && ctx.state === 'running', secondi: posizione(), giro: !!sorgente && sorgente.loop, modo: 'mixer' };
   };
 
   function ferma() {
-    if (sorgente) { try { sorgente.onended = null; sorgente.stop(); } catch (e) { /* era già ferma */ } sorgente = null; }
+    if (sorgente) { daDove = posizione(); try { sorgente.onended = null; sorgente.stop(); } catch (e) { /* era già ferma */ } sorgente = null; }
     if (ripiego) ripiego.pause();
   }
   function parti() {
@@ -179,9 +185,10 @@
     sorgente.loop = C.musica.length === 1;            // un brano solo: gira all'infinito
     sorgente.connect(mixMusica);
     if (!sorgente.loop) {
-      sorgente.onended = function () { sorgente = null; nastro = null; indice = (indice + 1) % C.musica.length; carica(); };
+      sorgente.onended = function () { sorgente = null; nastro = null; daDove = 0; indice = (indice + 1) % C.musica.length; carica(); };
     }
-    sorgente.start();
+    if (!(daDove >= 0) || daDove >= nastro.duration) daDove = 0;
+    sorgente.start(0, daDove);                        // riparte da dove era rimasta
     partitaA = ctx.currentTime;
   }
   function carica() {
@@ -225,17 +232,72 @@
   }
 
   /* ------------------------------------------------------------
+     QUANDO L'AUDIO SI INCANTA
+     Su iPhone, dopo essere usciti da Safari e rientrati (o dopo una telefonata),
+     il mixer a volte resta muto anche se dice di essere acceso. Per accorgermene
+     guardo il suo orologio: se tra un tocco e l'altro non è andato avanti, è
+     incantato. Allora lo butto e ne faccio uno nuovo, e la musica riparte da
+     dov'era. Va fatto durante un tocco: è l'unico momento in cui il telefono
+     lascia partire l'audio.
+     ------------------------------------------------------------ */
+  var visto = null;            // { quando, tempo }: l'ultima volta che ho guardato l'orologio del mixer
+  var ultimoRifatto = 0;
+  A.rifatti = 0;               // quante volte è stato rifatto (serve alle prove)
+  function rifai() {
+    daDove = posizione();
+    if (sorgente) { try { sorgente.onended = null; sorgente.stop(); } catch (e) { /* ok */ } sorgente = null; }
+    var vecchio = ctx;
+    ctx = null; uscita = null; mixMusica = null; rumore = null;
+    try { if (vecchio && vecchio.close) vecchio.close(); } catch (e2) { /* ok */ }
+    A.rifatti++;
+    ultimoRifatto = Date.now();
+    accendi();
+    musica();
+  }
+  function salute() {
+    if (!ctx || document.hidden) { visto = null; return; }
+    var ora = Date.now();
+    if (visto && ora - visto.quando < 350) return;                   // troppo presto per giudicare
+    if (visto && ora - ultimoRifatto > 1500) {
+      var fermo = ctx.currentTime <= visto.tempo + 0.005;
+      if (ctx.state !== 'running' || fermo) rifai();
+    }
+    visto = ctx ? { quando: ora, tempo: ctx.currentTime } : null;
+  }
+  /* per le prove: finge il guasto dell'iPhone (mixer fermo che non riparte più) */
+  A.guasta = function () {
+    if (!ctx) return;
+    try { ctx.suspend(); } catch (e) { /* ok */ }
+    ctx.resume = function () { return { then: function () {}, catch: function () {} }; };
+  };
+
+  /* ------------------------------------------------------------
      COLLEGAMENTI: il primo tocco accende l'audio, e ogni cosa che
      succede nel gioco fa il suo suono
      ------------------------------------------------------------ */
-  function primoTocco() { accendi(); musica(); }
-  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, primoTocco, { passive: true }); });
+  function aOgniTocco(e) {
+    accendi();
+    if (e.type !== 'pointerdown') salute();           // il controllo vero si fa quando il dito si alza
+    musica();
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, aOgniTocco, { passive: true }); });
   // quando la pagina non si vede, silenzio; quando torna, si riparte
-  document.addEventListener('visibilitychange', function () {
+  function esce() {
+    visto = null;
     if (!ctx) return;
-    if (document.hidden) { if (ctx.suspend) { try { ctx.suspend(); } catch (e) { /* ok */ } } if (ripiego) ripiego.pause(); }
-    else { accendi(); musica(); }
-  });
+    if (ctx.suspend) { try { ctx.suspend(); } catch (e) { /* ok */ } }
+    if (ripiego) ripiego.pause();
+  }
+  function torna() {
+    if (!ctx || document.hidden) return;
+    accendi();                 // provo subito (non sempre il telefono lo permette senza un tocco)...
+    musica();
+    visto = { quando: Date.now(), tempo: ctx.currentTime };       // ...e al prossimo tocco controllo se è ripartito davvero
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) esce(); else torna(); });
+  window.addEventListener('pageshow', torna);
+  window.addEventListener('focus', torna);
+  window.addEventListener('pagehide', esce);
 
   Z.on('scavata', function () { A.suona('rompi'); });
   Z.on('filone', function () { A.suona('filone'); });

@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.7',
+    versione: '0.8',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {

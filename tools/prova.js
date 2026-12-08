@@ -123,6 +123,28 @@ const stato = (page, f) => page.evaluate(f);
     setTimeout(() => { oss.disconnect(); fine(n); }, 2000);
   }));
   controlla('la barra in alto non viene riscritta di continuo', riscritture <= 3, '(' + riscritture + ' volte in 2 secondi)');
+  // esco dalla pagina e rientro, come quando passi a un'altra app
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(400);
+  controlla('quando la pagina non si vede la musica si ferma', !(await stato(page, () => ZARS.Audio.statoMusica().accesa)));
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(700);
+  controlla('quando torni riparte da sola', await stato(page, () => ZARS.Audio.statoMusica().accesa));
+  // il caso brutto dell'iPhone: al rientro il mixer resta muto e non riparte più
+  const posPrima = await stato(page, () => ZARS.Audio.statoMusica().secondi);
+  const suoniPrima = await stato(page, () => ZARS.Audio.suonati);
+  await stato(page, () => ZARS.Audio.guasta());
+  await page.waitForTimeout(600);
+  await page.locator('#btnSpeed').tap();
+  await page.waitForTimeout(700);
+  await page.locator('#btnSpeed').tap();
+  await page.waitForTimeout(700);
+  await page.locator('#btnSpeed').tap();
+  await page.waitForTimeout(300);
+  const rinato = await stato(page, () => ({ m: ZARS.Audio.statoMusica(), rifatti: ZARS.Audio.rifatti, suoni: ZARS.Audio.suonati, vel: ZARS.state.velocita }));
+  controlla('audio incantato: al tocco dopo rinasce, la musica riprende da dov\'era e i suoni tornano',
+    rinato.m.accesa && rinato.rifatti >= 1 && rinato.m.secondi >= posPrima && rinato.suoni > suoniPrima && rinato.vel === 1,
+    '(rifatto ' + rinato.rifatti + ' volta, musica a ' + rinato.m.secondi.toFixed(1) + ' s, era a ' + posPrima.toFixed(1) + ')');
   // un tocco che scivola di qualche pixel sulla roccia vale lo stesso
   const scivolo = await centro(page, 6, 1);
   const codaPrima = await stato(page, () => ZARS.Game.A().coda.length);

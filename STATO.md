@@ -3,7 +3,7 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 8 dicembre 2026
-**Siamo qui:** versione 0.7. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
+**Siamo qui:** versione 0.8. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
 ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
 La prossima fase grande è la Fase 2: mappa della Cintura e viaggi.
 
@@ -33,7 +33,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 3. Cosa è fatto
 
-**Il gioco (versione 0.7)**
+**Il gioco (versione 0.8)**
 - Asteroide "Casa" a griglia: 9 colonne, fino a 16 righe, **5 strati**: Crosta, Mantello, Profondo, Abisso, Cuore.
   104 rocce da scavare, 14 filoni che non finiscono mai, tasche di minerale.
 - Scavo con il robot Briciola: fila di scavo, **trapani Mk1 → Mk5** (ognuno buca uno strato più duro).
@@ -74,6 +74,10 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   una ventina di volte al secondo, e Safari, se la pagina cambia mentre tocchi, non fa valere il tocco.
   Ora la barra si aggiorna "sul posto" (da 112 riscritture in 6 secondi a 2), i tasti scattano appena alzi
   il dito senza aspettare il "click" del browser, e sulla scena un tocco che scivola di qualche pixel vale lo stesso.
+- **Audio che non ripartiva** dopo essere usciti da Safari e rientrati (serviva ricaricare la pagina):
+  su iPhone il mixer dell'audio a volte resta muto anche se dice di essere acceso. Ora al rientro il gioco
+  controlla se l'audio va davvero (guarda se il suo orologio avanza) e, se è incantato, al primo tocco lo
+  ricrea: i suoni tornano e la musica riprende da dov'era.
 - **Taccuino degli obiettivi:** la striscia dell'obiettivo occupava troppo. Ora c'è un tasto col taccuino
   accanto alla pausa: la apre e la chiude (c'è anche una X sulla striscia). Da chiusa, quando un obiettivo
   è pronto il tasto prende il bordo giallo e un numerino. La scelta resta salvata nella partita.
@@ -192,6 +196,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   Un pezzo di pagina si rifà solo quando cambia davvero la sua forma.
 - I tasti scattano quando il dito si alza (non sul "click" del browser, che su iPhone a volte non arriva).
 - Sulla scena conta la cella sotto il dito nel momento in cui si appoggia; diventa un trascinamento solo oltre 18 pixel.
+- Audio: non fidarsi di quello che il mixer dice di sé. Si controlla che vada davvero, e se no si rifà durante un tocco.
 
 **Tecnica e modo di lavorare**
 - File semplici caricati in ordine da `index.html`, niente moduli e niente build: funziona anche aprendo il file.
