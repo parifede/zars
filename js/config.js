@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.3',
+    versione: '0.4',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -27,11 +27,14 @@
 
     /* ---------------- SUONI E MUSICA ----------------
        Gli effetti sono fatti col codice (js/audio.js). La musica invece è un file:
-       metti qui i nomi dei file (mp3 o m4a) e suonano uno dopo l'altro, a ripetizione. */
+       i nomi stanno nella lista "musica" e suonano uno dopo l'altro, a ripetizione.
+       Nota: su iPhone e iPad il volume della musica è quello del file e basta
+       (il numero "volumeMusica" lì non ha effetto): per questo il file è già
+       stato abbassato a un volume da sottofondo.                                   */
     audio: {
-      volumeSuoni: 0.5,        // da 0 (muto) a 1
-      volumeMusica: 0.4,
-      musica: []               // per esempio: ['audio/zars-tema.mp3']
+      volumeSuoni: 0.8,        // effetti: da 0 (muto) a 1
+      volumeMusica: 1,         // musica: da 0 (muto) a 1 (su PC e Android)
+      musica: ['audio/zars-tema.mp3']
     },
 
     /* ---------------- RISORSE ----------------

@@ -3,8 +3,9 @@
    e un po' di rumore, come nei vecchi videogiochi. Nessun file.
    La musica invece è un file (o più di uno): i nomi stanno in js/config.js.
 
-   Nota per iPhone/iPad: gli effetti seguono il tasto "silenzioso" del telefono.
-   Se il telefono è in silenzioso, non si sentono.                              */
+   Nota per iPhone/iPad: da soli, gli effetti seguono il tasto "silenzioso" del
+   telefono. La musica invece suona come un video di Safari, anche in silenzioso
+   (e finché suona lei si sentono anche gli effetti). Si spegne dal menu.        */
 (function (Z) {
   'use strict';
 
@@ -39,7 +40,7 @@
       if (!AC) return false;
       try { ctx = new AC(); } catch (e) { ctx = null; return false; }
       uscita = ctx.createGain();
-      uscita.gain.value = C.volumeSuoni != null ? C.volumeSuoni : 0.5;
+      uscita.gain.value = C.volumeSuoni != null ? C.volumeSuoni : 0.8;
       uscita.connect(ctx.destination);
       // un secondo di rumore bianco, da riusare per i colpi di trapano
       var n = ctx.sampleRate;
@@ -133,12 +134,14 @@
      ------------------------------------------------------------ */
   var brano = null, indice = 0;
   A.haMusica = function () { return !!(C.musica && C.musica.length); };
+  A.musicaAccesa = function () { return !!brano && !brano.paused; };       // serve alle prove
+  A.secondiMusica = function () { return brano ? brano.currentTime : 0; };
   function musica() {
     if (!A.haMusica() || !opz.musica || document.hidden) { if (brano) brano.pause(); return; }
     if (!brano) {
       brano = new window.Audio();
       brano.preload = 'auto';
-      brano.volume = C.volumeMusica != null ? C.volumeMusica : 0.4;
+      brano.volume = C.volumeMusica != null ? C.volumeMusica : 1;
       brano.loop = C.musica.length === 1;
       brano.addEventListener('ended', function () {
         indice = (indice + 1) % C.musica.length;

@@ -3,8 +3,8 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 8 dicembre 2026
-**Siamo qui:** versione 0.3. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
-ritocchi chiesti giocando e gli **effetti sonori**. In attesa: il file della colonna sonora.
+**Siamo qui:** versione 0.4. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
+ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
 La prossima fase grande è la Fase 2: mappa della Cintura e viaggi.
 
 ---
@@ -33,7 +33,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 3. Cosa è fatto
 
-**Il gioco (versione 0.3)**
+**Il gioco (versione 0.4)**
 - Asteroide "Casa" a griglia: 9 colonne, fino a 16 righe, **5 strati**: Crosta, Mantello, Profondo, Abisso, Cuore.
   104 rocce da scavare, 14 filoni che non finiscono mai, tasche di minerale.
 - Scavo con il robot Briciola: fila di scavo, **trapani Mk1 → Mk5** (ognuno buca uno strato più duro).
@@ -55,12 +55,15 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Pausa, ×1/×2/×3, salvataggio automatico ogni 10 secondi, esporta/importa con codice (`ZARS1:...`).
 - Le partite salvate con la versione vecchia si aprono lo stesso: tengono scavi ed edifici e sotto trovano la roccia nuova.
 
-**Suoni (versione 0.3)**
+**Suoni e musica (versioni 0.3 e 0.4)**
 - Effetti sonori fatti col codice (`js/audio.js`), stile vecchi videogiochi: tocchi, roccia che si rompe,
   filone scoperto, raccolto, costruzione finita, colono che arriva, premio, Nucleo che sale di livello, errore...
 - Dal menu: "Suoni: accesi/spenti" (la scelta resta su quel dispositivo).
-- Pronto anche il posto per la musica: basta mettere il nome del file in `js/config.js` (voce `audio.musica`)
-  e nel menu compare "Musica: accesa/spenta". Si ferma da sola quando la pagina non si vede.
+- **Colonna sonora originale** (tua, fatta insieme a Claude con Python): `audio/zars-tema.mp3`.
+  Dura 2 minuti e 36, è in do maggiore a circa 86 battiti al minuto, finisce sfumando e poi ricomincia.
+  Parte al primo tocco, si ferma da sola quando la pagina non si vede, e dal menu si spegne ("Musica: accesa/spenta").
+- Il file originale (FLAC, 10 MB) non è nel progetto: quello del gioco è una copia leggera (MP3, 2 MB)
+  abbassata a volume da sottofondo. L'originale tienilo tu da parte.
 
 **Ritocchi fatti dopo le prime partite (8/12 sera)**
 - Nelle macchine, senza limite c'è scritto "mai" (prima "sempre").
@@ -90,8 +93,6 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 4. Cosa manca (in ordine)
 
-0. **La colonna sonora:** c'è già una musica originale tua (fatta con Claude, in Python). Manca solo il file:
-   appena arriva lo converto in un formato leggero, lo metto in `audio/` e lo accendo in `js/config.js`.
 1. **Fase 2 — la Cintura:** mappa degli asteroidi, viaggi con la navicella, altri asteroidi con risorse
    diverse. Più lontano da casa = minerali più rari. Nuovi livelli del Nucleo (oltre il 10) che chiedono
    le risorse degli altri asteroidi.
@@ -102,7 +103,8 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
      (spostarli in basso?);
    - quando si trascina la vista verso l'alto, la scena si vede tra un tasto e l'altro della barra in alto
      (mettere una fascia piena dietro la barra?);
-   - i suoni li ho controllati "a codice" ma non li posso ascoltare: note e volumi vanno regolati a orecchio tuo;
+   - suoni e musica li ho controllati "a codice" e con le misure, ma non li posso ascoltare:
+     note, volumi e l'equilibrio tra musica ed effetti vanno regolati a orecchio tuo;
    - a fine partita il materiale grezzo avanza e i lingotti scarseggiano: va bene (è un invito a
      migliorare le Fonderie), ma si può addolcire;
    - un tasto "fai quello che manca di più" per le macchine, se cambiare ricetta a mano stanca.
@@ -161,8 +163,10 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 **Suoni e musica (deciso l'8/12)**
 - Effetti sonori fatti col codice, come la grafica: nessun file. Suoni corti e bassi di volume, mai più di dieci al secondo.
 - La produzione automatica non fa rumore (sarebbe un frastuono): suonano le cose che fai tu e gli eventi importanti.
-- Su iPhone/iPad gli effetti seguono il tasto silenzioso del telefono (scelta voluta: niente sorprese in pubblico).
-- La musica sarà la tua colonna sonora originale, come file dentro il progetto.
+- La musica è la tua colonna sonora originale, come file dentro il progetto. Il volume da sottofondo è già
+  dentro al file (su iPhone il volume non si può regolare dal codice).
+- Su iPhone/iPad: la musica suona come un video di Safari, cioè anche col telefono in silenzioso; finché
+  suona lei si sentono anche gli effetti. Con la musica spenta, gli effetti seguono il tasto silenzioso.
 
 **Regole di gioco decise strada facendo**
 - La produzione automatica si ferma quando il magazzino è pieno; quello che prendi a mano entra sempre.
@@ -199,6 +203,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 | `js/audio.js` | gli effetti sonori (fatti col codice) e il lettore della musica |
 | `js/util.js` | piccoli attrezzi (eventi, numeri a caso ripetibili...) |
 | `js/main.js` | avvio e "battito" del gioco (il tempo che passa) |
+| `audio/zars-tema.mp3` | la colonna sonora (copia leggera dell'originale) |
 | `fonts/` | il font Jersey 15 e la sua licenza |
 | `tools/bot.js` | giocatore automatico: `node tools/bot.js` dice quanto dura la partita e dove si aspetta |
 | `tools/prova.js` | prova automatica nel browser (serve Playwright) |

@@ -563,7 +563,7 @@
       '<li><b>Muovi la vista</b>: trascina col dito o col mouse.</li>' +
       '<li><b>In alto a destra</b>: pausa, velocità ×1 ×2 ×3 e menu.</li>' +
       '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, Esc = chiudi.</li>' +
-      '<li><b>Suoni</b>: si accendono e spengono dal menu. Su iPhone seguono il tasto silenzioso.</li></ul>' +
+      '<li><b>Suoni e musica</b>: si accendono e spengono dal menu.</li></ul>' +
       '<button class="btn largo" data-m="chiudi">Ho capito</button>');
   }
 
