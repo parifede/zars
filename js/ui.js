@@ -548,8 +548,8 @@
       '<p class="nota">Il gioco salva da solo ogni pochi secondi. Il tempo va avanti solo mentre giochi.</p>');
   }
 
-  function testoSuoni() { return 'Suoni: ' + (Z.Audio && Z.Audio.opzioni().suoni ? 'accesi' : 'spenti'); }
-  function testoMusica() { return 'Musica: ' + (Z.Audio && Z.Audio.opzioni().musica ? 'accesa' : 'spenta'); }
+  function testoSuoni() { return 'Suoni: ' + ['spenti', 'bassi', 'medi', 'alti'][Z.Audio ? Z.Audio.opzioni().suoni : 0]; }
+  function testoMusica() { return 'Musica: ' + ['spenta', 'bassa', 'media', 'alta'][Z.Audio ? Z.Audio.opzioni().musica : 0]; }
 
   function apriAiuto() {
     finestra('<h2>Come si gioca</h2><ul class="elenco">' +
@@ -563,7 +563,7 @@
       '<li><b>Muovi la vista</b>: trascina col dito o col mouse.</li>' +
       '<li><b>In alto a destra</b>: pausa, velocità ×1 ×2 ×3 e menu.</li>' +
       '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, Esc = chiudi.</li>' +
-      '<li><b>Suoni e musica</b>: si accendono e spengono dal menu.</li></ul>' +
+      '<li><b>Suoni e musica</b>: dal menu scegli il volume di ognuno (bassi, medi, alti) o li spegni. Su iPhone, col telefono in silenzioso tace tutto.</li></ul>' +
       '<button class="btn largo" data-m="chiudi">Ho capito</button>');
   }
 
@@ -697,7 +697,7 @@
     $('btnMenu').addEventListener('click', function () { suono('apri'); apriMenu(); });
     $('modal').addEventListener('click', function (e) {
       var t = e.target.closest('[data-m]');
-      if (t) { suono('tocco'); azioneMenu(t.dataset.m, t); }
+      if (t) { if (t.dataset.m !== 'suoni') suono('tocco'); azioneMenu(t.dataset.m, t); }
       else if (e.target === $('modal') && !$('modal').querySelector('textarea')) chiudiFinestra();
     });
 
