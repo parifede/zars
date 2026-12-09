@@ -1,0 +1,189 @@
+# Zars — le versioni del ramo di prova `claude/fase-2`
+
+**Dove si gioca cosa (dal 9 dicembre 2026):**
+- **Il gioco vero**, https://parifede.github.io/zars/ — versione **0.11.1**: è la 0.11 con un solo numero
+  cambiato, l'acciaio che si fa in 5 secondi invece di 10. Non si tocca finché non dici che la nuova è buona.
+- **La versione di prova**, https://parifede.github.io/zars/prova/ — l'ultima di questo elenco.
+  Ha una **partita separata**: dal menu, "Copia qui la mia partita vera" porta lì una copia della tua
+  partita senza toccare l'originale. Quello che fai nella prova resta nella prova.
+
+Qui sotto c'è quello che ho aggiunto dopo la 0.11, una versione alla volta: cosa cambia, come l'ho provato,
+cosa devi sapere. La più recente è in alto.
+
+---
+
+## 0.14.1 — Le conclusioni dalla tua partita finita
+
+**Da dove vengono:** hai finito i 50 obiettivi con la 0.11 e mi hai mandato quattro schermate (Nucleo 8, 9, 10 e fine).
+Quello che ci ho letto:
+- Dal Nucleo 8 alla fine sono passati circa 80 minuti di gioco: il finale era svelto.
+- Al Nucleo 8–9 la **regolite** era la più scarsa; alla fine invece i **grezzi** erano a zero (ferro 0, rame 26,
+  silicio 1) con migliaia di lingotti fermi: le fonderie alte fondono più di quello che danno trivelle lasciate basse.
+- Al Nucleo 10 il **ghiaccio** era arrivato a 1, e il gioco non avvisava.
+- A fine partita **37 lavoratori su 122 senza lavoro**, e i robot che non servivano.
+- Zarsite (quasi 6000) e Dati (più di 5000) fermi: non c'era più dove spenderli.
+- Un **bug**: raccogliendo a mano compariva un numero lunghissimo ("+7.199999...").
+
+**Cosa cambia**
+- **Bug del numero corretto:** il raccolto è sempre un numero intero (succedeva con la ricerca "Semi scelti").
+- **Avviso quando finisce il ghiaccio:** un messaggio dice che cupole e serre stanno seminando alghe.
+- **Regolite:** tolto il +40% della 0.12 dai costi in regolite (gli altri materiali restano +40%).
+- **Secondo blocco, acciaio:** nei costi dall'11 al 20 l'acciaio scende a quanto il titanio (era una volta e mezza),
+  altrimenti tornava a fare da tappo come nel primo blocco.
+- **I robot servono:** su Tizzone fa troppo caldo per i coloni, in trasferta ci vanno **solo i robot**.
+  (Su Scheggia e Brina va chi è libero, colono o robot.)
+- Per zarsite e Dati non serviva altro: nel secondo blocco la zarsite entra nelle celle e in tutti i costi,
+  e i Dati pagano le ricerche fino al livello 10.
+
+**Come l'ho provato** (un numero alla volta, giocatore automatico fino al Nucleo 20)
+
+| Passo | Partita | Attesa più lunga |
+|---|---|---|
+| 0.14 | 8h24 | 5:57 |
+| raccolto intero + avviso ghiaccio | 8h24 | 5:57 |
+| regolite senza il +40% | 8h11 | 8:27 (ultimo Nucleo, mancava l'acciaio) |
+| acciaio del secondo blocco = titanio | 7h38 | 3:45 |
+| Tizzone solo robot | 7h38 | 3:45 |
+
+- Prove delle regole: 49 controlli (5 nuovi su robot e raccolto). Prove nel browser: tutte passate.
+
+**Da sapere**
+- Il primo blocco (fino al Nucleo 10) per il giocatore automatico dura 2h48, con la Cintura dentro.
+- I lavoratori fermi dovrebbero sparire con le trasferte (fino a una trentina tra Scheggia e Brina, più i robot
+  su Tizzone), ma va visto giocando: se ne restano tanti, il passo dopo è dare lavoro anche ai Moli.
+- Non ancora provata su un telefono vero.
+
+---
+
+## 0.14 — Il secondo blocco: Nucleo dall'11 al 20 (prima stesura)
+
+**Perché:** "ogni strumento sempre più alto di livello, a blocchi di 10". Il primo blocco (1–10) si fa
+con quello che c'è a Casa; il secondo chiede minerali che stanno **solo lontano**, così la Cintura serve davvero.
+
+**Cosa c'è di nuovo**
+- **Nucleo fino al 20** e **tutti gli edifici fino al livello 20** (sopra il 10 il livello è scritto col numero).
+  Ogni livello costa circa il 22% in più del precedente; macchine e trivelle continuano ad andare più forte,
+  con più posti di lavoro (fino a 5 per edificio).
+- **Due minerali nuovi, che a Casa non esistono:**
+  - *Aurite* (pepite dorate): nel cuore di Brina e su Tizzone. Nella Fonderia diventa **oro**.
+  - *Tizzonite* (cristallo rosso): solo in fondo a Tizzone. In Officina, con acciaio e zarsite, diventa **celle di energia**.
+  L'oro serve da subito (livello 11), le celle dal 13 per il Nucleo e dal 15 per gli edifici.
+- **Tizzone**, il terzo asteroide (serve l'Hangar al livello 3): rame in superficie, aurite sotto, tizzonite in fondo.
+- **Trapano Mk6** (buca il cuore di Brina) e **Mk7** (buca la Brace di Tizzone).
+- **Ricerche fino al livello 10** per fonderie, officine, trivelle, spazio, cantieri, Briciola e archivio:
+  così i Dati servono fino in fondo. Quelle sul cibo restano a 5.
+- **Tre colture nuove** (Nucleo 12, 15, 18) e più Fonderie, Officine, Alloggi, Magazzini, Laboratori e Robot.
+- **18 obiettivi nuovi** dopo "Capolavoro", fino a "Il Nucleo d'oro" (livello 20).
+- Sul telefono il riquadro del Nucleo in alto è diventato un disegnino col numero, per far posto al tasto Mappa.
+
+**Come l'ho provato**
+- Giocatore automatico, partita intera fino al Nucleo 20: **8h24** (le prime 2h48 sono il blocco 1–10),
+  1181 acquisti (uno ogni 26 secondi), mai fame. Circa 25–35 minuti per livello nel secondo blocco.
+- Tabella dei rapporti anche per i livelli 11–20 (`node tools/rapporti.js 2`): 2 trivelle = 1 fonderia, sempre 1,00.
+- Prove delle regole (44) e prove nel browser: tutte passate.
+- Schermate di una partita al Nucleo 13 con tre asteroidi collegati: barra con 20 risorse, numeri dei livelli,
+  Tizzone, Laboratorio con le ricerche a 10 livelli.
+
+**Da sapere (è una prima stesura, i numeri vanno sentiti giocando)**
+- L'attesa più lunga è 5:57, una volta sola, prima del Nucleo 19. Le altre restano sotto i 4 minuti.
+- Nella prima versione dei costi il rame faceva da tappo (attese di 8–10 minuti, ferro e zarsite ammucchiati):
+  ho rifatto i costi perché usino anche acciaio e zarsite, e le celle non chiedono più circuiti.
+- Il giocatore automatico corre dritto agli obiettivi e lascia quasi tutti gli edifici al livello 10:
+  per questo a lui ghiaccio, silicio e Dati restano ammucchiati (ghiaccio 61%, silicio 55%, Dati 41% del tempo).
+  Chi migliora cupole e laboratori li consuma. Resta da verificare giocando davvero.
+- Nessuno l'ha ancora provato su un telefono vero.
+
+---
+
+## 0.13 — La Cintura: mappa, navicella, moli e razzetti
+
+**Perché:** l'asteroide di Casa era finito (Briciola senza lavoro), avevi coloni e robot fermi e tutto
+il magazzino pieno. Serviva un posto nuovo dove andare, e un motivo per mandarci la gente.
+
+**Cosa c'è di nuovo**
+- **Tasto Mappa** in alto (compare quando hai la navicella). Mostra la Cintura: Casa, gli asteroidi
+  vicini, dov'è la navicella, le rotte dei razzetti.
+- **La navicella vola davvero.** Porta Briciola sugli altri asteroidi (30 secondi per il più vicino).
+  Si scava solo dove sono loro. "Guarda" fa vedere un asteroide senza muovere la navicella.
+- **Due asteroidi nuovi:**
+  - *Scheggia* (vicino, basta il primo Hangar): roccia più dura, **pieno di ferro**.
+  - *Brina* (serve l'Hangar al livello 2): ghiaccio, silicio e titanio.
+  La roccia è a strati sempre più duri: ci torni quando hai un trapano migliore.
+- **La stiva.** Lontano da Casa quello che scavi finisce nella stiva della navicella (150 pezzi, poi di più).
+  Quando è piena Briciola si ferma; tornando a Casa si scarica da sola.
+- **L'Hangar sale di livello** (4 livelli): stiva più grande, motore più veloce, asteroidi più lontani.
+- **Moli e razzetti** (dal Nucleo 6). Un Molo a Casa e uno sull'asteroide: le Trivelle di laggiù riempiono
+  il deposito del Molo e un razzetto lo porta a Casa da solo, avanti e indietro. Migliorando il Molo
+  lontano il razzetto porta di più. Il Molo di Casa decide quanti asteroidi puoi collegare.
+- **Lavoratori in trasferta.** Dal Molo lontano chiami i lavoratori liberi di Casa (coloni o robot):
+  servono per le Trivelle di quell'asteroide. Finalmente c'è da fare per chi era senza lavoro.
+- **Tutto si paga con le risorse di Casa** (quelle in alto), anche quello che costruisci lontano.
+- **La ricerca "Punte al diamante" è tornata** (Briciola scava più in fretta): ora c'è roccia dura da scavare.
+- **9 obiettivi nuovi** in mezzo agli altri: primo volo, scavo su Scheggia, bottino a casa, Molo, Molo su
+  Scheggia, trasferta, linea merci, Hangar 2, Brina. Nella tua partita il prossimo obiettivo diventa "Prima rotta".
+- **Partite vecchie:** la tua partita si apre e tiene tutto. Gli obiettivi ora si ricordano per nome,
+  così posso aggiungerne anche in mezzo senza confondere chi ha già giocato.
+- **Versione di prova con partita separata:** se il gioco viene aperto da una cartella `prova/`, salva in
+  un posto suo e nel menu ha il tasto "Copia qui la mia partita vera". La partita vera non viene toccata.
+
+**Come l'ho provato**
+- `node tools/prova-regole.js` (nuovo, senza browser): 44 controlli sulle regole — passaggio della partita
+  vecchia, volo, scavo lontano, stiva piena, ritorno, moli, trasferte, razzetti, smontaggio.
+- `node tools/prova.js` (browser, col "dito"): tutte le prove di prima più 27 nuove sulla Cintura,
+  partendo da una partita vera al Nucleo 6. Tutte passate, zero errori.
+- Prova a due: la 0.11 vera e la 0.13 in `prova/` nello stesso browser. La prova copia la partita,
+  ci gioca, e la partita vera resta identica (6 controlli).
+- Giocatore automatico, partita intera con la Cintura: **3h01** (0.12.1: 2h20), 547 acquisti (uno ogni
+  20 secondi), attesa più lunga 3:15, mai fame. Livelli: 4→5 18 min, 5→6 15, 6→7 23, 7→8 32, 8→9 22, 9→10 44.
+  Porta a Casa 78.000 pezzi coi razzetti e scava tutto Scheggia e quasi tutto Brina.
+- Schermate guardate una per una su telefono (mappa, volo, Scheggia, navicella, moli).
+
+**Da sapere**
+- Non l'ha ancora provata nessuno su un telefono vero.
+- La partita è più lunga perché c'è più da fare, non perché si aspetta di più.
+- Il cuore di Brina ha roccia che nessun trapano di adesso buca: è per il prossimo blocco di livelli.
+- Una partita passata alla 0.13 non si riapre con la 0.11: per questo la prova ha il salvataggio separato.
+
+---
+
+## 0.12.1 — Acciaio più veloce
+
+**Perché:** giocando al Nucleo 6-8 avevi migliaia di tutto e pochissimo acciaio. Quasi ogni costo
+dal livello 5 all'8 chiede acciaio, ed era la ricetta più lenta (10 secondi contro i 3 di ferro, rame
+e vetro): tutto il resto si riempiva ad aspettarlo, trivelle e lavoratori in più non servivano.
+
+**Cosa cambia**
+- Acciaio: da 10 a **5 secondi** (sempre 1 lingotto di ferro + 2 regolite). Un solo numero.
+
+**Come l'ho provato**
+- Tabella dei rapporti (`node tools/rapporti.js`): 1 fonderia di ferro ora regge giusta 1 fonderia di
+  acciaio + 1 officina di componenti (0,98; prima ne usavano solo 0,68 e il ferro avanzava).
+- Giocatore automatico: partita 2h20 (uguale), attesa più lunga da 4:06 a 3:10, e i livelli sono più
+  regolari (4→5 16 min, 5→6 18, 6→7 14, 7→8 15, 8→9 19, 9→10 38). Mai fame.
+- Prove nel browser: tutte passate.
+
+**Da sapere**
+- Il giocatore automatico usa già più fonderie sull'acciaio, quindi a lui cambia poco: il vantaggio
+  si sente giocando con una fonderia per ricetta, cioè come giochi tu.
+- Se l'acciaio resta il più scarso, il passo dopo è abbassare un po' le quantità chieste dai costi.
+
+---
+
+## 0.12 — Tempi un po' più lunghi
+
+**Perché:** la 0.11 aveva tolto i buchi ma anche accorciato troppo la partita.
+
+**Cosa cambia**
+- Dal livello 5 in su tutti i costi (edifici, Nucleo, Trapano Mk4 e Mk5) salgono del 40%.
+  Lo spazio di Nucleo e Magazzini sale uguale, così ogni costo ci sta ancora.
+- Le ricerche costano come prima (alzarle rimetteva il buco più lungo, quello dei Dati).
+
+**Come l'ho provato**
+- Giocatore automatico, partita intera: **2h19** (0.11: 2h02; 0.10: 3h43).
+  Attesa più lunga senza acquisti 4:06 (0.11: 2:47; 0.10: 6:42). Coloni mai senza cibo.
+- Prove nel browser (telefono, tablet, PC): tutte passate.
+
+**Da sapere**
+- Ho provato anche aumenti più forti (+70%, +100%): la partita arrivava a 2h50–3h20 ma tornavano
+  attese di 7–9 minuti, perché a metà partita manca il ferro. Per questo mi sono fermato a +40%:
+  il resto della durata lo portano gli altri asteroidi (versioni dopo), non i costi.
