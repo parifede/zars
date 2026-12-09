@@ -310,3 +310,17 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @media (max-width: 380px) {
   .ctl { width: 31px; }
 }
+
+/* ---------- i flussi: quanto entra e quanto esce ---------- */
+.chip.vuoto { border-color: var(--no); }
+.chip.vuoto b { color: var(--no); }
+.su { color: var(--ok); }
+.giu { color: var(--accento); }
+.riga.flusso { padding-top: 6px; padding-bottom: 6px; align-items: center; }
+.riga.flusso .quanto { flex: none; font-size: 21px; color: var(--testo); white-space: nowrap; }
+.riga.flusso .quanto small { font-size: 14px; color: var(--tenue); }
+.riga.flusso.chiusa .quanto { color: var(--bordo); font-size: 17px; }
+.dati.flussi { margin-top: 6px; }
+.dati.flussi .ic { width: 16px; height: 16px; vertical-align: -2px; margin: 0 3px 0 1px; }
+.dati .blocco { color: var(--accento); }
+.ptit .ic { width: 24px; height: 24px; vertical-align: -3px; }

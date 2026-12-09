@@ -152,5 +152,27 @@ casa.ris.ghiaccio = perLePiante + 600;
 avanti(30);
 controlla('con più ghiaccio l\'oro si fa, e consuma ghiaccio', casa.ris.oro > 0 && casa.ris.ghiaccio < perLePiante + 600, 'oro ' + casa.ris.oro + ', ghiaccio ' + Math.floor(casa.ris.ghiaccio));
 
+console.log('10) I flussi: quanto entra, quanto esce, e perché è fermo');
+casa.edifici.forEach(b => { b.w = 0; b.on = false; b.q = 0; });
+const trivFe = casa.edifici.find(b => b.t === 'trivella' && b.lvl > 0 && W.cella(casa, b.x, b.y).v === 'ferroGrezzo');
+const fondFe = casa.edifici.filter(b => b.t === 'fonderia' && b.lvl > 0)[1];
+fondFe.ric = 'ferro'; fondFe.lim = 0;
+casa.ris.ferroGrezzo = 500; casa.ris.ferro = 0;
+let q = G.flussi('ferroGrezzo');
+controlla('senza lavoratori non entra e non esce niente, e il quadro dice perché', q.entra === 0 && q.esce === 0 && q.produce.some(v => v.fermi.some(x => x.perche === 'vuoto')));
+trivFe.w = 1; fondFe.w = 1; avanti(2);
+q = G.flussi('ferroGrezzo');
+const attesaTriv = 1 / G.cicloDi(trivFe, casa), attesaFond = 2 * G.velocitaMacchina(fondFe) / 3;
+controlla('con un lavoratore: entra quello che dà la Trivella, esce quello che mangia la Fonderia', Math.abs(q.entra - attesaTriv) < 1e-6 && Math.abs(q.esce - attesaFond) < 1e-6, '+' + (q.entra * 60).toFixed(1) + '/min, -' + (q.esce * 60).toFixed(1) + '/min');
+controlla('il ferro esce dalla stessa Fonderia', Math.abs(G.flussi('ferro').entra - attesaFond / 2) < 1e-6);
+casa.ris.ferroGrezzo = G.capienza(casa); fondFe.w = 0; avanti(2);
+q = G.flussi('ferroGrezzo');
+controlla('al tetto: la Trivella si ferma ma il quadro dice ancora quanto entrerebbe, e che la Fonderia non ha lavoratori', q.pieno && trivFe.stato === 'piena' && q.entra > 0 && q.esce === 0 && q.consuma.some(v => v.fermi.some(x => x.perche === 'vuoto')) && G.statoRisorse().ferroGrezzo === 'pieno');
+casa.ris.ferroGrezzo = 0; trivFe.w = 0; fondFe.w = 1; avanti(2);
+q = G.flussi('ferroGrezzo');
+controlla('finita: la Fonderia aspetta il ferro grezzo, il quadro lo segna "vuoto"', q.vuoto && fondFe.stato === 'manca' && q.esce > 0 && G.statoRisorse().ferroGrezzo === 'vuoto');
+const fe = G.flussoEdificio(fondFe, casa);
+controlla('la riga dell\'edificio dice cosa usa, cosa fa e cosa gli manca', fe.usa.ferroGrezzo > 0 && fe.fa.ferro > 0 && fe.fermo === 'manca' && fe.manca === 'ferroGrezzo');
+
 console.log('\n' + (no ? no + ' controlli NON passati.' : 'Tutto bene (' + ok + ' controlli).'));
 process.exit(no ? 1 : 0);
