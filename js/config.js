@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.12.1',
+    versione: '0.13',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -116,19 +116,19 @@
         massimi: { cupola: 4, alloggio: 4, fonderia: 4, magazzino: 4, trivella: 10, officina: 2, hangar: 1, laboratorio: 1 } },
       { costo: { regolite: 910, acciaio: 110, vetro: 140, componenti: 140, cibo: 730 }, tempo: 90,
         capienza: 1250, bonus: 1.50,
-        massimi: { cupola: 4, alloggio: 5, fonderia: 5, magazzino: 4, trivella: 11, officina: 3, hangar: 1, laboratorio: 1, serra: 1 } },
+        massimi: { cupola: 4, alloggio: 5, fonderia: 5, magazzino: 4, trivella: 11, officina: 3, hangar: 1, laboratorio: 1, serra: 1, molo: 1 } },
       { costo: { regolite: 1750, acciaio: 280, titanio: 100, circuiti: 75, cibo: 1350 }, tempo: 100,
         capienza: 1800, bonus: 1.60,
-        massimi: { cupola: 5, alloggio: 5, fonderia: 5, magazzino: 5, trivella: 12, officina: 3, hangar: 1, laboratorio: 1, serra: 1, robot: 1 } },
+        massimi: { cupola: 5, alloggio: 5, fonderia: 5, magazzino: 5, trivella: 12, officina: 3, hangar: 1, laboratorio: 1, serra: 1, robot: 1, molo: 1 } },
       { costo: { regolite: 3150, acciaio: 550, titanio: 250, circuiti: 210, zarsite: 40, cibo: 2500 }, tempo: 110,
         capienza: 2650, bonus: 1.75,
-        massimi: { cupola: 5, alloggio: 6, fonderia: 6, magazzino: 6, trivella: 13, officina: 4, hangar: 1, laboratorio: 2, serra: 1, robot: 2 } },
+        massimi: { cupola: 5, alloggio: 6, fonderia: 6, magazzino: 6, trivella: 13, officina: 4, hangar: 1, laboratorio: 2, serra: 1, robot: 2, molo: 1 } },
       { costo: { regolite: 5050, acciaio: 950, titanio: 550, circuiti: 460, zarsite: 100, cibo: 4200 }, tempo: 120,
         capienza: 3900, bonus: 1.90,
-        massimi: { cupola: 5, alloggio: 7, fonderia: 7, magazzino: 7, trivella: 14, officina: 4, hangar: 1, laboratorio: 2, serra: 2, robot: 2 } },
+        massimi: { cupola: 5, alloggio: 7, fonderia: 7, magazzino: 7, trivella: 14, officina: 4, hangar: 1, laboratorio: 2, serra: 2, robot: 2, molo: 1 } },
       { costo: { regolite: 8000, acciaio: 1700, titanio: 1050, circuiti: 950, zarsite: 250, cibo: 7350 }, tempo: 120,
         capienza: 5600, bonus: 2.00,
-        massimi: { cupola: 6, alloggio: 8, fonderia: 7, magazzino: 8, trivella: 14, officina: 5, hangar: 1, laboratorio: 2, serra: 2, robot: 3 } }
+        massimi: { cupola: 6, alloggio: 8, fonderia: 7, magazzino: 8, trivella: 14, officina: 5, hangar: 1, laboratorio: 2, serra: 2, robot: 3, molo: 1 } }
     ],
 
     /* ---------------- EDIFICI ----------------
@@ -163,9 +163,38 @@
       },
       hangar: {
         nome: 'Hangar', dove: 'superficie',
-        desc: 'La pista dove si costruisce la navicella.',
-        costi: [{ regolite: 120, ferro: 20, vetro: 8, componenti: 10 }],
-        tempi: [40]
+        desc: 'La casa della navicella. Più sale di livello, più lontano arriva e più carico porta.',
+        costi: [
+          { regolite: 120, ferro: 20, vetro: 8, componenti: 10 },
+          { regolite: 1000, acciaio: 140, vetro: 100, componenti: 120 },
+          { regolite: 3200, acciaio: 450, titanio: 220, circuiti: 140 },
+          { regolite: 8000, titanio: 700, circuiti: 500, zarsite: 60 }
+        ],
+        tempi: [40, 80, 100, 120],
+        nucleo: [4, 6, 8, 10],            // livello del Nucleo che serve per ogni livello dell'Hangar
+        stiva:  [150, 350, 800, 1800],    // quanti pezzi porta la navicella
+        motore: [1, 1.3, 1.6, 2]          // velocità della navicella (2 = viaggi lunghi la metà)
+      },
+      molo: {
+        nome: 'Molo', dove: 'superficie',
+        desc: 'Il porto dei razzetti da carico. Ne serve uno a Casa e uno su ogni asteroide da collegare.',
+        costi: [
+          { regolite: 700, acciaio: 100, componenti: 100, vetro: 60 },
+          { regolite: 1000, acciaio: 150, componenti: 120 },
+          { regolite: 1500, acciaio: 220, titanio: 60 },
+          { regolite: 2200, acciaio: 320, titanio: 100, circuiti: 50 },
+          { regolite: 3200, acciaio: 450, titanio: 160, circuiti: 90 },
+          { regolite: 4500, acciaio: 620, titanio: 240, circuiti: 140 },
+          { regolite: 6000, titanio: 340, circuiti: 220, zarsite: 20 },
+          { regolite: 8000, titanio: 480, circuiti: 320, zarsite: 35 },
+          { regolite: 10500, titanio: 660, circuiti: 450, zarsite: 55 },
+          { regolite: 13500, titanio: 900, circuiti: 620, zarsite: 80 }
+        ],
+        tempi: [60, 60, 70, 80, 90, 100, 110, 120, 120, 120],
+        rotte:    [1, 1, 2, 2, 2, 3, 3, 3, 4, 4],                          // il Molo di Casa: quanti asteroidi può collegare
+        carico:   [80, 130, 200, 290, 400, 530, 680, 850, 1050, 1300],     // i Moli lontani: pezzi che il razzetto porta a ogni viaggio
+        deposito: [150, 250, 400, 600, 850, 1150, 1500, 1900, 2400, 3000], // i Moli lontani: spazio per OGNI risorsa che aspetta il razzetto
+        squadra:  [2, 3, 4, 5, 6, 7, 8, 9, 10, 12]                         // i Moli lontani: quanti lavoratori ci possono stare
       },
       alloggio: {
         nome: 'Alloggio', dove: 'grotta',
@@ -364,8 +393,6 @@
        livello del Laboratorio: vedi "laboratorioPerLivello".                */
     laboratorioPerLivello: [1, 3, 5, 7, 9],      // il livello 1 delle ricerche vuole il Laboratorio a 1, il 2 a 3...
     ricerche: {
-      // ("Punte al diamante", che faceva scavare Briciola più in fretta, è tenuta da parte per quando
-      //  ci saranno altri asteroidi da scavare. Chi l'aveva già comprata si ritrova Cantieri rapidi.)
       cantieri:  { nome: 'Cantieri rapidi',     effetto: 0.15, desc: 'Costruzioni e miglioramenti finiscono prima.',
                    costi: [{ dati: 40, acciaio: 40 }, { dati: 110, acciaio: 110 }, { dati: 290, titanio: 80 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 60 }] },
       semi:      { nome: 'Semi scelti',         effetto: 0.10, desc: 'Ogni raccolto dà più cibo.',
@@ -380,6 +407,8 @@
                    costi: [{ dati: 50, ferro: 200 }, { dati: 140, acciaio: 170 }, { dati: 350, acciaio: 420 }, { dati: 790, titanio: 290 }, { dati: 1500, titanio: 640, zarsite: 60 }] },
       razioni:   { nome: 'Razioni furbe',       effetto: 0.08, desc: 'I coloni mangiano un po\' meno.',
                    costi: [{ dati: 40, cibo: 380 }, { dati: 110, cibo: 840 }, { dati: 290, cibo: 1900 }, { dati: 650, cibo: 4300 }, { dati: 1300, cibo: 9600 }] },
+      punte:     { nome: 'Punte al diamante',   effetto: 0.15, desc: 'Briciola scava ed estrae più in fretta. Utile sulla roccia dura degli altri asteroidi.',
+                   costi: [{ dati: 40, acciaio: 40 }, { dati: 110, acciaio: 110 }, { dati: 290, titanio: 80 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 60 }] },
       archivio:  { nome: 'Archivio ordinato',   effetto: 0.12, desc: 'Il Laboratorio produce più Dati.',
                    costi: [{ dati: 50, vetro: 75 }, { dati: 140, vetro: 200 }, { dati: 350, circuiti: 80 }, { dati: 790, circuiti: 220 }, { dati: 1500, circuiti: 520, zarsite: 40 }] }
     },
@@ -387,10 +416,24 @@
     /* ---------------- NAVICELLA (si costruisce nell'Hangar) ---------------- */
     navicella: {
       costo: { ferro: 30, rame: 20, vetro: 15, componenti: 20, zarsite: 8, cibo: 80 },
-      tempo: 90
+      tempo: 90,
+      viaggioMinimo: 10        // un volo non dura mai meno di così (secondi)
+      // stiva e velocità dipendono dal livello dell'Hangar: vedi "hangar" negli edifici
+    },
+
+    /* ---------------- RAZZETTI DA CARICO (partono dai Moli lontani verso Casa) ---------------- */
+    razzetti: {
+      sosta: 4,         // secondi fermo al Molo per caricare
+      attesa: 15,       // se il carico non è pieno, aspetta al massimo così prima di partire lo stesso
+      velocita: 1       // 1 = ci mette quanto la distanza dell'asteroide, 2 = la metà
     },
 
     /* ---------------- ASTEROIDI ----------------
+       distanza = secondi di volo da Casa (con la prima navicella)
+       hangar   = livello dell'Hangar che serve per arrivarci
+       mappa    = dove sta sulla Mappa della Cintura (x e y da 0 a 1)
+       colonnaNave = dove atterra la navicella (lì non si costruisce)
+       massimi  = quanti edifici di ogni tipo ci si possono mettere (a Casa decide il Nucleo)
        profilo = quante celle di roccia ha ogni colonna (dall'alto in basso)
        strati  = le fasce di roccia, dall'alto verso il cuore:
          aspetto    = come è disegnato (crosta, mantello, profondo, abisso, cuore)
@@ -403,7 +446,8 @@
          tasche     = celle con un po' di minerale dentro                   */
     asteroidi: {
       casa: {
-        nome: 'Casa',
+        nome: 'Casa', desc: 'Il tuo avamposto.',
+        distanza: 0, mappa: { x: 0.24, y: 0.62 },
         seme: 7,                                   // cambia questo numero per avere un asteroide diverso (solo partite nuove)
         profilo: [6, 10, 13, 15, 16, 15, 13, 10, 6],
         colonnaNucleo: 4,
@@ -424,115 +468,181 @@
             filoni: [{ ris: 'zarsite', righe: [16, 16] }, { ris: 'titanioGrezzo', righe: [15, 15] }],
             tasche: [{ ris: 'zarsite', quante: 2 }] }
         ]
+      },
+
+      /* Più lontano da Casa = roccia più dura e minerali più ricchi. */
+      scheggia: {
+        nome: 'Scheggia', desc: 'Un sasso rugginoso a due passi da Casa: pieno di ferro.',
+        distanza: 30, hangar: 1, mappa: { x: 0.42, y: 0.44 },
+        seme: 21,
+        profilo: [3, 5, 6, 6, 5, 3],
+        colonnaNave: 1,
+        massimi: { molo: 1, trivella: 4 },
+        strati: [
+          { nome: 'Crosta rugginosa', aspetto: 'mantello', righe: [1, 2], durezza: 3, tempoScavo: 6, regolite: 1, resaTasca: 12,
+            filoni: [{ ris: 'ferroGrezzo', righe: [2, 2] }],
+            tasche: [{ ris: 'ferroGrezzo', quante: 4 }, { ris: 'rameGrezzo', quante: 2 }] },
+          { nome: 'Nocciolo', aspetto: 'profondo', righe: [3, 4], durezza: 4, tempoScavo: 10, regolite: 2, resaTasca: 16,
+            filoni: [{ ris: 'ferroGrezzo' }, { ris: 'regolite' }],
+            tasche: [{ ris: 'ferroGrezzo', quante: 3 }, { ris: 'titanioGrezzo', quante: 2 }] },
+          { nome: 'Cuore di ferro', aspetto: 'abisso', righe: [5, 6], durezza: 5, tempoScavo: 14, regolite: 2, resaTasca: 20,
+            filoni: [{ ris: 'ferroGrezzo' }],
+            tasche: [{ ris: 'zarsite', quante: 2 }, { ris: 'ferroGrezzo', quante: 2 }] }
+        ]
+      },
+      brina: {
+        nome: 'Brina', desc: 'Una palla di ghiaccio sporco: acqua, silicio e titanio.',
+        distanza: 60, hangar: 2, mappa: { x: 0.62, y: 0.60 },
+        seme: 33,
+        profilo: [4, 6, 8, 9, 8, 6, 4],
+        colonnaNave: 5,
+        massimi: { molo: 1, trivella: 6 },
+        strati: [
+          { nome: 'Neve vecchia', aspetto: 'brina', righe: [1, 3], durezza: 4, tempoScavo: 9, regolite: 1, resaTasca: 14,
+            filoni: [{ ris: 'ghiaccio', righe: [2, 3] }, { ris: 'silicio', righe: [2, 3] }],
+            tasche: [{ ris: 'ghiaccio', quante: 5 }, { ris: 'silicio', quante: 4 }] },
+          { nome: 'Ghiaccio blu', aspetto: 'gelo', righe: [4, 6], durezza: 5, tempoScavo: 13, regolite: 2, resaTasca: 18,
+            filoni: [{ ris: 'silicio' }, { ris: 'titanioGrezzo' }, { ris: 'ghiaccio' }],
+            tasche: [{ ris: 'titanioGrezzo', quante: 4 }, { ris: 'zarsite', quante: 2 }] },
+          { nome: 'Cuore gelato', aspetto: 'abisso', righe: [7, 9], durezza: 6, tempoScavo: 18, regolite: 2, resaTasca: 24,
+            filoni: [{ ris: 'titanioGrezzo' }],
+            tasche: [{ ris: 'zarsite', quante: 3 }] }
+        ]
       }
     },
 
     /* ---------------- OBIETTIVI ----------------
-       Si fanno uno dopo l'altro. "n" è il traguardo, "premio" il regalo.
+       Si fanno uno dopo l'altro, nell'ordine in cui sono scritti. "n" è il traguardo, "premio" il regalo.
        tipo: scavate | edificio | totale | coloni | lavoratori | trapano | nucleo | nave | ricerche
-       ATTENZIONE: aggiungine pure in fondo, ma non cambiare l'ordine di quelli che ci sono
-       (chi ha una partita salvata si ritroverebbe su un obiettivo sbagliato).            */
+             viaggi (voli della navicella) | scavateFuori (rocce scavate lontano da Casa)
+             portati (pezzi arrivati a Casa con navicella e razzetti) | squadra (lavoratori in trasferta)
+             visitati (asteroidi raggiunti, oltre a Casa)
+       "edificio" guarda Casa; con dove: 'scheggia' guarda quell'asteroide.
+       Ogni obiettivo ha un nome interno ("id") che non va mai cambiato: la partita salvata ricorda
+       quelli già fatti con quel nome. Così se ne possono aggiungere anche in mezzo alla lista.     */
     missioni: [
-      { titolo: 'Primi colpi di trapano', testo: 'Tocca le rocce a blocchi sotto la superficie: il robot Briciola le scava per te.',
+      { id: 'm1', titolo: 'Primi colpi di trapano', testo: 'Tocca le rocce a blocchi sotto la superficie: il robot Briciola le scava per te.',
         tipo: 'scavate', n: 3, premio: { regolite: 6 } },
-      { titolo: 'Una serra tra le stelle', testo: 'Tocca un punto libero in superficie (il segno +) e costruisci una Cupola.',
+      { id: 'm2', titolo: 'Una serra tra le stelle', testo: 'Tocca un punto libero in superficie (il segno +) e costruisci una Cupola.',
         tipo: 'edificio', edificio: 'cupola', n: 1, premio: { regolite: 8 } },
-      { titolo: 'Il primo raccolto', testo: 'Quando le alghe sono pronte, tocca la Cupola per raccoglierle.',
+      { id: 'm3', titolo: 'Il primo raccolto', testo: 'Quando le alghe sono pronte, tocca la Cupola per raccoglierle.',
         tipo: 'totale', ris: 'cibo', n: 6, premio: { regolite: 8 } },
-      { titolo: 'Un tetto sopra la testa', testo: 'Tocca una stanza vuota (una roccia già scavata) e costruisci un Alloggio.',
+      { id: 'm4', titolo: 'Un tetto sopra la testa', testo: 'Tocca una stanza vuota (una roccia già scavata) e costruisci un Alloggio.',
         tipo: 'edificio', edificio: 'alloggio', n: 1, premio: { cibo: 6 } },
-      { titolo: 'Benvenuti!', testo: 'Aspetta i primi 2 coloni. Arrivano da soli se c\'è un po\' di cibo.',
+      { id: 'm5', titolo: 'Benvenuti!', testo: 'Aspetta i primi 2 coloni. Arrivano da soli se c\'è un po\' di cibo.',
         tipo: 'coloni', n: 2, premio: { regolite: 10 } },
-      { titolo: 'Al lavoro', testo: 'Tocca la Cupola e assegna un colono: raccoglie e semina da solo.',
+      { id: 'm6', titolo: 'Al lavoro', testo: 'Tocca la Cupola e assegna un colono: raccoglie e semina da solo.',
         tipo: 'lavoratori', n: 1, premio: { regolite: 6 } },
-      { titolo: 'Qualcosa luccica', testo: 'Scava le rocce con i puntini arancioni: è ferro grezzo.',
+      { id: 'm7', titolo: 'Qualcosa luccica', testo: 'Scava le rocce con i puntini arancioni: è ferro grezzo.',
         tipo: 'totale', ris: 'ferroGrezzo', n: 6, premio: { ferroGrezzo: 4 } },
-      { titolo: 'Fuoco!', testo: 'Costruisci una Fonderia in una stanza vuota.',
+      { id: 'm8', titolo: 'Fuoco!', testo: 'Costruisci una Fonderia in una stanza vuota.',
         tipo: 'edificio', edificio: 'fonderia', n: 1, premio: { ferroGrezzo: 4 } },
-      { titolo: 'Lingotti', testo: 'Tocca la Fonderia e avvia la fusione, oppure assegnale un colono.',
+      { id: 'm9', titolo: 'Lingotti', testo: 'Tocca la Fonderia e avvia la fusione, oppure assegnale un colono.',
         tipo: 'totale', ris: 'ferro', n: 4, premio: { ferro: 2 } },
-      { titolo: 'Un trapano migliore', testo: 'Tocca il Nucleo e costruisci il Trapano Mk2: scava più in fretta e più in profondità.',
+      { id: 'm10', titolo: 'Un trapano migliore', testo: 'Tocca il Nucleo e costruisci il Trapano Mk2: scava più in fretta e più in profondità.',
         tipo: 'trapano', n: 2, premio: { regolite: 15 } },
-      { titolo: 'L\'avamposto cresce', testo: 'Tocca il Nucleo e portalo al livello 2. Sblocca edifici nuovi.',
+      { id: 'm11', titolo: 'L\'avamposto cresce', testo: 'Tocca il Nucleo e portalo al livello 2. Sblocca edifici nuovi.',
         tipo: 'nucleo', n: 2, premio: { cibo: 10 } },
-      { titolo: 'Lascia fare alla macchina', testo: 'Monta una Trivella su un filone (le stanze con i cristalli che brillano) e dalle un colono.',
+      { id: 'm12', titolo: 'Lascia fare alla macchina', testo: 'Monta una Trivella su un filone (le stanze con i cristalli che brillano) e dalle un colono.',
         tipo: 'edificio', edificio: 'trivella', n: 1, premio: { ferro: 4 } },
-      { titolo: 'Più braccia', testo: 'Arriva a 4 coloni: costruisci un altro Alloggio o migliora quello che hai.',
+      { id: 'm13', titolo: 'Più braccia', testo: 'Arriva a 4 coloni: costruisci un altro Alloggio o migliora quello che hai.',
         tipo: 'coloni', n: 4, premio: { cibo: 15 } },
-      { titolo: 'Fare spazio', testo: 'Costruisci un Magazzino: ogni risorsa avrà più spazio.',
+      { id: 'm14', titolo: 'Fare spazio', testo: 'Costruisci un Magazzino: ogni risorsa avrà più spazio.',
         tipo: 'edificio', edificio: 'magazzino', n: 1, premio: { regolite: 20 } },
-      { titolo: 'Verde rame', testo: 'Più in basso c\'è il rame grezzo (puntini verde acqua). Fondilo nella Fonderia.',
+      { id: 'm15', titolo: 'Verde rame', testo: 'Più in basso c\'è il rame grezzo (puntini verde acqua). Fondilo nella Fonderia.',
         tipo: 'totale', ris: 'rame', n: 4, premio: { rame: 3 } },
-      { titolo: 'Un Nucleo più grande', testo: 'Porta il Nucleo al livello 3.',
+      { id: 'm16', titolo: 'Un Nucleo più grande', testo: 'Porta il Nucleo al livello 3.',
         tipo: 'nucleo', n: 3, premio: { ghiaccio: 10 } },
-      { titolo: 'Mani esperte', testo: 'Costruisci un\'Officina in una stanza vuota.',
+      { id: 'm17', titolo: 'Mani esperte', testo: 'Costruisci un\'Officina in una stanza vuota.',
         tipo: 'edificio', edificio: 'officina', n: 1, premio: { ferro: 4, rame: 4 } },
-      { titolo: 'Pezzo per pezzo', testo: 'Nell\'Officina produci i Componenti (ferro + rame).',
+      { id: 'm18', titolo: 'Pezzo per pezzo', testo: 'Nell\'Officina produci i Componenti (ferro + rame).',
         tipo: 'totale', ris: 'componenti', n: 4, premio: { componenti: 2 } },
-      { titolo: 'Roccia scura', testo: 'Tocca il Nucleo e costruisci il Trapano Mk3: buca anche lo strato Profondo.',
+      { id: 'm19', titolo: 'Roccia scura', testo: 'Tocca il Nucleo e costruisci il Trapano Mk3: buca anche lo strato Profondo.',
         tipo: 'trapano', n: 3, premio: { regolite: 30 } },
-      { titolo: 'Trasparente', testo: 'Nello strato Profondo c\'è il silicio (puntini bianchi). Nella Fonderia diventa vetro.',
+      { id: 'm20', titolo: 'Trasparente', testo: 'Nello strato Profondo c\'è il silicio (puntini bianchi). Nella Fonderia diventa vetro.',
         tipo: 'totale', ris: 'vetro', n: 4, premio: { vetro: 3 } },
-      { titolo: 'Una serra come si deve', testo: 'Migliora una Cupola fino al livello 3.',
+      { id: 'm21', titolo: 'Una serra come si deve', testo: 'Migliora una Cupola fino al livello 3.',
         tipo: 'edificio', edificio: 'cupola', livello: 3, n: 1, premio: { cibo: 30 } },
-      { titolo: 'La luce viola', testo: 'Nella roccia scura c\'è un cristallo raro: la Zarsite (puntini viola). Trovala.',
+      { id: 'm22', titolo: 'La luce viola', testo: 'Nella roccia scura c\'è un cristallo raro: la Zarsite (puntini viola). Trovala.',
         tipo: 'totale', ris: 'zarsite', n: 1, premio: { zarsite: 1 } },
-      { titolo: 'Una piccola città', testo: 'Porta il Nucleo al livello 4.',
+      { id: 'm23', titolo: 'Una piccola città', testo: 'Porta il Nucleo al livello 4.',
         tipo: 'nucleo', n: 4, premio: { componenti: 5 } },
-      { titolo: 'La pista', testo: 'Costruisci l\'Hangar in superficie.',
+      { id: 'm24', titolo: 'La pista', testo: 'Costruisci l\'Hangar in superficie.',
         tipo: 'edificio', edificio: 'hangar', n: 1, premio: { zarsite: 2 } },
-      { titolo: 'Ali tue', testo: 'Tocca l\'Hangar e costruisci la navicella. Là fuori ci sono altri asteroidi...',
+      { id: 'm25', titolo: 'Ali tue', testo: 'Tocca l\'Hangar e costruisci la navicella. Là fuori ci sono altri asteroidi...',
         tipo: 'nave', n: 1, premio: { cibo: 60 } },
 
-      { titolo: 'Spazio alle scorte', testo: 'Per crescere serve spazio: porta un Magazzino al livello 4.',
+      /* --- la Cintura: i primi viaggi (la navicella porta Briciola sugli asteroidi vicini) --- */
+      { id: 'rotta', titolo: 'Prima rotta', testo: 'Apri la Mappa (il tasto col pianeta, in alto) e manda la navicella su Scheggia, il sasso qui vicino.',
+        tipo: 'viaggi', n: 1, premio: { cibo: 60 } },
+      { id: 'sbarco', titolo: 'Roccia nuova', testo: 'Su Scheggia la roccia è più dura, ma è piena di ferro. Scava 6 rocce: quello che trovi finisce nella stiva.',
+        tipo: 'scavateFuori', n: 6, premio: { ferro: 20 } },
+      { id: 'bottino', titolo: 'A casa col bottino', testo: 'Riempi la stiva (anche estraendo dai filoni) e torna a Casa dalla Mappa: la navicella scarica da sola. Porta a casa 100 pezzi.',
+        tipo: 'portati', n: 100, premio: { componenti: 10 } },
+      { id: 'm26', titolo: 'Spazio alle scorte', testo: 'Per crescere serve spazio: porta un Magazzino al livello 4.',
         tipo: 'edificio', edificio: 'magazzino', livello: 4, n: 1, premio: { regolite: 80 } },
-      { titolo: 'Si fa sul serio', testo: 'Porta il Nucleo al livello 5: arrivano l\'acciaio, il Laboratorio e un trapano nuovo.',
+      { id: 'm27', titolo: 'Si fa sul serio', testo: 'Porta il Nucleo al livello 5: arrivano l\'acciaio, il Laboratorio e un trapano nuovo.',
         tipo: 'nucleo', n: 5, premio: { ferro: 30 } },
-      { titolo: 'Tempra', testo: 'Nella Fonderia scegli la ricetta Acciaio (ferro + regolite).',
+      { id: 'm28', titolo: 'Tempra', testo: 'Nella Fonderia scegli la ricetta Acciaio (ferro + regolite).',
         tipo: 'totale', ris: 'acciaio', n: 10, premio: { acciaio: 8 } },
-      { titolo: 'Giù nell\'Abisso', testo: 'Costruisci il Trapano Mk4: buca la roccia blu dell\'Abisso.',
+      { id: 'm29', titolo: 'Giù nell\'Abisso', testo: 'Costruisci il Trapano Mk4: buca la roccia blu dell\'Abisso.',
         tipo: 'trapano', n: 4, premio: { regolite: 100 } },
-      { titolo: 'Metallo leggero', testo: 'Nell\'Abisso c\'è il titanio grezzo (puntini blu). Scavane un po\'.',
+      { id: 'm30', titolo: 'Metallo leggero', testo: 'Nell\'Abisso c\'è il titanio grezzo (puntini blu). Scavane un po\'.',
         tipo: 'totale', ris: 'titanioGrezzo', n: 8, premio: { titanioGrezzo: 6 } },
-      { titolo: 'Cervelli al lavoro', testo: 'Costruisci un Laboratorio in una stanza vuota e dagli un colono.',
+      { id: 'm31', titolo: 'Cervelli al lavoro', testo: 'Costruisci un Laboratorio in una stanza vuota e dagli un colono.',
         tipo: 'edificio', edificio: 'laboratorio', n: 1, premio: { dati: 10 } },
-      { titolo: 'Eureka!', testo: 'Tocca il Laboratorio e compra 3 ricerche (bastano i primi livelli).',
+      { id: 'm32', titolo: 'Eureka!', testo: 'Tocca il Laboratorio e compra 3 ricerche (bastano i primi livelli).',
         tipo: 'ricerche', n: 3, premio: { dati: 20 } },
-      { titolo: 'Un bel paesino', testo: 'Arriva a 20 coloni.',
+      { id: 'm33', titolo: 'Un bel paesino', testo: 'Arriva a 20 coloni.',
         tipo: 'coloni', n: 20, premio: { cibo: 150 } },
-      { titolo: 'Sempre più su', testo: 'Porta il Nucleo al livello 6: arrivano titanio, circuiti e la Serra idroponica.',
+      { id: 'm34', titolo: 'Sempre più su', testo: 'Porta il Nucleo al livello 6: arrivano titanio, circuiti e la Serra idroponica.',
         tipo: 'nucleo', n: 6, premio: { acciaio: 20 } },
-      { titolo: 'Verde sottoterra', testo: 'Costruisci una Serra idroponica in una stanza vuota.',
+      { id: 'm35', titolo: 'Verde sottoterra', testo: 'Costruisci una Serra idroponica in una stanza vuota.',
         tipo: 'edificio', edificio: 'serra', n: 1, premio: { ghiaccio: 60 } },
-      { titolo: 'Lingotti leggeri', testo: 'Nella Fonderia fondi il titanio grezzo.',
+      { id: 'm36', titolo: 'Lingotti leggeri', testo: 'Nella Fonderia fondi il titanio grezzo.',
         tipo: 'totale', ris: 'titanio', n: 10, premio: { titanio: 8 } },
-      { titolo: 'Il cervello delle macchine', testo: 'Nell\'Officina monta i Circuiti (rame + vetro).',
+      { id: 'm37', titolo: 'Il cervello delle macchine', testo: 'Nell\'Officina monta i Circuiti (rame + vetro).',
         tipo: 'totale', ris: 'circuiti', n: 10, premio: { circuiti: 8 } },
-      { titolo: 'Quota sette', testo: 'Porta il Nucleo al livello 7: arrivano i robot e l\'ultimo trapano.',
+
+      /* --- moli e razzetti: il trasporto diventa automatico --- */
+      { id: 'molo', titolo: 'Il molo', testo: 'Costruisci un Molo in superficie, a Casa: è il porto dei razzetti da carico.',
+        tipo: 'edificio', edificio: 'molo', n: 1, premio: { acciaio: 30 } },
+      { id: 'capolinea', titolo: 'Capolinea', testo: 'Vola su Scheggia e costruisci un Molo anche lì (tocca un punto libero in superficie).',
+        tipo: 'edificio', dove: 'scheggia', edificio: 'molo', n: 1, premio: { componenti: 30 } },
+      { id: 'trasferta', titolo: 'In trasferta', testo: 'Tocca il Molo di Scheggia e manda 2 lavoratori. Poi monta una Trivella su un filone e dagliene uno.',
+        tipo: 'squadra', n: 2, premio: { cibo: 200 } },
+      { id: 'linea', titolo: 'Linea merci', testo: 'I razzetti vanno e vengono da soli. Fai arrivare a Casa 600 pezzi in tutto.',
+        tipo: 'portati', n: 600, premio: { acciaio: 40 } },
+      { id: 'm38', titolo: 'Quota sette', testo: 'Porta il Nucleo al livello 7: arrivano i robot e l\'ultimo trapano.',
         tipo: 'nucleo', n: 7, premio: { titanio: 15 } },
-      { titolo: 'La punta definitiva', testo: 'Costruisci il Trapano Mk5: arriva fino al Cuore dell\'asteroide.',
+      { id: 'm39', titolo: 'La punta definitiva', testo: 'Costruisci il Trapano Mk5: arriva fino al Cuore dell\'asteroide.',
         tipo: 'trapano', n: 5, premio: { regolite: 300 } },
-      { titolo: 'Colleghi di latta', testo: 'Costruisci una Stazione robot: i robot lavorano e non mangiano.',
+      { id: 'm40', titolo: 'Colleghi di latta', testo: 'Costruisci una Stazione robot: i robot lavorano e non mangiano.',
         tipo: 'edificio', edificio: 'robot', n: 1, premio: { circuiti: 15 } },
-      { titolo: 'Il cuore di Zars', testo: 'In fondo a tutto c\'è un filone di Zarsite. Raggiungilo e montaci una Trivella.',
+      { id: 'm41', titolo: 'Il cuore di Zars', testo: 'In fondo a tutto c\'è un filone di Zarsite. Raggiungilo e montaci una Trivella.',
         tipo: 'totale', ris: 'zarsite', n: 80, premio: { zarsite: 10 } },
-      { titolo: 'Otto volante', testo: 'Porta il Nucleo al livello 8: c\'è posto per un secondo Laboratorio.',
+
+      { id: 'ali2', titolo: 'Ali più grandi', testo: 'Porta l\'Hangar al livello 2: la navicella arriva più lontano e ha una stiva più grande.',
+        tipo: 'edificio', edificio: 'hangar', livello: 2, n: 1, premio: { titanio: 20 } },
+      { id: 'brina', titolo: 'Il sasso di ghiaccio', testo: 'Dalla Mappa vola su Brina: ghiaccio, silicio e titanio in quantità.',
+        tipo: 'visitati', n: 2, premio: { ghiaccio: 150 } },
+      { id: 'm42', titolo: 'Otto volante', testo: 'Porta il Nucleo al livello 8: c\'è posto per un secondo Laboratorio.',
         tipo: 'nucleo', n: 8, premio: { titanio: 40 } },
-      { titolo: 'Sapere è potere', testo: 'Arriva a 16 livelli di ricerca in tutto (migliora anche il Laboratorio).',
+      { id: 'm43', titolo: 'Sapere è potere', testo: 'Arriva a 16 livelli di ricerca in tutto (migliora anche il Laboratorio).',
         tipo: 'ricerche', n: 16, premio: { dati: 100 } },
-      { titolo: 'Una vera città', testo: 'Arriva a 60 coloni.',
+      { id: 'm44', titolo: 'Una vera città', testo: 'Arriva a 60 coloni.',
         tipo: 'coloni', n: 60, premio: { cibo: 800 } },
-      { titolo: 'Gruviera', testo: 'Scava 95 rocce in tutto: ormai l\'asteroide è quasi tutto stanze.',
+      { id: 'm45', titolo: 'Gruviera', testo: 'Scava 95 rocce in tutto: ormai l\'asteroide è quasi tutto stanze.',
         tipo: 'scavate', n: 95, premio: { regolite: 500 } },
-      { titolo: 'Quasi in cima', testo: 'Porta il Nucleo al livello 9.',
+      { id: 'm46', titolo: 'Quasi in cima', testo: 'Porta il Nucleo al livello 9.',
         tipo: 'nucleo', n: 9, premio: { circuiti: 60 } },
-      { titolo: 'Maestri fonditori', testo: 'Porta una Fonderia al livello 9.',
+      { id: 'm47', titolo: 'Maestri fonditori', testo: 'Porta una Fonderia al livello 9.',
         tipo: 'edificio', edificio: 'fonderia', livello: 9, n: 1, premio: { zarsite: 20 } },
-      { titolo: 'Tutto lo scibile', testo: 'Arriva a 32 livelli di ricerca in tutto.',
+      { id: 'm48', titolo: 'Tutto lo scibile', testo: 'Arriva a 32 livelli di ricerca in tutto.',
         tipo: 'ricerche', n: 32, premio: { dati: 300 } },
-      { titolo: 'Il grande Nucleo', testo: 'Porta il Nucleo al livello 10. È il più alto, per ora.',
+      { id: 'm49', titolo: 'Il grande Nucleo', testo: 'Porta il Nucleo al livello 10. È il più alto, per ora.',
         tipo: 'nucleo', n: 10, premio: { zarsite: 50 } },
-      { titolo: 'Capolavoro', testo: 'Porta una Cupola al livello 10: dodici orti sotto un solo vetro.',
+      { id: 'm50', titolo: 'Capolavoro', testo: 'Porta una Cupola al livello 10: dodici orti sotto un solo vetro.',
         tipo: 'edificio', edificio: 'cupola', livello: 10, n: 1, premio: { cibo: 2000 } }
     ]
   };

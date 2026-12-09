@@ -31,7 +31,7 @@
     hover: null
   };
 
-  var fx = { t: 0, briciole: [], numerini: [], scintille: [], sassi: [], luci: [], bot: null };
+  var fx = { t: 0, briciole: [], numerini: [], scintille: [], sassi: [], luci: [], bot: null, botDove: null, voli: [], naveGiu: 0, razzoCasa: 0 };
   var sfondo = null, sfondoChiave = '';
   var corpo = null;           // la roccia intera dell'asteroide (si prepara una volta)
   var strato = null, stratoChiave = '';   // roccia + celle scavate (si rifà quando scavi)
@@ -42,7 +42,10 @@
     mantello: { base: 'terra',   ombra: 'bruno', luce: 'sabbia' },
     profondo: { base: 'bruno',   ombra: 'ombra', luce: 'terra' },
     abisso:   { base: 'ardesia', ombra: 'ombra', luce: 'grigio' },
-    cuore:    { base: 'ardesia', ombra: 'ombra', luce: 'grigio', vena: 'viola' }
+    cuore:    { base: 'ardesia', ombra: 'ombra', luce: 'grigio', vena: 'viola' },
+    brina:    { base: 'grigio',  ombra: 'ardesia', luce: 'bianco' },                  // neve sporca
+    gelo:     { base: 'cielo',   ombra: 'blu',     luce: 'bianco' },                  // ghiaccio blu
+    brace:    { base: 'bruno',   ombra: 'ombra',   luce: 'arancio', vena: 'rosso' }   // roccia bruciata
   };
   var ORDINE = ['crosta', 'mantello', 'profondo', 'abisso', 'cuore'];
   function aspetto(a, i) {
@@ -104,6 +107,7 @@
       fx.sassi.push({ x: rnd(), y: 0.08 + rnd() * 0.9, v: 0.003 + rnd() * 0.006, tipo: 1 + (i % 3) });
     }
     Z.on('scavata', function (d) {
+      if (d.ast && d.ast !== G.A().id) return;
       var A = aspetto(G.A(), d.strato);
       for (var j = 0; j < 14; j++) {
         fx.briciole.push({
@@ -114,6 +118,7 @@
       }
     });
     Z.on('numerino', function (d) {
+      if (d.ast && d.ast !== G.A().id) return;
       var gia = 0;
       for (var j = 0; j < fx.numerini.length; j++) {
         var n2 = fx.numerini[j];
@@ -122,7 +127,40 @@
       if (fx.numerini.length > 40) fx.numerini.shift();
       fx.numerini.push({ cx: d.x, cy: d.y, x: d.x * T + 1, y: d.y * T + 2 - gia * 9, ris: d.ris, n: d.n, vita: 1.3 });
     });
+    // un razzetto che parte da qui, o che arriva a Casa
+    Z.on('razzo', function (d) {
+      var a = G.A(), m;
+      if (d.fase === 'parte' && d.ast === a.id) {
+        m = G.trova(a, 'molo');
+        if (m) fx.voli.push({ sp: 'razzetto', fiamma: 'razzetto-fiamma', x: m.x * T + 8, y: SU - 11, vy: -70, vita: 1.6 });
+      } else if (d.fase === 'arriva' && a.id === 'casa') {
+        m = G.trova(a, 'molo');
+        if (m) { fx.voli.push({ sp: 'razzetto', fiamma: 'razzetto-fiamma', x: m.x * T + 8, y: SU - 11 - 84, vy: 70, vita: 1.2 }); fx.razzoCasa = 4.2; }
+      }
+    });
+    Z.on('partenza', function (d) {
+      var a = G.A();
+      if (d.da !== a.id) return;
+      var col = a.id === 'casa' ? (G.hangar() || { x: 0 }).x : C.asteroidi[a.id].colonnaNave;
+      fx.voli.push({ sp: 'navicella', fiamma: 'nave-fiamma', x: col * T + (a.id === 'casa' ? 6 : 4), y: SU - 2 - 13 - (a.id === 'casa' ? 0 : 2), vy: -60, vita: 2.2 });
+    });
+    Z.on('arrivo', function (d) {
+      R.vista();
+      var a = G.A();
+      if (d.dove !== a.id) return;
+      var col = a.id === 'casa' ? (G.hangar() || { x: 0 }).x : C.asteroidi[a.id].colonnaNave;
+      fx.naveGiu = 1.3;
+      fx.voli.push({ sp: 'navicella', fiamma: 'nave-fiamma', x: col * T + (a.id === 'casa' ? 6 : 4), y: SU - 2 - 13 - (a.id === 'casa' ? 0 : 2) - 78, vy: 60, vita: 1.3 });
+    });
+    Z.on('vista', function () { R.vista(); });
     R.resize();
+  };
+
+  /* si è cambiato asteroide: la vista riparte da capo */
+  R.vista = function () {
+    view.camX = 0; view.camY = 0; view.vaiY = null; view.hover = null;
+    fx.briciole = []; fx.numerini = []; fx.scintille = []; fx.voli = []; fx.naveGiu = 0;
+    R.layout();
   };
 
   R.resize = function () {
@@ -562,9 +600,11 @@
     }
     // i "+" sui posti liberi in superficie
     var acceso = lampo(t, 1.2);
+    var liberoMolo = a.id === 'casa' || G.conta(a, 'molo') < G.massimo('molo', a);
     for (var sx = 0; sx < a.w; sx++) {
       if (W.edificioIn(a, sx, 0)) continue;
       if (sel && sel.x === sx && sel.y === 0) continue;
+      if (a.id !== 'casa' && (!liberoMolo || sx === C.asteroidi[a.id].colonnaNave)) continue;
       var cx = view.ox + sx * T + 5, cy = view.oy + SU - 9;
       r(cx + 2, cy, 1, 5, acceso ? 'grigio' : 'ardesia');
       r(cx, cy + 2, 5, 1, acceso ? 'grigio' : 'ardesia');
@@ -626,6 +666,7 @@
   function dHangar(b, px, gy, t) {
     sp(lampo(t, 1.2) ? 'hangar' : 'hangar-b', px, gy - 16);
     if (!b.nv) return;
+    if (b.nv === 2 && (!G.briciolaQui(G.casa()) || fx.naveGiu > 0)) return;      // è in giro per la Cintura (o sta atterrando)
     var nave = S.get('navicella');
     var quanta = b.nv === 2 ? 1 : Z.clamp(b.np / C.navicella.tempo, 0.08, 1);
     var righe = Math.max(1, Math.round(nave.height * quanta));
@@ -635,6 +676,21 @@
       if (lampo(t, 9)) r(nx + 1 + Math.floor(Z.hash(Math.floor(t * 9), 1, 3) * 6), ny + nave.height - righe, 1, 1, 'giallo');
       tratteggio(nx - 1, ny - 1, nave.width + 2, nave.height + 1, 'ardesia', 0);
     }
+  }
+
+  /* il molo: a Casa il razzetto si vede quando è appena arrivato, altrove quando sta caricando */
+  function dMolo(a, b, px, gy, t, attivo) {
+    sp(lampo(t, 1.4) ? 'molo' : 'molo-b', px, gy - 16);
+    if (!attivo) return;
+    var fermo = a.id === 'casa' ? fx.razzoCasa > 0 && fx.razzoCasa < 3 : (b.rz && b.rz.f === 'carica' && b.rz.t > 0.6);
+    if (fermo) sp('razzetto', px + 8, gy - 11);
+  }
+  /* la navicella posata su un asteroide lontano */
+  function navePosata(a, t) {
+    if (a.id === 'casa') return;
+    var px = view.ox + C.asteroidi[a.id].colonnaNave * T, gy = view.oy + SU;
+    sp('piazzola', px, gy - 3);
+    if (G.briciolaQui(a) && fx.naveGiu <= 0) sp('navicella', px + 4, gy - 4 - 13);
   }
 
   /* una piantina piccola, per le vasche della serra */
@@ -696,6 +752,7 @@
         if (b.t === 'nucleo') dNucleo(b, px, gy, t);
         else if (b.t === 'cupola') dCupola(b, px, gy);
         else if (b.t === 'hangar') dHangar(b, px, gy, t);
+        else if (b.t === 'molo') dMolo(a, b, px, gy, t, !cant);
         else dSotto(b, px, gy - 16, tg, !cant);
       } else dSotto(b, px, py, tg, !cant);
       if (nuovo) g.restore();
@@ -753,11 +810,14 @@
 
   function robot(a, dt, t) {
     var bot = fx.bot;
-    var n = C.asteroidi[a.id].colonnaNucleo;
-    var lavora = a.coda.length > 0;
+    if (!G.briciolaQui(a) || fx.naveGiu > 0) { fx.botDove = null; return; }      // è su un altro asteroide, o in volo
+    var cfg = C.asteroidi[a.id];
+    var n = cfg.colonnaNucleo != null ? cfg.colonnaNucleo : cfg.colonnaNave;
+    var lavora = a.coda.length > 0 && !(a.id !== 'casa' && G.stivaPiena());
     var tx, ty;
     if (lavora) { tx = a.coda[0].x * T - 3; ty = a.coda[0].y * T - 6; }
     else { tx = (n + 1) * T + 3; ty = SU - 17 + Math.round(Math.sin(t * 1.8)); }
+    if (fx.botDove !== a.id) { fx.botDove = a.id; bot.x = (n + 1) * T + 3; bot.y = SU - 17; }      // appena arrivata: parte da accanto alla navicella
     var kk = Math.min(1, dt * 9);
     bot.x += (tx - bot.x) * kk; bot.y += (ty - bot.y) * kk;
     var arrivato = Math.abs(tx - bot.x) + Math.abs(ty - bot.y) < 2;
@@ -806,6 +866,16 @@
       p.x += p.vx * dt; p.y += p.vy * dt;
       r(view.ox + Math.round(p.x), view.oy + Math.round(p.y), 1, 1, p.vita > 0.15 ? 'bianco' : 'giallo');
     }
+    if (fx.naveGiu > 0) fx.naveGiu -= dt;
+    if (fx.razzoCasa > 0) fx.razzoCasa -= dt;
+    for (i = fx.voli.length - 1; i >= 0; i--) {
+      p = fx.voli[i];
+      p.vita -= dt; if (p.vita <= 0) { fx.voli.splice(i, 1); continue; }
+      p.y += p.vy * dt;
+      var vx = view.ox + Math.round(p.x), vy = view.oy + Math.round(p.y), sv = S.get(p.sp);
+      sp(p.sp, vx, vy);
+      sp(p.fiamma + (lampo(fx.t, 12) ? '-a' : '-b'), vx + (sv.width > 6 ? 1 : 1), vy + sv.height);
+    }
     for (i = fx.numerini.length - 1; i >= 0; i--) {
       p = fx.numerini[i];
       p.vita -= dt; if (p.vita <= 0) { fx.numerini.splice(i, 1); continue; }
@@ -817,6 +887,84 @@
       S.scrivi(g, '+' + p.n, x + 10, y + 2, P.bianco);
     }
   }
+
+  /* ------------------------------------------------------------
+     LA MAPPA DELLA CINTURA (si disegna dentro la finestra della Mappa)
+     ------------------------------------------------------------ */
+  var MW = 132, MH = 64;           // misure della mappa, in pixel disegnati
+  var fondoMappa = null;
+  function puntoMappa(id) {
+    var m = C.asteroidi[id].mappa || { x: 0.5, y: 0.5 };
+    return { x: Math.round(m.x * MW), y: Math.round(m.y * MH) };
+  }
+  R.mappa = function (tela) {
+    if (!tela) return;
+    if (tela.width !== MW || tela.height !== MH) { tela.width = MW; tela.height = MH; }
+    var c = tela.getContext('2d'), st = Z.state, i, x, y, id;
+    c.imageSmoothingEnabled = false;
+    if (!fondoMappa) {                     // il cielo, il sole Zars e la scia della Cintura: una volta sola
+      fondoMappa = document.createElement('canvas');
+      fondoMappa.width = MW; fondoMappa.height = MH;
+      var f = fondoMappa.getContext('2d'), rnd = Z.rng(515);
+      q(f, 0, 0, MW, MH, 'notte');
+      for (i = 0; i < 70; i++) q(f, Math.floor(rnd() * MW), Math.floor(rnd() * MH), 1, 1, rnd() < 0.7 ? 'ardesia' : 'grigio');
+      // il sole, mezzo fuori a sinistra
+      var sr = 15;
+      for (y = -sr; y <= sr; y++) for (x = -sr; x <= sr; x++) {
+        var dd = x * x + y * y;
+        if (dd > sr * sr) continue;
+        q(f, x - 4, MH / 2 + y, 1, 1, dd > (sr - 2) * (sr - 2) ? 'arancio' : (dd > (sr - 5) * (sr - 5) ? 'giallo' : 'bianco'));
+      }
+      // la Cintura: un arco di sassolini
+      for (i = 0; i < 260; i++) {
+        var u = rnd(), sp2 = (rnd() - 0.5) * 20;
+        x = Math.round(22 + u * (MW - 24));
+        y = Math.round(MH * 0.52 + Math.sin(u * 3.1 + 0.4) * -7 + sp2 * (0.5 + rnd() * 0.5));
+        q(f, x, y, rnd() < 0.2 ? 2 : 1, 1, rnd() < 0.6 ? 'ombra' : 'ardesia');
+      }
+    }
+    c.drawImage(fondoMappa, 0, 0);
+    var casa = puntoMappa('casa');
+    // le rotte dei razzetti: una riga a puntini e un puntino che viaggia
+    for (id in st.asteroidi) {
+      var m = id !== 'casa' ? G.trova(st.asteroidi[id], 'molo') : null;
+      if (!m || m.lvl < 1) continue;
+      var pa = puntoMappa(id);
+      for (i = 0; i <= 12; i++) if (i % 2 === 0) q(c, Math.round(casa.x + (pa.x - casa.x) * i / 12), Math.round(casa.y + (pa.y - casa.y) * i / 12), 1, 1, 'ardesia');
+      if (m.rz && m.rz.f !== 'carica') {
+        var av = Z.clamp(m.rz.t / G.tempoRazzo(st.asteroidi[id]), 0, 1);
+        if (m.rz.f === 'andata') av = 1 - av;
+        q(c, Math.round(casa.x + (pa.x - casa.x) * av), Math.round(casa.y + (pa.y - casa.y) * av) - 1, 2, 2, 'bianco');
+      }
+    }
+    // gli asteroidi
+    for (id in C.asteroidi) {
+      var p = puntoMappa(id);
+      var noto = !!st.asteroidi[id] || G.raggiungibile(id).ok;
+      var s = S.get(noto ? 'm-' + id : 'm-ignoto') || S.get('m-ignoto');
+      c.drawImage(s, p.x - Math.floor(s.width / 2), p.y - Math.floor(s.height / 2));
+      if (id === st.qui) {                 // quello che stai guardando: quattro angolini gialli
+        var w2 = s.width + 4, h2 = s.height + 4, x0 = p.x - Math.floor(w2 / 2), y0 = p.y - Math.floor(h2 / 2);
+        [[0, 0], [w2 - 2, 0], [0, h2 - 1], [w2 - 2, h2 - 1]].forEach(function (k2) { q(c, x0 + k2[0], y0 + k2[1], 2, 1, 'giallo'); });
+        [[0, 0], [w2 - 1, 0], [0, h2 - 2], [w2 - 1, h2 - 2]].forEach(function (k2) { q(c, x0 + k2[0], y0 + k2[1], 1, 2, 'giallo'); });
+      }
+    }
+    // la navicella: accanto all'asteroide dove sta, o lungo la strada se è in volo
+    if (st.nave) {
+      var v = st.volo, nv = S.get('m-nave'), nx, ny;
+      if (v.verso) {
+        var da = puntoMappa(v.da || 'casa'), al = puntoMappa(v.verso), tt = Z.clamp(v.t / Math.max(0.1, v.tot), 0, 1);
+        for (i = 0; i <= 10; i++) q(c, Math.round(da.x + (al.x - da.x) * i / 10), Math.round(da.y + (al.y - da.y) * i / 10), 1, 1, 'giallo');
+        nx = da.x + (al.x - da.x) * tt; ny = da.y + (al.y - da.y) * tt - 3;
+        if (lampo(fx.t, 8)) q(c, Math.round(nx), Math.round(ny) + 3, 1, 1, 'arancio');
+      } else {
+        var qui = puntoMappa(v.dove);
+        nx = qui.x + 7; ny = qui.y - 6;
+      }
+      c.drawImage(nv, Math.round(nx) - 2, Math.round(ny) - 2);
+    }
+  };
+  R.MAPPA = { w: MW, h: MH };
 
   /* ------------------------------------------------------------
      UN FOTOGRAMMA
@@ -833,6 +981,7 @@
     cielo(dt);
     var tg = Z.state.tempo;       // il tempo di gioco: le macchine si fermano in pausa
     asteroide(a, fx.t);
+    navePosata(a, fx.t);
     edifici(a, fx.t, tg);
     coda(a, fx.t);
     selezione(a, fx.t);

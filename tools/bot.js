@@ -11,6 +11,8 @@
    In fondo dice anche quanto tempo ogni risorsa è rimasta "ammucchiata"
    (magazzino pieno per più dell'80%): se un grezzo sta lì fermo, la catena è sbilanciata.
    Per i rapporti trivelle/fonderie c'è  node tools/rapporti.js
+   Dalla 0.13 gioca anche la Cintura: manda la navicella a scavare gli asteroidi vicini,
+   costruisce i moli, manda i lavoratori in trasferta e mette le trivelle sui filoni lontani.
    Un giocatore vero ci mette più o meno il doppio.                        */
 'use strict';
 global.window = global;
@@ -175,12 +177,12 @@ function vuoleMigliorare(a, b) {
   if (!b || b.cant) return false;
   var p = G.prossimoLivello(b);
   if (!p) return false;
-  if (b.t !== 'nucleo' && b.lvl >= G.livelloNucleo()) return false;
+  if (b.t !== 'nucleo' && G.nucleoPer(b) > G.livelloNucleo()) return false;
   if (serve(a, p.costo, C.edifici[b.t].nome + ' al livello ' + (b.lvl + 1))) return migliora(b);
   return false;
 }
 function migliorabili(a, tipo) {
-  return edifici(a, tipo).filter(function (b) { return !b.cant && b.lvl > 0 && b.lvl < G.livelloNucleo() && G.prossimoLivello(b); })
+  return edifici(a, tipo).filter(function (b) { return !b.cant && b.lvl > 0 && G.nucleoPer(b) <= G.livelloNucleo() && G.prossimoLivello(b); })
     .sort(function (p, q) { return p.lvl - q.lvl; });
 }
 
@@ -206,6 +208,12 @@ function avanza(a, costo) {
 function lavoratori(a) {
   var braccia = G.braccia(a), cap = G.capienza(a);
   var voluti = {};
+  // chi parte per gli altri asteroidi (a Casa ne restano sempre almeno 6)
+  var fuori = {};
+  lontani().forEach(function (o) {
+    var n = Math.min(squadraVoluta(o), Math.max(0, braccia - 6));
+    fuori[o.id] = n; braccia -= n;
+  });
   function serveDavvero(b) {
     if (b.t !== 'trivella') return true;
     var v = W.cella(a, b.x, b.y).v;
@@ -222,7 +230,115 @@ function lavoratori(a) {
     }
   }
   a.edifici.forEach(function (b) { while ((b.w || 0) > voluti[b.id]) G.assegna(b, false); });
+  lontani().forEach(function (o) {
+    while ((o.squadra || 0) > fuori[o.id]) G.trasferta(o, false);
+    while ((o.squadra || 0) < fuori[o.id] && G.trasferta(o, true).ok) { /* avanti */ }
+  });
   a.edifici.forEach(function (b) { while ((b.w || 0) < voluti[b.id] && G.assegna(b, true).ok) { /* avanti */ } });
+  // sugli asteroidi lontani: chi è in trasferta va alle trivelle che servono
+  lontani().forEach(function (o) {
+    var liberi = o.squadra || 0, tv = pronti(o, 'trivella').filter(function (t) { return serveACasa(W.cella(o, t.x, t.y).v); }), vuole = {};
+    pronti(o, 'trivella').forEach(function (t) { vuole[t.id] = 0; });
+    for (var giro = 1; giro <= 3; giro++) tv.forEach(function (t) { if (liberi > 0 && G.postiLavoro(t) >= giro) { vuole[t.id]++; liberi--; } });
+    pronti(o, 'trivella').forEach(function (t) { while ((t.w || 0) > vuole[t.id]) G.assegna(t, false); });
+    pronti(o, 'trivella').forEach(function (t) { while ((t.w || 0) < vuole[t.id] && G.assegna(t, true).ok) { /* avanti */ } });
+  });
+}
+
+/* ---------- la Cintura: navicella, asteroidi lontani, moli ---------- */
+var squadraMinima = 0;            // quando un obiettivo chiede lavoratori in trasferta
+function lontani() {
+  var l = [];
+  for (var id in Z.state.asteroidi) if (id !== 'casa') l.push(Z.state.asteroidi[id]);
+  return l;
+}
+/* fa una cosa "guardando" un altro asteroide, poi torna a guardare dove guardava prima */
+function su(a, fai) {
+  var prima = Z.state.qui;
+  Z.state.qui = a.id;
+  var r = fai();
+  Z.state.qui = prima;
+  return r;
+}
+function daScavare(a) { return celle(a, function (c, x, y) { return scavabile(a, c, x, y); }); }
+/* a Casa di questo minerale ce n'è ancora bisogno? (se il magazzino è quasi pieno, no) */
+function serveACasa(ris) {
+  var casa = G.casa();
+  return (casa.ris[ris] || 0) < Math.max(G.capienza(casa) * 0.85, riserva[ris] || 0);
+}
+/* quanti lavoratori mandare su un asteroide lontano: uno per ogni posto delle trivelle che servono */
+function squadraVoluta(o) {
+  var max = G.squadraMax(o), n = 0;
+  if (!max) return 0;
+  pronti(o, 'trivella').forEach(function (t) { if (serveACasa(W.cella(o, t.x, t.y).v)) n += G.postiLavoro(t); });
+  return Math.min(max, Math.max(n, squadraMinima));
+}
+/* da Casa, senza muovere la navicella: una Trivella su ogni filone aperto dove c'è già il Molo */
+function gestisciLontani() {
+  var casa = G.casa();
+  lontani().forEach(function (o) {
+    var m = G.trova(o, 'molo');
+    if (!m || m.lvl < 1) return;
+    filoniLiberi(o).forEach(function (f) {
+      var c = C.edifici.trivella.costi[0];
+      if (G.conta(o, 'trivella') < G.massimo('trivella', o) && G.ha(casa, c) && avanza(casa, c)) su(o, function () { costruisci(o, 'trivella', f); });
+    });
+  });
+}
+/* si può fare un Molo su quell'asteroide? (serve quello di Casa, e una rotta libera) */
+function moloPossibile(id) {
+  var casa = G.casa(), mc = G.trova(casa, 'molo'), o = Z.state.asteroidi[id];
+  if (!mc || mc.lvl < 1 || !(C.asteroidi[id].massimi || {}).molo) return false;
+  if (o && G.trova(o, 'molo')) return false;
+  return G.rotteUsate() < C.edifici.molo.rotte[mc.lvl - 1];
+}
+/* la navicella è a Casa: conviene partire? Ritorna dove, oppure null */
+function doveAndare(m) {
+  var st = Z.state, casa = G.casa(), i, id;
+  if (daScavare(casa).length || casa.coda.length) return null;                  // a Casa c'è da scavare: Briciola resta
+  var raggi = Object.keys(C.asteroidi).filter(function (k) { return k !== 'casa' && G.raggiungibile(k).ok; });
+  if (!raggi.length) return null;
+  if (m.tipo === 'viaggi') return raggi[0];
+  for (i = 0; i < raggi.length; i++) if (!st.asteroidi[raggi[i]]) return raggi[i];            // un asteroide mai visto
+  var costoMolo = C.edifici.molo.costi[0];
+  if (m.tipo === 'edificio' && m.dove && m.edificio === 'molo' && moloPossibile(m.dove) && G.ha(casa, costoMolo)) return m.dove;
+  for (i = 0; i < raggi.length; i++) if (daScavare(st.asteroidi[raggi[i]]).length) return raggi[i];      // roccia che adesso il trapano buca
+  for (i = 0; i < raggi.length; i++) if (moloPossibile(raggi[i]) && G.ha(casa, costoMolo) && avanza(casa, costoMolo)) return raggi[i];
+  if (m.tipo === 'portati') {                                                    // riempire la stiva da un filone ancora senza trivella
+    for (i = 0; i < raggi.length; i++) if (filoniLiberi(st.asteroidi[raggi[i]]).length) return raggi[i];
+  }
+  return null;
+}
+/* la navicella è su un asteroide lontano: scavo, costruisco il Molo se posso, riempio la stiva. Ritorna dove ripartire, o null */
+function lavoraFuori(o, m) {
+  var casa = G.casa(), i;
+  if (moloPossibile(o.id) && G.ha(casa, C.edifici.molo.costi[0])) {
+    var p = posto(o, 'molo');
+    if (p) costruisci(o, 'molo', p);
+  }
+  var l = daScavare(o);
+  l.sort(function (p1, q1) { return (p1.c.c ? 0 : 1) - (q1.c.c ? 0 : 1) || p1.y - q1.y; });
+  for (i = 0; i < l.length && o.coda.length < G.trapano().coda; i++) G.scava(l[i].x, l[i].y);
+  if (G.stivaPiena()) return 'casa';
+  if (l.length || o.coda.some(function (it) { return it.k === 'scava'; })) return null;      // c'è ancora roccia
+  var fil = filoniLiberi(o).filter(function (f) { return serveACasa(f.c.v); });
+  if (fil.length && (m.tipo === 'portati' || !G.trova(o, 'molo'))) {            // niente più roccia: carico dal filone finché la stiva è piena
+    if (o.coda.length < G.trapano().coda) G.scava(fil[0].x, fil[0].y);
+    return null;
+  }
+  return o.coda.length ? null : 'casa';
+}
+function cintura(m) {
+  var st = Z.state, v = st.volo;
+  if (!st.nave || v.verso) return;
+  if (v.dove !== 'casa') {
+    var qui = st.asteroidi[v.dove];
+    var torna = su(qui, function () { return lavoraFuori(qui, m); });
+    if (torna) G.viaggia(torna);
+    return;
+  }
+  var meta = doveAndare(m);
+  if (meta) G.viaggia(meta);
 }
 
 /* ---------- le macchine: ognuna fa quello che manca di più ----------
@@ -335,8 +451,18 @@ function infrastruttura(a, costoObiettivo) {
   });
   if (affamato) {
     b = migliorabili(a, 'trivella').filter(function (t) { return W.cella(a, t.x, t.y).v === affamato; })[0];
+    if (!b) lontani().forEach(function (o) { b = b || migliorabili(o, 'trivella').filter(function (t) { return W.cella(o, t.x, t.y).v === affamato; })[0]; });
     if (b) { vuoleMigliorare(a, b); return true; }
   }
+  // 6. un deposito lontano che trabocca di roba che a Casa serve: il razzetto è troppo piccolo, si migliora quel Molo
+  var stretto = null;
+  lontani().forEach(function (o) {
+    var m = G.trova(o, 'molo');
+    if (!m || m.lvl < 1 || m.cant || G.nucleoPer(m) > G.livelloNucleo() || !G.prossimoLivello(m)) return;
+    var dep = G.capienza(o);
+    for (var r in o.ris) if (o.ris[r] >= dep * 0.9 && (a.ris[r] || 0) < G.capienza(a) * 0.5) stretto = m;
+  });
+  if (stretto) { vuoleMigliorare(a, stretto); return true; }
   return false;
 }
 
@@ -346,19 +472,21 @@ function extra(a) {
   filoniLiberi(a).forEach(function (f) {
     if (G.conta(a, 'trivella') < G.massimo('trivella') && avanza(a, C.edifici.trivella.costi[0])) costruisci(a, 'trivella', f);
   });
-  ['alloggio', 'cupola', 'magazzino', 'fonderia', 'officina', 'laboratorio', 'serra', 'robot'].forEach(function (t) {
+  ['alloggio', 'cupola', 'magazzino', 'fonderia', 'officina', 'laboratorio', 'serra', 'robot', 'molo'].forEach(function (t) {
     if (G.conta(a, t) >= G.massimo(t)) return;
     p = posto(a, t);
     if (p && avanza(a, C.edifici[t].costi[0])) costruisci(a, t, p);
   });
-  var peso = { trivella: 0, fonderia: 1, officina: 1, cupola: 2, serra: 2, alloggio: 2, magazzino: 3, laboratorio: 3, robot: 3 };
+  var peso = { trivella: 0, fonderia: 1, officina: 1, cupola: 2, serra: 2, alloggio: 2, magazzino: 3, laboratorio: 3, robot: 3, molo: 3, hangar: 3 };
   var cap = G.capienza(a);
   function abbonda(e) {            // una trivella il cui minerale riempie già mezzo magazzino non ha bisogno di andare più forte
     if (e.t !== 'trivella') return false;
-    var v = W.cella(a, e.x, e.y).v;
+    var v = W.cella(G.dove(e), e.x, e.y).v;
     return (a.ris[v] || 0) >= cap * 0.5;
   }
-  var lista = a.edifici.filter(function (e) { return e.t !== 'nucleo' && !e.cant && e.lvl > 0 && e.lvl < G.livelloNucleo() && G.prossimoLivello(e) && !abbonda(e); })
+  var tutti = a.edifici.slice();
+  lontani().forEach(function (o) { tutti = tutti.concat(o.edifici); });
+  var lista = tutti.filter(function (e) { return e.t !== 'nucleo' && !e.cant && e.lvl > 0 && G.nucleoPer(e) <= G.livelloNucleo() && G.prossimoLivello(e) && !abbonda(e); })
     .sort(function (x, y) { return (x.lvl + (peso[x.t] || 0) * 0.3) - (y.lvl + (peso[y.t] || 0) * 0.3); });
   for (i = 0; i < lista.length; i++) {
     p = G.prossimoLivello(lista[i]);
@@ -395,6 +523,11 @@ function obiettivo(a, m) {
   var st = Z.state, b, id, migliore;
   switch (m.tipo) {
     case 'edificio':
+      if (m.dove) {                // un edificio su un asteroide lontano: metto da parte, poi ci pensa la navicella
+        if (!G.trova(a, 'molo')) vuoleEdificio(a, 'molo');
+        else if (!(st.asteroidi[m.dove] && G.trova(st.asteroidi[m.dove], m.edificio))) serve(a, C.edifici[m.edificio].costi[0], C.edifici[m.edificio].nome + ' su ' + m.dove);
+        break;
+      }
       if (m.livello) {
         b = edifici(a, m.edificio).filter(function (e) { return !e.cant; }).sort(function (p, q) { return q.lvl - p.lvl; })[0];
         if (!b) { if (!edifici(a, m.edificio).length) vuoleEdificio(a, m.edificio); } else vuoleMigliorare(a, b);
@@ -411,6 +544,9 @@ function obiettivo(a, m) {
       if (b && (b.nucleo || 1) <= G.livelloNucleo() && serve(a, b.costo, b.nome) && G.miglioraTrapano().ok) segna(b.nome);
       break;
     case 'nucleo': vuoleMigliorare(a, G.trova(a, 'nucleo')); break;
+    case 'visitati':             // se il prossimo asteroide è troppo lontano, serve un Hangar più grande
+      if (!Object.keys(C.asteroidi).some(function (k) { return !st.asteroidi[k] && G.raggiungibile(k).ok; })) vuoleMigliorare(a, G.hangar());
+      break;
     case 'nave':
       b = G.trova(a, 'hangar');
       if (b && !b.cant && !b.nv && serve(a, C.navicella.costo, 'navicella') && G.costruisciNave(b).ok) segna('navicella');
@@ -439,6 +575,8 @@ function agisci() {
     info = G.missione();
   }
   if (!info) return false;
+  Z.state.qui = 'casa';
+  squadraMinima = info.m.tipo === 'squadra' ? info.m.n : 0;
   a.edifici.forEach(function (b) { if (G.haOrti(b) && !b.cant && !b.w && G.ortiPronti(b)) G.raccogli(b); });
   lavoratori(a);          // usa ancora la riserva del giro prima
   misuraEntrate();
@@ -448,6 +586,9 @@ function agisci() {
   macchine(a);
   colture(a);
   riempiCoda(a);
+  gestisciLontani();
+  cintura(info.m);
+  Z.state.qui = 'casa';
   return true;
 }
 
@@ -469,13 +610,13 @@ function agisci() {
     if (!d.costi) continue;
     var sblocco = G.sbloccoA(t);
     d.costi.forEach(function (c, i) {
-      var liv = Math.max(sblocco, i + 1);
+      var liv = d.nucleo ? d.nucleo[i] : Math.max(sblocco, i + 1);       // l'Hangar dice lui quale Nucleo serve a ogni livello
       for (k in c) {
         if (!C.risorse[k]) console.log('ATTENZIONE: ' + t + ' usa una risorsa che non esiste: ' + k);
         if (c[k] > spazio(liv)) console.log('ATTENZIONE: ' + d.nome + ' livello ' + (i + 1) + ' chiede ' + c[k] + ' ' + k + ' ma lo spazio massimo è ' + spazio(liv));
       }
     });
-    ['tempi', 'orti', 'letti', 'velocita', 'capienza', 'ciclo', 'robot', 'lavoratori'].forEach(function (campo) {
+    ['tempi', 'orti', 'letti', 'velocita', 'capienza', 'ciclo', 'robot', 'lavoratori', 'rotte', 'carico', 'deposito', 'squadra', 'stiva', 'motore', 'nucleo'].forEach(function (campo) {
       if (d[campo] && d[campo].length !== d.costi.length) console.log('ATTENZIONE: ' + t + '.' + campo + ' ha ' + d[campo].length + ' valori ma i livelli sono ' + d.costi.length);
     });
     (d.tempi || []).forEach(function (s) { if (s > 120) console.log('ATTENZIONE: ' + t + ' ha un tempo di costruzione più lungo di 2 minuti'); });
@@ -551,4 +692,10 @@ console.log('\nRisorse: ' + JSON.stringify(ris));
 console.log('Spazio: ' + G.capienza(a) + ' · coloni ' + a.pop + '/' + G.letti(a) + ' · robot ' + G.robot(a) + ' · ricerche ' + G.totaleRicerche());
 var perTipo = {};
 a.edifici.forEach(function (b) { (perTipo[b.t] = perTipo[b.t] || []).push(b.lvl); });
+lontani().forEach(function (o) {
+  var mo = G.trova(o, 'molo');
+  console.log('Cintura — ' + C.asteroidi[o.id].nome + ': scavate ' + o.celle.filter(function (c, i) { return c && i >= o.w && c.st === W.APERTA; }).length + '/' + o.celle.filter(function (c, i) { return c && i >= o.w; }).length +
+    ' · molo ' + (mo ? mo.lvl : 'no') + ' · trivelle ' + pronti(o, 'trivella').map(function (t) { return t.lvl; }).join(',') + ' · in trasferta ' + (o.squadra || 0));
+});
+console.log('Viaggi della navicella: ' + Z.state.stat.viaggi + ' · pezzi portati a Casa: ' + Z.state.stat.portati + ' · Hangar ' + (G.hangar() ? G.hangar().lvl : 0));
 console.log('Edifici: ' + Object.keys(perTipo).map(function (t) { return t + ' ' + perTipo[t].sort(function (x, y) { return y - x; }).join(','); }).join(' · '));

@@ -4,8 +4,13 @@
   'use strict';
 
   var S = Z.State = {};
-  var CHIAVE = 'zars-salvataggio';
-  var VERSIONE = 2;           // si alza quando cambia la forma del salvataggio
+  /* Se il gioco è aperto da una cartella "prova/" è una versione di prova: salva in un posto
+     tutto suo, così la partita vera (stesso sito, altra cartella) non viene mai toccata. */
+  var PROVA = typeof location !== 'undefined' && /\/prova\//.test(location.pathname || '');
+  var CHIAVE_VERA = 'zars-salvataggio';
+  var CHIAVE = CHIAVE_VERA + (PROVA ? '-prova' : '');
+  S.prova = PROVA;
+  var VERSIONE = 3;           // si alza quando cambia la forma del salvataggio
   var PREFISSO = 'ZARS1:';
   S.bloccato = false;         // true mentre si ricomincia da capo (non salvare!)
 
@@ -18,11 +23,13 @@
       pausa: false,
       qui: 'casa',            // l'asteroide che stai guardando
       trapano: 1,
-      missione: 0,
+      fatte: {},              // gli obiettivi già fatti (col loro nome interno)
       scoperte: {},           // risorse già viste
       tot: {},                // quanto hai raccolto in tutto, per risorsa
-      stat: { scavate: 0 },
-      nave: false,
+      stat: { scavate: 0, scavateFuori: 0, viaggi: 0, portati: 0 },
+      nave: false,            // la navicella è stata costruita?
+      volo: { dove: 'casa', da: null, verso: null, t: 0, tot: 0 },   // dove si trova (con Briciola) e, se è in volo, dove va
+      stiva: {},              // quello che la navicella sta portando
       ricerche: {},           // livello di ogni ricerca comprata
       visti: {},              // consigli già mostrati
       prossimoId: 1,
@@ -62,23 +69,43 @@
     st.v = 2;
   }
 
+  /* v2 -> v3: arriva la Cintura (altri asteroidi, navicella che viaggia, moli).
+     Gli obiettivi non si contano più ("sei al numero 37") ma si ricordano per nome,
+     così se ne possono aggiungere anche in mezzo: quelli che avevi fatto restano fatti. */
+  function daV2aV3(st) {
+    st.fatte = {};
+    var n = st.missione || 0;
+    for (var i = 0; i < n && i < 50; i++) st.fatte['m' + (i + 1)] = true;     // m1..m50 = l'ordine di prima
+    delete st.missione;
+    st.volo = { dove: 'casa', da: null, verso: null, t: 0, tot: 0 };
+    st.stiva = {};
+    st.v = 3;
+  }
+
   /* Porta un salvataggio vecchio alla forma attuale */
   function aggiorna(st) {
     if (!st || typeof st !== 'object') return null;
     if (!st.v) return null;
     if (!st.asteroidi || !st.asteroidi.casa || !st.asteroidi.casa.celle) return null;
     if (st.v < 2) daV1aV2(st);
-    // (qui arriveranno i prossimi passaggi: v2 -> v3 ...)
+    if (st.v < 3) daV2aV3(st);
+    // (qui arriveranno i prossimi passaggi: v3 -> v4 ...)
     if (!st.scoperte) st.scoperte = {};
     if (!st.tot) st.tot = {};
     if (!st.stat) st.stat = { scavate: 0 };
+    ['scavateFuori', 'viaggi', 'portati'].forEach(function (k) { if (!st.stat[k]) st.stat[k] = 0; });
     if (!st.visti) st.visti = {};
     if (!st.ricerche) st.ricerche = {};
-    if (st.ricerche.punte) {            // ricerca tolta (v0.11): i livelli comprati passano a "Cantieri rapidi"
-      st.ricerche.cantieri = Math.max(st.ricerche.cantieri || 0, st.ricerche.punte);
-      delete st.ricerche.punte;
-    }
+    if (!st.fatte) st.fatte = {};
+    if (!st.volo) st.volo = { dove: 'casa', da: null, verso: null, t: 0, tot: 0 };
+    if (!st.stiva) st.stiva = {};
     if (!st.velocita) st.velocita = 1;
+    for (var id in st.asteroidi) {
+      if (!Z.CONFIG.asteroidi[id]) { delete st.asteroidi[id]; continue; }        // un asteroide che non esiste più
+      if (st.asteroidi[id].squadra == null) st.asteroidi[id].squadra = 0;
+    }
+    if (!st.asteroidi[st.qui]) st.qui = 'casa';
+    if (!st.asteroidi[st.volo.dove] && !st.volo.verso) st.volo.dove = 'casa';
     st.v = VERSIONE;
     return st;
   }
@@ -107,6 +134,14 @@
     } catch (e) { /* salvataggio rovinato */ }
     try { m.setItem(CHIAVE + '-rovinato', testo); } catch (e2) { /* pazienza */ }
     return null;
+  };
+
+  /* (solo nella versione di prova) una copia della partita vera, portata alla forma nuova.
+     La partita vera resta dov'è: qui si legge soltanto.                                    */
+  S.copiaVera = function () {
+    var m = memoria();
+    if (!m || !PROVA) return null;
+    try { return aggiorna(JSON.parse(m.getItem(CHIAVE_VERA))); } catch (e) { return null; }
   };
 
   S.cancella = function () {

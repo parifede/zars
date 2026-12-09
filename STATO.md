@@ -2,13 +2,18 @@
 
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
-**Ultimo aggiornamento:** 8 dicembre 2026
-**Siamo qui:** versione 0.11. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
+**Ultimo aggiornamento:** 9 dicembre 2026
+**Due rami:** su `main` (il gioco che si apre da https://parifede.github.io/zars/) c'è la **0.11**.
+Sul ramo di prova `claude/fase-2` ci sono le versioni dopo, fino alla **0.13**: l'elenco, con cosa cambia
+e come è stato provato, è in `VERSIONI.md`. Passano su `main` solo quando lo dici tu.
+**Siamo qui (ramo di prova):** versione 0.13 — è arrivata la **Fase 2, la Cintura**: mappa, navicella che
+vola, due asteroidi nuovi, stiva, moli, razzetti da carico e lavoratori in trasferta.
+**Prima di questo (su `main`):** versione 0.11. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
 ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
 Tutta la parte "tecnica" (tocchi, audio, grafica) è stata provata da te su iPhone e **confermata**.
 **Si sta sistemando il gameplay** con le tue osservazioni dalla partita vera: cibo e fonderie (0.10),
 poi **bilanciamento delle catene e del ritmo** (0.11, con i criteri del tuo assistente).
-La prossima fase grande resta la Fase 2: mappa della Cintura e viaggi.
+Il prossimo pezzo grande è il secondo blocco di livelli (Nucleo 11–20).
 
 ---
 
@@ -86,6 +91,33 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - **Taccuino degli obiettivi:** la striscia dell'obiettivo occupava troppo. Ora c'è un tasto col taccuino
   accanto alla pausa: la apre e la chiude (c'è anche una X sulla striscia). Da chiusa, quando un obiettivo
   è pronto il tasto prende il bordo giallo e un numerino. La scelta resta salvata nella partita.
+
+**Fase 2, la Cintura (versione 0.13, sul ramo di prova)**
+- L'idea: Casa resta il centro con tutti i macchinari; gli altri asteroidi sono **miniere** che la riforniscono.
+  Prima a mano (la navicella porta Briciola e riporta il bottino in stiva), poi in automatico (moli e razzetti).
+- **Mappa**: tasto in alto quando hai la navicella. Riga per asteroide: "Guarda" e "Vola qui".
+- **Navicella**: `st.volo` dice dov'è e dove va; Briciola è sempre con lei. Si scava solo dove sono loro.
+  Lontano da Casa il bottino va nella **stiva** (`st.stiva`), che si scarica da sola tornando.
+- **Asteroidi**: Scheggia (ferro, Hangar 1, 30 s) e Brina (ghiaccio, silicio, titanio, Hangar 2, 60 s).
+  Roccia a strati sempre più duri (durezza 3–6). Si creano la prima volta che ci arrivi.
+- **Hangar** a 4 livelli (Nucleo 4, 6, 8, 10): stiva 150/350/800/1800, motore ×1/1,3/1,6/2.
+- **Molo** (Nucleo 6): a Casa decide quante rotte; lontano ha deposito, razzetto e posti per i lavoratori.
+  Il razzetto carica dal deposito solo quello che a Casa ha ancora posto, vola, scarica, torna.
+- **Trasferta**: dal Molo lontano si chiamano lavoratori liberi di Casa (coloni o robot). Contano come
+  occupati a Casa e lavorano nelle Trivelle di quell'asteroide.
+- **Tutto si paga da Casa**: la barra in alto mostra sempre le risorse di Casa. Lontano da Casa i riquadri
+  a sinistra dicono dove sei e quanto c'è in stiva.
+- **Obiettivi per nome**: ogni obiettivo ha un `id`; la partita ricorda quelli fatti (`st.fatte`).
+  9 obiettivi nuovi inseriti in mezzo. Salvataggio alla versione 3 (le partite vecchie si aggiornano da sole).
+- **Versione di prova**: aperta da una cartella `prova/` usa un salvataggio separato e può copiare la partita vera.
+- Misure: giocatore automatico 3h01, 547 acquisti, attesa più lunga 3:15, mai fame.
+
+**Gameplay: acciaio e tempi (versioni 0.12 e 0.12.1, sul ramo di prova)**
+- 0.12: costi e spazio dal livello 5 in su +40% (le ricerche no), perché la 0.11 era diventata troppo svelta.
+  Aumenti più forti riportavano attese di 7–9 minuti.
+- 0.12.1: acciaio da 10 a 5 secondi. Giocando al Nucleo 6-8 avevi migliaia di tutto e pochissimo acciaio:
+  quasi ogni costo dei livelli 5–8 lo chiede ed era la ricetta più lenta.
+  Ora 1 fonderia di ferro regge giusta 1 fonderia di acciaio + 1 officina.
 
 **Gameplay: catene e ritmo (versione 0.11, dalle tue osservazioni al Nucleo 5-6)**
 - Il problema: il grezzo restava ammucchiato al tetto (rame, silicio e titanio per il 60–65% del tempo),
@@ -181,12 +213,13 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 4. Cosa manca (in ordine)
 
-1. **Fase 2 — la Cintura:** mappa degli asteroidi, viaggi con la navicella, altri asteroidi con risorse
-   diverse. Più lontano da casa = minerali più rari. Nuovi livelli del Nucleo (oltre il 10) che chiedono
-   le risorse degli altri asteroidi.
-2. **Fase 3 — i razzetti:** un "molo" da costruire su tutti e due gli asteroidi, e razzetti da carico
-   che fanno avanti e indietro portando solo materiali.
-3. **Gameplay: in attesa delle tue osservazioni** (stai giocando la partita vera, eri al Nucleo 5-6).
+1. **Portare su `main` le versioni del ramo di prova** (0.12 → 0.13), quando le hai provate e ti vanno.
+2. **Il secondo blocco di livelli** (Nucleo 11–20, "a blocchi di 10"): minerali nuovi che si trovano solo
+   lontano, ricette nuove, edifici che salgono oltre il 10, trapani Mk6 e Mk7 per il cuore di Brina,
+   un terzo asteroide ancora più lontano.
+3. Idee da valutare per la Cintura: lavoratori anche nei Moli (portuali), una ricerca per razzetti più
+   veloci, scegliere cosa caricare per primo.
+4. **Gameplay: in attesa delle tue osservazioni** (stai giocando la partita vera, eri al Nucleo 8).
    Da sentire giocando dopo la 0.11: se la partita ora è troppo svelta; se il livello 6→7 è troppo corto.
    Cose che ho notato io e che restano da valutare:
    - i messaggi compaiono sotto la barra in alto e per qualche secondo coprono Nucleo e cupole
@@ -197,7 +230,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
      fonderia messa sull'acciaio non si mangia tutto il ferro senza avvisare;
    - il margine del cibo ai livelli alti (8–10) è stretto, circa 1,3: da riguardare quando ci arrivi.
    Cose chiuse (non servono più): la fascia dietro la barra in alto (va bene senza); volumi e suoni (confermati).
-4. Più avanti: altre idee tue.
+5. Più avanti: altre idee tue.
 
 ## 5. Decisioni prese
 
@@ -269,6 +302,15 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Andando avanti, le cose vecchie devono andare da sole: una fonderia per ricetta, senza dover cambiare
   ricetta a mano di continuo.
 
+**La Cintura (deciso il 9/12, su tua indicazione "decidi tu")**
+- Casa è il centro: fonderie, officine e tutto il resto stanno lì. Gli altri asteroidi sono miniere.
+- Più lontano = roccia più dura e minerali più ricchi. Ogni asteroide ha uno strato che si apre solo
+  con un trapano migliore, così ci si torna.
+- Prima a mano, poi in automatico: navicella con stiva, poi moli e razzetti.
+- In trasferta va chi è libero, colono o robot: niente cibo da spedire, restano a carico di Casa.
+- I livelli saliranno "a blocchi di 10": il Nucleo 11–20 chiederà cose che si trovano solo lontano.
+- Il lavoro nuovo si fa su un ramo di prova e passa su `main` solo dopo che l'hai visto.
+
 **Come si bilancia (criteri del tuo assistente, 8/12)**
 1. Rapporti nelle catene: quello che esce da una macchina deve essere quello che mangia la successiva.
    Regola scelta: 2 trivelle = 1 fonderia a parità di livello. Il grezzo non deve ammucchiarsi.
@@ -285,9 +327,8 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Due lavoratori nello stesso edificio = velocità doppia (tre = tripla). Cupole e serre ne vogliono uno solo.
 - Senza cibo i coloni lavorano a metà velocità: non muore nessuno.
 - Il livello delle ricerche dipende dal livello del Laboratorio (1, 3, 5, 7, 9).
-- Gli obiettivi si aggiungono solo in fondo alla lista, mai in mezzo (altrimenti le partite salvate si confondono).
-  Si possono scambiare di posto solo obiettivi a cui non sei ancora arrivato (fatto una volta, nella 0.11,
-  dal numero 42 in su).
+- Gli obiettivi hanno un nome interno (`id`) che non si cambia mai: la partita ricorda quelli fatti per nome,
+  quindi dalla 0.13 se ne possono aggiungere anche in mezzo alla lista.
 - I filoni non rendono tutti uguale: regolite il doppio, ghiaccio e titanio la metà, zarsite un sesto.
 
 **Tocchi e interfaccia (regole imparate l'8/12, valgono per tutto quello che arriva)**
@@ -300,9 +341,10 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 **Tecnica e modo di lavorare**
 - File semplici caricati in ordine da `index.html`, niente moduli e niente build: funziona anche aprendo il file.
 - Nomi e commenti in italiano, perché `js/config.js` lo modifichi tu.
-- Il salvataggio ha un numero di versione (ora 2): quando il gioco cambia, le partite vecchie vengono aggiornate.
-- Si lavora sul ramo `claude/sweet-meitner-55jx7f`; **a fine fase la versione buona va su `main`** (deciso l'8/12).
-  GitHub Pages pubblica da `main`.
+- Il salvataggio ha un numero di versione (2 su `main`, 3 dalla 0.13): quando il gioco cambia, le partite vecchie
+  vengono aggiornate. Una partita aggiornata non si riapre con una versione più vecchia.
+- Dal 9/12 il lavoro nuovo si fa sul ramo di prova `claude/fase-2`, una versione per commit, con l'elenco in
+  `VERSIONI.md`. Su `main` (che GitHub Pages pubblica) si porta solo quello che hai approvato.
 - A fine di ogni fase: prove automatiche, commit, push, `STATO.md` aggiornato.
 
 ## 6. File principali
@@ -328,6 +370,9 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 | `tools/bot.js` | giocatore automatico: `node tools/bot.js` dice quanto dura la partita, dove si aspetta e cosa si ammucchia |
 | `tools/rapporti.js` | tabella dei rapporti nelle catene: `node tools/rapporti.js` (trivelle ↔ fonderie ↔ officine) |
 | `tools/prova.js` | prova automatica nel browser (serve Playwright) |
+| `tools/prova-regole.js` | prova delle regole della Cintura senza browser: `node tools/prova-regole.js` |
+| `tools/salvataggio-v2.txt` | una partita al Nucleo 6 della versione 0.12, usata dalle prove della Cintura |
+| `VERSIONI.md` | l'elenco delle versioni del ramo di prova: cosa cambia e come è stata provata ognuna |
 | `tools/salvataggio-v1.txt` | una partita della versione vecchia, usata dalla prova |
 | `tools/disegni.html` | una pagina che mostra tutti i disegnini ingranditi |
 | `README.md` | due righe su cos'è e come si apre |
@@ -341,6 +386,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   In fondo dice per quanto tempo ogni risorsa è rimasta ammucchiata (magazzino pieno oltre l'80%).
 - `node tools/rapporti.js` → la tabella dei rapporti: l'ultima riga di ogni minerale deve restare vicina a 1.00.
 - `node tools/prova.js` → la prova col "dito" (con il server acceso).
+- `node tools/prova-regole.js` → le regole della Cintura, in un secondo, senza browser.
 - Per cambiare un numero: aprire `js/config.js`, cambiarlo, ricaricare la pagina. Poi `node tools/bot.js`
   per vedere se la partita resta scorrevole.
 

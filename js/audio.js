@@ -306,6 +306,8 @@
   Z.on('nucleo', function () { A.suona('livello'); });
   Z.on('trapano', function () { A.suona('trapano'); });
   Z.on('nave', function () { A.suona('nave'); });
+  Z.on('partenza', function () { A.suona('trapano'); });
+  Z.on('arrivo', function (d) { A.suona(d.nuovo ? 'nave' : 'fatto'); });
   Z.on('missione', function () { A.suona('premio'); });
   Z.on('colono', function () { A.suona('colono'); });
   Z.on('fame', function (d) { if (d.on) A.suona('avviso'); });

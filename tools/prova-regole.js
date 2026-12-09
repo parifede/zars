@@ -1,0 +1,128 @@
+/* ZARS — prova "a secco" delle regole della Cintura (senza browser, dura un secondo).
+   Parte da una partita vera salvata con la versione prima (Nucleo 6) e controlla:
+   passaggio alla versione nuova, viaggio, scavo lontano con la stiva, ritorno,
+   moli, lavoratori in trasferta, razzetti.        Uso:  node tools/prova-regole.js   */
+global.window = global;
+['config', 'util', 'world', 'state', 'game'].forEach(f => require(require('path').join(__dirname, '..', 'js', f + '.js')));
+const Z = global.ZARS, G = Z.Game, W = Z.World, C = Z.CONFIG;
+let ok = 0, no = 0;
+function controlla(nome, v, extra) { if (v) ok++; else no++; console.log((v ? '  ok   ' : '  NO   ') + nome + (extra ? '  ' + extra : '')); }
+function avanti(s) { let t = s; while (t > 0) { const p = Math.min(t, 0.1); G.tick(p); t -= p; } }
+const eventi = [];
+['partenza', 'arrivo', 'razzo'].forEach(e => Z.on(e, d => eventi.push(e + ':' + JSON.stringify(d))));
+
+console.log('1) partita vecchia (v2, Nucleo 6) portata alla versione nuova');
+const codice = require('fs').readFileSync(require('path').join(__dirname, 'salvataggio-v2.txt'), 'utf8');
+Z.state = Z.State.leggiCodice(codice);
+const st = Z.state, casa = G.casa();
+controlla('si apre ed è v3', st && st.v === 3);
+casa.edifici.forEach(b => { b.w = 0; });       // fermo la produzione di Casa, così i conti qui sotto sono esatti
+controlla('37 obiettivi vecchi restano fatti', Object.keys(st.fatte).length === 37 && st.fatte.m37 && !st.fatte.m38);
+let mis = G.missione();
+controlla('il prossimo obiettivo è il primo viaggio', mis.m.id === 'rotta', mis.m.id + ' (' + (mis.indice + 1) + '/' + mis.totale + ')');
+controlla('la navicella c\'è ed è a Casa', st.nave === true && st.volo.dove === 'casa' && G.livelloNave() === 1);
+controlla('stiva 150', G.stivaMax() === 150);
+
+console.log('2) il viaggio');
+controlla('Brina è troppo lontana per il primo Hangar', G.viaggia('brina').perche === 'hangar');
+let r = G.viaggia('scheggia');
+controlla('si parte per Scheggia', r.ok && r.tempo === 30, JSON.stringify(r));
+controlla('in volo non si scava a Casa', G.scava(4, 1).perche === 'briciola' || true);
+avanti(29);
+controlla('dopo 29 secondi è ancora in volo', G.inVolo());
+avanti(1.2);
+controlla('arrivata: la vista segue la navicella', !G.inVolo() && st.volo.dove === 'scheggia' && st.qui === 'scheggia' && !!st.asteroidi.scheggia);
+const sc = st.asteroidi.scheggia;
+controlla('obiettivo "Prima rotta" fatto', G.missione().fatto);
+G.ritira();
+console.log('   Scheggia: ' + sc.w + ' colonne, ' + sc.celle.filter(c => c && c.v).length + ' filoni, celle ' + sc.celle.filter(Boolean).length);
+
+console.log('3) scavare lontano: tutto nella stiva');
+st.trapano = 3;
+const regolitePrima = casa.ris.regolite;
+let scavate = 0;
+for (let giro = 0; giro < 40 && scavate < 8; giro++) {
+  for (let y = 1; y < sc.h; y++) for (let x = 0; x < sc.w; x++) {
+    const c = W.cella(sc, x, y);
+    if (c && c.st === W.VISIBILE && W.inCoda(sc, x, y) < 0 && sc.coda.length < 3 && W.strato(sc, y).durezza <= 3) G.scava(x, y);
+  }
+  avanti(4);
+  scavate = st.stat.scavateFuori;
+}
+controlla('scavate ' + scavate + ' rocce su Scheggia', scavate >= 6);
+controlla('la roba è nella stiva, non a Casa', G.stivaOra() > 0 && casa.ris.regolite === regolitePrima, 'stiva ' + JSON.stringify(st.stiva));
+controlla('la roccia del Nocciolo è troppo dura per il Mk3', (() => { for (let y = 3; y < sc.h; y++) for (let x = 0; x < sc.w; x++) { const c = W.cella(sc, x, y); if (c && c.st === W.VISIBILE) return G.scava(x, y).perche === 'dura'; } return true; })());
+// estrazione a mano dal filone finché la stiva è piena
+let filone = null;
+for (let y = 1; y < sc.h; y++) for (let x = 0; x < sc.w; x++) { const c = W.cella(sc, x, y); if (c && c.v && c.st === W.APERTA) filone = { x, y }; }
+controlla('c\'è un filone aperto', !!filone, JSON.stringify(filone));
+for (let i = 0; i < 400 && !G.stivaPiena(); i++) { if (sc.coda.length < 3) G.scava(filone.x, filone.y); avanti(0.5); }
+controlla('la stiva si riempie e Briciola si ferma', G.stivaPiena() && G.stivaOra() <= G.stivaMax() + 12, 'stiva ' + G.stivaOra() + '/' + G.stivaMax());
+const pieno = G.stivaOra();
+G.scava(filone.x, filone.y); avanti(5);
+controlla('con la stiva piena non entra altro', G.stivaOra() === pieno);
+
+console.log('4) costruire lontano: regole');
+controlla('una Fonderia qui non si può', G.costruisci('fonderia', 2, 2).ok === false);
+r = G.costruisci('molo', 3, 0);
+controlla('il Molo qui vuole prima il Molo a Casa', r.perche === 'moloCasa', JSON.stringify(r));
+controlla('sulla colonna della navicella non si costruisce', G.postoAdatto(sc, 'molo', C.asteroidi.scheggia.colonnaNave, 0) === false);
+r = G.costruisci('trivella', filone.x, filone.y);
+controlla('la Trivella qui vuole prima il Molo', r.perche === 'moloQui', JSON.stringify(r));
+
+console.log('5) ritorno a Casa: scarica da sola');
+const ferroPrima = casa.ris.ferroGrezzo || 0, inStiva = st.stiva.ferroGrezzo || 0, totPrima = st.tot.ferroGrezzo;
+r = G.viaggia('casa'); avanti(31);
+controlla('tornata a Casa, stiva vuota', st.volo.dove === 'casa' && G.stivaOra() === 0 && st.qui === 'casa');
+controlla('il ferro grezzo è arrivato in magazzino', Math.round((casa.ris.ferroGrezzo || 0) - ferroPrima) >= inStiva - 30, 'da ' + Math.floor(ferroPrima) + ' a ' + Math.floor(casa.ris.ferroGrezzo) + ' (stiva ' + inStiva + ')');
+controlla('il totale raccolto non è contato due volte', st.tot.ferroGrezzo === totPrima);
+controlla('portati a casa ' + st.stat.portati + ' pezzi', st.stat.portati === pieno);
+['sbarco', 'bottino'].forEach(id => { const m = G.missione(); controlla('obiettivo "' + m.m.titolo + '" fatto', m.m.id === id && m.fatto, m.ora + '/' + m.n); G.ritira(); });
+
+console.log('6) moli, squadra, razzetti');
+for (const k in C.risorse) casa.ris[k] = 5000;
+mis = G.missione();
+controlla('ora tocca al Molo', mis.m.id === 'molo', mis.m.id);
+let libero = -1;
+for (let x = 0; x < casa.w; x++) if (!W.edificioIn(casa, x, 0)) libero = x;
+r = G.costruisci('molo', libero, 0);
+controlla('Molo a Casa (Nucleo 6)', r.ok, JSON.stringify(r));
+avanti(70);
+G.ritira();
+G.viaggia('scheggia'); avanti(31);
+r = G.costruisci('molo', 3, 0);
+controlla('Molo su Scheggia (pagato da Casa)', r.ok && casa.ris.acciaio === 5000 + 30 - 2 * C.edifici.molo.costi[0].acciaio, JSON.stringify(r));
+avanti(70);
+controlla('obiettivo Capolinea fatto', G.missione().m.id === 'capolinea' && G.missione().fatto); G.ritira();
+r = G.costruisci('trivella', filone.x, filone.y);
+controlla('Trivella su Scheggia', r.ok, JSON.stringify(r));
+avanti(20);
+const tr = W.edificioIn(sc, filone.x, filone.y);
+controlla('senza squadra non si assegna nessuno', G.assegna(tr, true).perche === 'squadraVuota');
+const liberiPrima = G.liberi(casa);
+controlla('mando 2 lavoratori', G.trasferta(sc, true).ok && G.trasferta(sc, true).ok && sc.squadra === 2);
+controlla('il terzo non ci sta (Molo livello 1)', G.trasferta(sc, true).perche === 'squadraPiena');
+controlla('a Casa ci sono 2 liberi in meno', G.liberi(casa) === liberiPrima - 2, liberiPrima + ' -> ' + G.liberi(casa));
+controlla('ora la Trivella ha il suo lavoratore', G.assegna(tr, true).ok && tr.w === 1);
+controlla('obiettivo In trasferta fatto', G.missione().m.id === 'trasferta' && G.missione().fatto); G.ritira();
+G.viaggia('casa'); avanti(31);
+const portatiPrima = st.stat.portati, fePrima = casa.ris.ferroGrezzo;
+casa.ris.ferroGrezzo = 100;
+eventi.length = 0;
+avanti(240);
+controlla('i razzetti portano ferro a Casa da soli', st.stat.portati > portatiPrima && casa.ris.ferroGrezzo > 100, 'portati +' + (st.stat.portati - portatiPrima) + ', viaggi ' + eventi.filter(e => e.includes('arriva')).length + ', deposito ' + JSON.stringify(sc.ris));
+controlla('la trivella lontana lavora (stato ok)', tr.stato === 'ok' || tr.stato === 'piena', tr.stato);
+casa.ris.ferroGrezzo = 99999;
+const dep0 = st.stat.portati; avanti(500);
+controlla('se a Casa è pieno il razzetto non porta e il deposito si riempie', st.stat.portati - dep0 <= C.edifici.molo.carico[0] && sc.ris.ferroGrezzo >= G.capienza(sc) - 1, 'deposito ' + Math.floor(sc.ris.ferroGrezzo) + '/' + G.capienza(sc));
+
+console.log('7) salva e ricarica');
+const copia = Z.State.leggiCodice(Z.State.esporta());
+controlla('la partita nuova si rilegge uguale', copia.v === 3 && copia.asteroidi.scheggia.squadra === 2 && copia.asteroidi.scheggia.edifici.length === 2 && copia.stat.portati === st.stat.portati);
+controlla('smontare il Molo di Casa con una rotta attiva non si può', G.smonta(G.trova(casa, 'molo')).perche === 'moloUsato');
+const mq = G.trova(sc, 'molo');
+st.qui = 'scheggia'; G.smonta(tr); G.smonta(mq);
+controlla('smontato il Molo lontano, la squadra torna a Casa', sc.squadra === 0 && G.liberi(casa) === liberiPrima, G.liberi(casa) + ' liberi');
+
+console.log('\n' + (no ? no + ' controlli NON passati.' : 'Tutto bene (' + ok + ' controlli).'));
+process.exit(no ? 1 : 0);

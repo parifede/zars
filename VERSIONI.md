@@ -6,6 +6,57 @@ cosa devi sapere. La più recente è in alto.
 
 ---
 
+## 0.13 — La Cintura: mappa, navicella, moli e razzetti
+
+**Perché:** l'asteroide di Casa era finito (Briciola senza lavoro), avevi coloni e robot fermi e tutto
+il magazzino pieno. Serviva un posto nuovo dove andare, e un motivo per mandarci la gente.
+
+**Cosa c'è di nuovo**
+- **Tasto Mappa** in alto (compare quando hai la navicella). Mostra la Cintura: Casa, gli asteroidi
+  vicini, dov'è la navicella, le rotte dei razzetti.
+- **La navicella vola davvero.** Porta Briciola sugli altri asteroidi (30 secondi per il più vicino).
+  Si scava solo dove sono loro. "Guarda" fa vedere un asteroide senza muovere la navicella.
+- **Due asteroidi nuovi:**
+  - *Scheggia* (vicino, basta il primo Hangar): roccia più dura, **pieno di ferro**.
+  - *Brina* (serve l'Hangar al livello 2): ghiaccio, silicio e titanio.
+  La roccia è a strati sempre più duri: ci torni quando hai un trapano migliore.
+- **La stiva.** Lontano da Casa quello che scavi finisce nella stiva della navicella (150 pezzi, poi di più).
+  Quando è piena Briciola si ferma; tornando a Casa si scarica da sola.
+- **L'Hangar sale di livello** (4 livelli): stiva più grande, motore più veloce, asteroidi più lontani.
+- **Moli e razzetti** (dal Nucleo 6). Un Molo a Casa e uno sull'asteroide: le Trivelle di laggiù riempiono
+  il deposito del Molo e un razzetto lo porta a Casa da solo, avanti e indietro. Migliorando il Molo
+  lontano il razzetto porta di più. Il Molo di Casa decide quanti asteroidi puoi collegare.
+- **Lavoratori in trasferta.** Dal Molo lontano chiami i lavoratori liberi di Casa (coloni o robot):
+  servono per le Trivelle di quell'asteroide. Finalmente c'è da fare per chi era senza lavoro.
+- **Tutto si paga con le risorse di Casa** (quelle in alto), anche quello che costruisci lontano.
+- **La ricerca "Punte al diamante" è tornata** (Briciola scava più in fretta): ora c'è roccia dura da scavare.
+- **9 obiettivi nuovi** in mezzo agli altri: primo volo, scavo su Scheggia, bottino a casa, Molo, Molo su
+  Scheggia, trasferta, linea merci, Hangar 2, Brina. Nella tua partita il prossimo obiettivo diventa "Prima rotta".
+- **Partite vecchie:** la tua partita si apre e tiene tutto. Gli obiettivi ora si ricordano per nome,
+  così posso aggiungerne anche in mezzo senza confondere chi ha già giocato.
+- **Versione di prova con partita separata:** se il gioco viene aperto da una cartella `prova/`, salva in
+  un posto suo e nel menu ha il tasto "Copia qui la mia partita vera". La partita vera non viene toccata.
+
+**Come l'ho provato**
+- `node tools/prova-regole.js` (nuovo, senza browser): 44 controlli sulle regole — passaggio della partita
+  vecchia, volo, scavo lontano, stiva piena, ritorno, moli, trasferte, razzetti, smontaggio.
+- `node tools/prova.js` (browser, col "dito"): tutte le prove di prima più 27 nuove sulla Cintura,
+  partendo da una partita vera al Nucleo 6. Tutte passate, zero errori.
+- Prova a due: la 0.11 vera e la 0.13 in `prova/` nello stesso browser. La prova copia la partita,
+  ci gioca, e la partita vera resta identica (6 controlli).
+- Giocatore automatico, partita intera con la Cintura: **3h01** (0.12.1: 2h20), 547 acquisti (uno ogni
+  20 secondi), attesa più lunga 3:15, mai fame. Livelli: 4→5 18 min, 5→6 15, 6→7 23, 7→8 32, 8→9 22, 9→10 44.
+  Porta a Casa 78.000 pezzi coi razzetti e scava tutto Scheggia e quasi tutto Brina.
+- Schermate guardate una per una su telefono (mappa, volo, Scheggia, navicella, moli).
+
+**Da sapere**
+- Non l'ha ancora provata nessuno su un telefono vero.
+- La partita è più lunga perché c'è più da fare, non perché si aspetta di più.
+- Il cuore di Brina ha roccia che nessun trapano di adesso buca: è per il prossimo blocco di livelli.
+- Una partita passata alla 0.13 non si riapre con la 0.11: per questo la prova ha il salvataggio separato.
+
+---
+
 ## 0.12.1 — Acciaio più veloce
 
 **Perché:** giocando al Nucleo 6-8 avevi migliaia di tutto e pochissimo acciaio. Quasi ogni costo
