@@ -1,7 +1,13 @@
 # Zars — le versioni del ramo di prova `claude/fase-2`
 
-Su `main` (quello che giochi su https://parifede.github.io/zars/) resta la **0.11**.
-Qui sotto c'è quello che ho aggiunto dopo, una versione alla volta: cosa cambia, come l'ho provato,
+**Dove si gioca cosa (dal 9 dicembre 2026):**
+- **Il gioco vero**, https://parifede.github.io/zars/ — versione **0.11.1**: è la 0.11 con un solo numero
+  cambiato, l'acciaio che si fa in 5 secondi invece di 10. Non si tocca finché non dici che la nuova è buona.
+- **La versione di prova**, https://parifede.github.io/zars/prova/ — l'ultima di questo elenco.
+  Ha una **partita separata**: dal menu, "Copia qui la mia partita vera" porta lì una copia della tua
+  partita senza toccare l'originale. Quello che fai nella prova resta nella prova.
+
+Qui sotto c'è quello che ho aggiunto dopo la 0.11, una versione alla volta: cosa cambia, come l'ho provato,
 cosa devi sapere. La più recente è in alto.
 
 ---

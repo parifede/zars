@@ -3,9 +3,13 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 9 dicembre 2026
-**Due rami:** su `main` (il gioco che si apre da https://parifede.github.io/zars/) c'è la **0.11**.
-Sul ramo di prova `claude/fase-2` ci sono le versioni dopo, fino alla **0.14.1**: l'elenco, con cosa cambia
-e come è stato provato, è in `VERSIONI.md`. Passano su `main` solo quando lo dici tu.
+**Due posti dove si gioca:**
+- **Il gioco vero**, https://parifede.github.io/zars/ — su `main` c'è la **0.11.1** (la 0.11 con l'acciaio
+  in 5 secondi invece di 10, portato su tua richiesta il 9/12). Non si tocca finché non dici che la nuova è buona.
+- **La versione di prova**, https://parifede.github.io/zars/prova/ — è una cartella `prova/` su `main` con
+  l'ultima versione del ramo `claude/fase-2` (ora la **0.14.1**). Ha la partita separata e il tasto
+  "Copia qui la mia partita vera". A ogni versione nuova del ramo si ricopia lì.
+L'elenco delle versioni, con cosa cambia e come è stata provata ognuna, è in `VERSIONI.md`.
 **Siamo qui (ramo di prova):** versione 0.14 — dopo la **Fase 2, la Cintura** (0.13: mappa, navicella che
 vola, asteroidi nuovi, stiva, moli, razzetti da carico, lavoratori in trasferta) è arrivato il
 **secondo blocco di livelli** (0.14: Nucleo 11–20, oro e celle di energia, Tizzone, Trapani Mk6 e Mk7).
@@ -233,7 +237,8 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 4. Cosa manca (in ordine)
 
-1. **Portare su `main` le versioni del ramo di prova** (0.12 → 0.13), quando le hai provate e ti vanno.
+1. **Provare la versione in `prova/`** sul telefono e dire cosa va e cosa no. Quando è buona, prende il posto
+   del gioco vero su `main` (e la cartella `prova/` resta per le versioni dopo).
 2. **Rifinire il secondo blocco** (0.14 è una prima stesura): sentire il ritmo giocando, dare più uso a
    ghiaccio, silicio e Dati nei livelli alti, disegni più ricchi per il Nucleo oltre il 10.
    Poi un terzo blocco (21–30) con asteroidi ancora più lontani, quando serve.
@@ -366,7 +371,10 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Il salvataggio ha un numero di versione (2 su `main`, 3 dalla 0.13): quando il gioco cambia, le partite vecchie
   vengono aggiornate. Una partita aggiornata non si riapre con una versione più vecchia.
 - Dal 9/12 il lavoro nuovo si fa sul ramo di prova `claude/fase-2`, una versione per commit, con l'elenco in
-  `VERSIONI.md`. Su `main` (che GitHub Pages pubblica) si porta solo quello che hai approvato.
+  `VERSIONI.md`. Su `main` (che GitHub Pages pubblica) il gioco in cima cambia solo con il tuo sì; la cartella
+  `prova/` invece si aggiorna a ogni versione del ramo (copiando `index.html`, `js`, `css`, `fonts`, `audio`).
+- Come si pubblica la prova: dal ramo `main`, `git archive claude/fase-2 index.html js css fonts audio | tar -x -C prova/`,
+  poi commit e push. Il gioco aperto da `prova/` salva in `zars-salvataggio-prova` (quello vero in `zars-salvataggio`).
 - A fine di ogni fase: prove automatiche, commit, push, `STATO.md` aggiornato.
 
 ## 6. File principali
