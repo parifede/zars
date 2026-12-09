@@ -12,6 +12,68 @@ cosa devi sapere. La più recente è in alto.
 
 ---
 
+## 0.15 — Bilanciamento con la regola della durata
+
+**La regola (dal tuo assistente, scritta in `STATO.md`):** la partita del giocatore automatico fino al
+Nucleo 20 dura tra 8 e 10 ore; nessuna attesa sopra i 4 minuti; il tempo si recupera con più cose da comprare
+o costi un po' più alti; dopo ogni modifica si dice prima/dopo. Da sistemare: ghiaccio, silicio, ferro grezzo e Dati ammucchiati.
+
+**Prima e dopo, un passo alla volta**
+
+| Passo | Durata | Attesa più lunga | Ammucchiate (% del tempo) |
+|---|---|---|---|
+| Partenza (0.14.1) | 7h38 | 3:45 | ghiaccio 61, cibo 60, silicio 55, ferro grezzo 49, Dati 38 |
+| *Giocatore automatico:* se i Dati traboccano li spende in ricerche e migliora il Laboratorio | 8h10 | 3:32 | cibo 62, ghiaccio 60, silicio 46, ferro grezzo 43 |
+| *Giocatore automatico:* se aspetta un lingotto mentre il grezzo trabocca, migliora le macchine | 8h17 | 3:04 | cibo 61, ghiaccio 58, ferro grezzo 46, silicio 46 |
+| Costi 11–20: anche vetro, quanto il titanio | 8h30 | 3:26 | cibo 62, ghiaccio 59, ferro grezzo 44, silicio 15 |
+| Costi 11–20: acciaio a 1,4 volte il titanio | 8h38 | 3:40 | ghiaccio 60, cibo 59, ferro grezzo 36 |
+| ...a 1,8 volte (**scartato**) | 8h33 | **7:46** | cibo 62, ghiaccio 60, ferro grezzo 21 |
+| ...a 1,6 volte | 8h36 | 3:53 | ghiaccio 61, cibo 59, ferro grezzo 31, silicio 16 |
+| Oro: 2 aurite + 4 ghiaccio (**scartato**: il ghiaccio diventava un tappo) | **10h07** | **13:52** | cibo 54, ferro grezzo 30, silicio 19 |
+| Oro: 2 aurite + 2 ghiaccio | 8h47 | 4:05 | cibo 58, ghiaccio 33, ferro grezzo 33, silicio 16 |
+| Nucleo 11–20: −15% | 8h31 | 4:09 | cibo 61, ghiaccio 35, ferro grezzo 30, silicio 16 |
+| Edifici 11–20: −10% | 8h10 | 5:53 | cibo 63, ferro grezzo 26, ghiaccio 25, silicio 16 |
+| *Giocatore automatico:* migliora le macchine già col grezzo a metà magazzino | 8h28 | 3:46 | cibo 60, ghiaccio 33, ferro grezzo 24 |
+| Oro: 2 aurite + 3 ghiaccio | 8h46 | 4:08 | cibo 57, ferro grezzo 31, ghiaccio 23 |
+| Moli 11–20: −20% | 8h17 | 3:54 | cibo 60, ferro grezzo 26, ghiaccio 23 |
+| Sei obiettivi nuovi nel blocco 11–20 | 8h42 | 4:05 | cibo 59, ferro grezzo 25, ghiaccio 22 |
+| Nucleo 11–20: altro −12% | **8h22** | **3:00** | cibo 60, ghiaccio 22, ferro grezzo 21 |
+
+**Dove siamo arrivati:** 8h22 (nella fascia), attesa più lunga 3:00, 1281 acquisti, mai fame.
+Ghiaccio 61% → 22%, silicio 55% → sotto il 15%, ferro grezzo 49% → 21%, Dati 38% → sotto il 15%.
+
+**Cosa cambia nel gioco**
+- **Ghiaccio:** l'oro ora si fa con 2 aurite + **3 ghiaccio** ("si lava"). Le macchine però lasciano sempre in
+  magazzino il ghiaccio che serve a riseminare tutti gli orti: se resta solo quello, la Fonderia si ferma e lo dice.
+- **Silicio:** tutti i costi dei livelli 11–20 chiedono anche **vetro** (quanto il titanio).
+- **Ferro grezzo:** nei costi 11–20 l'acciaio sale a 1,6 volte il titanio.
+- **Acquisti più piccoli, e di più:** Nucleo 11–20 circa −25%, edifici −10%, Moli −28%; in cambio
+  **sei obiettivi nuovi** (Cupola 12, Magazzino 14, Officina 14, Laboratorio 16, Trivella 17, Alloggio 16).
+- I Dati non hanno avuto bisogno di numeri nuovi: bastava spenderli (vedi sotto).
+
+**Tre cambi sono al giocatore automatico, non al gioco** (li segno perché cambiano le misure):
+- spende i Dati in ricerche quando traboccano, e migliora il Laboratorio se serve;
+- migliora o costruisce una macchina quando aspetta un lingotto mentre il suo grezzo abbonda.
+Sono cose che fa chiunque giochi; prima il giocatore automatico lasciava tutto al livello 10 e correva al Nucleo.
+
+**Come l'ho provato**
+- Ogni riga della tabella è una partita intera del giocatore automatico.
+- Prove delle regole: 51 controlli (2 nuovi su oro e ghiaccio). Prove nel browser: tutte passate.
+- Tabella dei rapporti invariata: 2 trivelle = 1 fonderia a ogni livello, anche dall'11 al 20.
+- Schermata di un costo con sette materiali sul telefono: va a capo su due righe, si legge.
+
+**Da sapere**
+- **Il cibo resta ammucchiato al 60%** e non l'ho toccato: è la scorta di sicurezza, e abbassarlo vuol dire
+  avvicinare la fame. Se va sistemato serve un uso nuovo del cibo (per esempio coloni ben nutriti che
+  lavorano più in fretta): è una scelta di gioco, da decidere.
+- Divise per blocco: fino al Nucleo 10 cibo 51%, ghiaccio 34%, silicio 22%, rame grezzo 16%;
+  dall'11 al 20 cibo 65%, ferro grezzo 27%, ghiaccio 16%.
+- Le attese ballano di un minuto tra una prova e l'altra: per questo mi sono fermato a 3:00 e non a 3:55.
+- I livelli del secondo blocco non sono tutti uguali (da 15 a 61 minuti l'uno).
+- Non ancora provata su un telefono vero.
+
+---
+
 ## 0.14.1 — Le conclusioni dalla tua partita finita
 
 **Da dove vengono:** hai finito i 50 obiettivi con la 0.11 e mi hai mandato quattro schermate (Nucleo 8, 9, 10 e fine).

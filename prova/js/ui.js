@@ -364,6 +364,7 @@
     var stato = '';
     if (b.w > 0) {
       if (b.stato === 'manca') stato = 'Ferma: manca il materiale.';
+      else if (b.stato === 'ghiaccio') stato = 'Ferma: il ghiaccio che resta serve alle piante. Ne serve di più (Trivelle del ghiaccio, o Brina).';
       else if (b.stato === 'piena') stato = 'Ferma: il magazzino è pieno.';
       else if (b.stato === 'basta') stato = 'In pausa: ne hai già abbastanza (vedi il limite qui sotto).';
       if (stato) h += '<p class="nota avviso">' + stato + '</p>';
