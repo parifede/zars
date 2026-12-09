@@ -231,8 +231,20 @@
     for (r in riquadri) {
       var q = riquadri[r], n = quanto(a, r), scritto = Z.corto(n), pieno = n >= cap, vuoto = statiRis[r] === 'vuoto';
       if (q.scritto !== scritto) { q.scritto = scritto; q.testo.nodeValue = scritto; }
-      if (q.pieno !== pieno) { q.pieno = pieno; q.el.classList.toggle('pieno', pieno); }
-      if (q.vuoto !== vuoto) { q.vuoto = vuoto; q.el.classList.toggle('vuoto', vuoto); }
+      if (q.pieno !== pieno) {
+        q.pieno = pieno; q.el.classList.toggle('pieno', pieno);
+        if (pieno && !st.visti.tetto && r !== 'cibo' && st.tempo > 60) {        // la prima volta: si spiega che toccandola si vede perché
+          st.visti.tetto = true;
+          toast(ic(r) + '<b>' + nomeRis(r) + ' è al tetto</b> (bordo arancione). Toccala in alto: ti dice quanta ne entra, quanta ne esce e chi è fermo.', 'lungo');
+        }
+      }
+      if (q.vuoto !== vuoto) {
+        q.vuoto = vuoto; q.el.classList.toggle('vuoto', vuoto);
+        if (vuoto && !st.visti.finita && st.tempo > 60) {
+          st.visti.finita = true;
+          toast(ic(r) + '<b>' + nomeRis(r) + ' è finita</b> e una macchina la aspetta (bordo rosso). Toccala in alto per vedere chi la produce e chi la consuma.', 'lungo');
+        }
+      }
     }
     // 2. Nucleo e coloni: si riscrivono solo quando cambiano davvero
     var lvl = G.livelloNucleo(), letti = G.letti(a), lib = G.liberi(a), rob = G.robot(a);
@@ -361,7 +373,7 @@
     passa('Stiva', d.stiva); passa('Motore', d.motore, function (v) { return '×' + Z.num(v); });
     if (b.t === 'molo') {
       if (G.dove(b).id === 'casa') passa('Rotte', d.rotte);
-      else { passa('Carico del razzetto', d.carico); passa('Deposito', d.deposito); passa('Posti per i lavoratori', d.squadra); }
+      else { passa('Il razzetto porta', d.portata, function (v) { return Z.corto(v) + '/min'; }); passa('Deposito', d.deposito); passa('Posti per i lavoratori', d.squadra); }
     }
     passa('Velocità', d.velocita, function (v) { return '×' + Z.num(v); });
     passa(b.t === 'laboratorio' ? '1 dato ogni' : '1 pezzo ogni', d.ciclo, function (v) { return Z.num(v) + 's'; });
@@ -569,14 +581,14 @@
         if (!m) continue;
         var rz = m.rz, cosa = !rz || m.lvl < 1 ? 'in costruzione' : (rz.f === 'carica' ? 'sta caricando' : (rz.f === 'andata' ? 'in arrivo' : 'sta tornando là'));
         var prc = G.portataRazzo(st.asteroidi[id]);
-        h += '<div class="riga">' + ic('razzo', 'grande') + '<div class="rtesto"><b>' + nomeAst(id) + '</b><small>Il razzetto ' + cosa + '. Porta ' + (m.lvl > 0 ? d.carico[m.lvl - 1] : 0) + ' pezzi a viaggio: circa ' + alMinuto(Math.min(prc.trivelle, prc.razzo)) + ' al minuto.</small></div>' +
+        h += '<div class="riga">' + ic('razzo', 'grande') + '<div class="rtesto"><b>' + nomeAst(id) + '</b><small>Il razzetto ' + cosa + '. Porta ' + (m.lvl > 0 ? Z.corto(G.caricoRazzo(st.asteroidi[id], m)) : 0) + ' pezzi a viaggio: circa ' + alMinuto(Math.min(prc.trivelle, prc.razzo)) + ' al minuto.</small></div>' +
           bottone('Guarda', 'guarda', { classe: 'sec', dati: { id: id } }) + '</div>';
       }
       if (!usate) h += '<p class="nota">Ora vola su un altro asteroide e costruisci un Molo anche lì: il razzetto farà avanti e indietro da solo.</p>';
       return h;
     }
     var cap = G.capienza(a), rz2 = b.rz || { f: 'carica', t: 0, c: {} }, tratta = G.tempoRazzo(a);
-    h += '<div class="dati"><span>Razzetto <b>' + d.carico[b.lvl - 1] + '</b> pezzi a viaggio</span><span>Viaggio <b>' + secondi(tratta) + '</b></span></div>';
+    h += '<div class="dati"><span>Razzetto <b>' + Z.corto(G.caricoRazzo(a, b)) + '</b> pezzi a viaggio</span><span>Viaggio <b>' + secondi(tratta) + '</b></span></div>';
     var stato2 = !G.trova(G.casa(), 'molo') ? 'Fermo: manca il Molo a Casa.'
       : (rz2.f === 'carica' ? (b.stato === 'vuoto' ? 'Aspetta: non c\'è niente da portare (o a Casa è tutto pieno).' : 'Sta caricando...')
       : (rz2.f === 'andata' ? 'In volo verso Casa.' : 'Sta tornando qui.'));

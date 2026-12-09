@@ -58,3 +58,68 @@ function mangia(id, cosa, L) { var x = ricetta(id); return giri(x.tipo, x.r, L) 
     '   (' + (usato / fatto > 1.05 ? 'NON BASTA: i pezzi dopo restano senza' : usato / fatto < 0.6 ? 'ne avanza tanto' : 'ci sta') + ')');
 });
 console.log('\n   Numero sotto 1.00 = una fonderia sola tiene in piedi tutte le macchine che vengono dopo.');
+
+/* ------------------------------------------------------------------
+   3) A OGNI ASTEROIDE: i rapporti rifatti contando anche i filoni lontani.
+   "Trivelle normali" = quanto vale un filone rispetto a uno normale di Casa
+   (un filone lento ×2 vale mezza trivella, la regolite ×0,5 ne vale due).
+   ------------------------------------------------------------------ */
+console.log('\n3) A OGNI ASTEROIDE  (a parità di livello, tutti i posti occupati)\n');
+function filoniDi(id) {
+  var m = {};
+  C.asteroidi[id].strati.forEach(function (st) { (st.filoni || []).forEach(function (f) { m[f.ris] = (m[f.ris] || 0) + 1; }); });
+  return m;
+}
+function normali(id) {            // i filoni di un asteroide, in "trivelle normali" per minerale
+  var f = filoniDi(id), u = {}, resa = C.asteroidi[id].resa || 1;
+  for (var k in f) u[k] = f[k] * resa / lento(k);
+  return u;
+}
+var CATENE = [['ferroGrezzo', 'ferro'], ['rameGrezzo', 'rame'], ['silicio', 'vetro'], ['titanioGrezzo', 'titanio'], ['aurite', 'oro']];
+/* quante trivelle normali mangia una fonderia su quella ricetta (alla velocità 1) */
+function mangiaFonderia(idRic) { var x = ricetta(idRic); if (!x) return 0; var grezzo = Object.keys(x.r.da)[0]; return (x.r.da[grezzo] / x.r.tempo) / (1 / 3); }
+var TAPPE = [
+  { nome: 'Solo Casa', nucleo: 5, ast: ['casa'] },
+  { nome: '+ Scheggia', nucleo: 6, ast: ['casa', 'scheggia'] },
+  { nome: '+ Brina', nucleo: 8, ast: ['casa', 'scheggia', 'brina'] },
+  { nome: '+ Tizzone', nucleo: 11, ast: ['casa', 'scheggia', 'brina', 'tizzone'] }
+].filter(function (t) { return t.ast.every(function (id) { return C.asteroidi[id]; }); });
+TAPPE.forEach(function (t) {
+  var u = {};
+  t.ast.forEach(function (id) { var n = normali(id); for (var k in n) u[k] = (u[k] || 0) + n[k]; });
+  var servono = 0, righe = [];
+  CATENE.forEach(function (c) {
+    var x = ricetta(c[1]);
+    if (!x || (x.r.nucleo || 1) > t.nucleo || !u[c[0]]) return;
+    var f = u[c[0]] / mangiaFonderia(c[1]);
+    servono += f;
+    righe.push(C.risorse[c[1]].nome.toLowerCase() + ' ' + n2(f));
+  });
+  // l'acciaio: una fonderia di acciaio per ogni fonderia di ferro (vedi la tabella 2)
+  var acc = ricetta('acciaio');
+  var perAcciaio = acc && (acc.r.nucleo || 1) <= t.nucleo && u.ferroGrezzo ? u.ferroGrezzo / mangiaFonderia('ferro') : 0;
+  var puoi = (C.nucleo[t.nucleo].massimi || {}).fonderia || 0;
+  console.log(t.nome.padEnd(12) + ' (Nucleo ' + t.nucleo + '): filoni in trivelle normali: ' + Object.keys(u).map(function (k) { return k + ' ' + n2(u[k]); }).join(', '));
+  console.log('             Fonderie che servono per fondere tutto: ' + n2(servono) + ' (' + righe.join(', ') + ') + ' + n2(perAcciaio) + ' per l\'acciaio = ' + n2(servono + perAcciaio) +
+    '   | il Nucleo ' + t.nucleo + ' ne permette ' + puoi + '  ->  ' + n2((servono + perAcciaio) / puoi) + (Math.abs((servono + perAcciaio) / puoi - 1) <= 0.2 ? '  (bene)' : '  (FUORI: il grezzo si ammucchia o le fonderie restano ferme)'));
+});
+console.log('\n   Ultimo numero: 1.00 = le Fonderie permesse fondono giusto quello che danno tutti i filoni collegati.\n');
+
+console.log('   Il razzetto di ogni asteroide contro le sue trivelle (al livello indicato, per il Molo e per le Trivelle):');
+Object.keys(C.asteroidi).forEach(function (id) {
+  if (id === 'casa') return;
+  var n = normali(id), tot = 0, k;
+  for (k in n) tot += n[k];
+  var d = C.edifici.molo, riga = [];
+  [1, 5, 10, 15, 20].forEach(function (L) {
+    if (L > d.costi.length) return;
+    var trivelle = tot * trivella('ferroGrezzo', L) * 60;                  // pezzi al minuto (senza il bonus del Nucleo, che vale per tutti e due)
+    var razzo;
+    if (d.portata) razzo = d.portata[L - 1];
+    else razzo = d.carico[L - 1] / (2 * Math.max(5, C.asteroidi[id].distanza / C.razzetti.velocita) + C.razzetti.sosta) * 60;
+    riga.push('liv. ' + L + ': ' + Math.round(trivelle) + ' / ' + Math.round(razzo) + ' = ' + n2(trivelle / razzo));
+  });
+  console.log('   ' + C.asteroidi[id].nome.padEnd(9) + ' (' + n2(tot) + ' trivelle normali)  trivelle/razzetto al minuto  ' + riga.join('  ·  '));
+});
+console.log('\n   1.00 = il razzetto porta via giusto quello che estraggono le trivelle di quell\'asteroide.');
+

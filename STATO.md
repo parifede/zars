@@ -7,7 +7,7 @@ Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 - **Il gioco vero**, https://parifede.github.io/zars/ — su `main` c'è la **0.11.1** (la 0.11 con l'acciaio
   in 5 secondi invece di 10, portato su tua richiesta il 9/12). Non si tocca finché non dici che la nuova è buona.
 - **La versione di prova**, https://parifede.github.io/zars/prova/ — è una cartella `prova/` su `main` con
-  l'ultima versione del ramo `claude/fase-2` (ora la **0.15**). Ha la partita separata e il tasto
+  l'ultima versione del ramo `claude/fase-2` (ora la **0.16**, pensata per essere giocata da zero). Ha la partita separata e il tasto
   "Copia qui la mia partita vera". A ogni versione nuova del ramo si ricopia lì.
 L'elenco delle versioni, con cosa cambia e come è stata provata ognuna, è in `VERSIONI.md`.
 **Siamo qui (ramo di prova):** versione 0.14 — dopo la **Fase 2, la Cintura** (0.13: mappa, navicella che
@@ -96,6 +96,19 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - **Taccuino degli obiettivi:** la striscia dell'obiettivo occupava troppo. Ora c'è un tasto col taccuino
   accanto alla pausa: la apre e la chiude (c'è anche una X sulla striscia). Da chiusa, quando un obiettivo
   è pronto il tasto prende il bordo giallo e un numerino. La scelta resta salvata nella partita.
+
+**"Quanto entra, quanto esce" e rapporti a ogni asteroide (versione 0.16, sul ramo di prova)**
+- Chiesto da te il 9/12: il giocatore deve potersi bilanciare da solo, senza dipendere dai numeri del bot.
+- Toccando una risorsa in alto si apre il suo **quadro**: entra/esce al minuto, chi la produce, chi la consuma,
+  e un avviso semplice se è al tetto o finita. Bordo arancione = al tetto, bordo rosso = finita e attesa da una macchina.
+  Ogni edificio ha la riga "Al minuto"; il Molo lontano confronta trivelle e razzetto.
+  Nel codice: `G.flussoEdificio`, `G.portataRazzo`, `G.flussi`, `G.statoRisorse` (in `js/game.js`).
+- Rapporti rifatti a ogni asteroide: più Fonderie permesse (6, 7, 8, 9, 10, poi fino a 14), razzetti che portano
+  quello che danno le trivelle del loro asteroide (`molo.portata`, pezzi al minuto), Scheggia al 67% (`resa`).
+- Misure: 9h19 fino al Nucleo 20, attesa più lunga 3:35, mai fame, nessun minerale ammucchiato oltre il 15%,
+  cibo 24%. Con cinque giocatori automatici un po' diversi: da 8h05 a 9h34, attese sempre sotto i 4 minuti.
+- Da qui il bilanciamento lo fa il giocatore automatico con le regole; tu hai smesso di provare le versioni
+  intermedie e giocherai da zero quando te lo dico.
 
 **Bilanciamento con la regola della durata (versione 0.15, sul ramo di prova)**
 - Partenza 7h38 con ghiaccio 61%, silicio 55%, ferro grezzo 49%, Dati 38% ammucchiati.
@@ -349,6 +362,18 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   (blocco 2: oro e celle di energia, da Brina e Tizzone).
 - Il lavoro nuovo si fa su un ramo di prova e passa su `main` solo dopo che l'hai visto.
 
+**Le quattro regole dei rapporti (si controllano con `node tools/rapporti.js`)**
+1. A parità di livello, **2 trivelle = 1 fonderia** (tabella 1).
+2. **1 fonderia di lingotti regge le macchine che vengono dopo** (tabella 2).
+3. **Le Fonderie che il Nucleo permette fondono quello che danno tutti i filoni collegati**, a ogni asteroide
+   che si aggiunge (tabella 3: il numero deve stare tra 0,8 e 1,2).
+4. **Il razzetto di un asteroide porta via quello che estraggono le sue trivelle**, a parità di livello (tabella 3).
+Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
+
+**Il giocatore si bilancia da solo (deciso il 9/12)**
+- Ogni risorsa e ogni edificio dicono quanto entra e quanto esce al minuto e perché qualcosa è fermo.
+  Gli avvisi sono frasi semplici, mai tabelle.
+
 **La regola della durata (fissa dal 9/12, dal tuo assistente)**
 - La partita del giocatore automatico **fino al Nucleo 20 deve durare tra 8 e 10 ore**.
 - Quando si toglie un tappo e la partita si accorcia, il tempo si recupera con **più cose da comprare o costi
@@ -357,6 +382,8 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Una risorsa che resta ammucchiata per buona parte del tempo va sistemata: o le si dà un uso, o si riduce
   quanto ne arriva, sempre restando nella fascia di durata.
 - "Ammucchiata" = magazzino di Casa pieno per più dell'80%. Lo misura `node tools/bot.js` (ultime righe).
+- La durata del giocatore automatico balla di 20–40 minuti per differenze minime: si punta al centro della
+  fascia (intorno alle 9 ore) e si controlla con `ZARS_BOT_OGNI=0.3 … 1.0 node tools/bot.js --breve`.
 
 **Come si bilancia (criteri del tuo assistente, 8/12)**
 1. Rapporti nelle catene: quello che esce da una macchina deve essere quello che mangia la successiva.

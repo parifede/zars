@@ -404,7 +404,7 @@ const stato = (page, f) => page.evaluate(f);
   const tornata = await stato(page, () => ({ qui: ZARS.state.qui, stiva: ZARS.Game.stivaOra(), portati: ZARS.state.stat.portati, casa: ZARS.Game.casa().ris.ferroGrezzo }));
   controlla('tornata a Casa: la stiva si scarica da sola', tornata.qui === 'casa' && tornata.stiva === 0 && tornata.portati === fuori.stiva && tornata.casa > ferroCasa, JSON.stringify(tornata));
   // i moli
-  await stato(page, () => { const a = ZARS.Game.casa(); for (const r in ZARS.CONFIG.risorse) a.ris[r] = Math.max(a.ris[r] || 0, 1500); });
+  await stato(page, () => { const a = ZARS.Game.casa(); for (const r in ZARS.CONFIG.risorse) a.ris[r] = Math.max(a.ris[r] || 0, 4000); });
   const postoMolo = await stato(page, () => { const a = ZARS.Game.casa(); for (let x = 0; x < a.w; x++) if (!ZARS.World.edificioIn(a, x, 0)) return x; return -1; });
   await tocca(page, postoMolo, 0);
   await page.locator('#panel [data-act="costruisci"][data-t="molo"]').tap();

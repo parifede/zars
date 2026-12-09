@@ -159,7 +159,7 @@
   G.lentezza = function (ris) { return (C.filone.lentezza || {})[ris] || 1; };
   G.tempoLavoro = function (a, it) {
     var vel = G.trapano().velocita * G.effetto('punte');      // 'punte' = ricerca che tornerà con gli altri asteroidi (per ora vale 1)
-    if (it.k === 'estrai') return C.filone.tempoManuale * G.lentezza((W.cella(a, it.x, it.y) || {}).v) / vel;
+    if (it.k === 'estrai') return C.filone.tempoManuale * G.lentezza((W.cella(a, it.x, it.y) || {}).v) / (C.asteroidi[a.id].resa || 1) / vel;
     return W.strato(a, it.y).tempoScavo / vel;
   };
 
@@ -183,7 +183,7 @@
   G.cicloDi = function (b, a) {
     var def = C.edifici[b.t];
     var lento = 1;
-    if (b.t === 'trivella') { var cella = W.cella(a || G.dove(b), b.x, b.y); lento = G.lentezza(cella && cella.v); }
+    if (b.t === 'trivella') { var qui = a || G.dove(b), cella = W.cella(qui, b.x, b.y); lento = G.lentezza(cella && cella.v) / (C.asteroidi[qui.id].resa || 1); }
     return def.ciclo[b.lvl - 1] * lento / (G.bonus() * Math.max(1, b.w || 0) * G.effetto(b.t === 'trivella' ? 'turbo' : 'archivio'));
   };
 
@@ -807,7 +807,7 @@
       for (k in f.fa) { r.cosa[k] = (r.cosa[k] || 0) + f.fa[k]; tot += f.fa[k]; }
     }
     r.trivelle = tot;
-    r.razzo = C.edifici.molo.carico[m.lvl - 1] / (2 * G.tempoRazzo(a) + C.razzetti.sosta);
+    r.razzo = G.portataMolo(m);
     if (tot > r.razzo && tot > 0) for (k in r.cosa) r.cosa[k] *= r.razzo / tot;      // il razzetto è più piccolo di quello che esce dalle trivelle
     if (!mc || mc.lvl < 1) r.fermo = 'moloCasa';
     else if (m.cant) r.fermo = 'cantiere';
@@ -1062,6 +1062,10 @@
 
   /* --- il Molo di un asteroide lontano: il razzetto carica, vola a Casa, scarica e torna --- */
   G.tempoRazzo = function (a) { return Math.max(5, (C.asteroidi[a.id].distanza || 0) / C.razzetti.velocita); };
+  /* quanti pezzi al secondo riesce a portare il razzetto di un Molo lontano (conta il bonus del Nucleo, come per le trivelle) */
+  G.portataMolo = function (b) { return b.lvl > 0 ? C.edifici.molo.portata[b.lvl - 1] / 60 * G.bonus() : 0; };
+  /* e quindi quanti ne carica a ogni viaggio: più l'asteroide è lontano, più il razzetto è grande */
+  G.caricoRazzo = function (a, b) { return Math.round(G.portataMolo(b) * (2 * G.tempoRazzo(a) + C.razzetti.sosta)); };
   function passoMolo(a, b, dt) {
     if (a.id === 'casa') return;
     var casa = G.casa(), mc = G.trova(casa, 'molo');
@@ -1073,7 +1077,7 @@
       b.stato = 'ok';
       if (rz.t < C.razzetti.sosta) return;
       // carica solo quello che a Casa ha ancora posto, un po' di tutto
-      var posto = G.capienza(casa), porta = C.edifici.molo.carico[b.lvl - 1], pronto = 0, lista = [];
+      var posto = G.capienza(casa), porta = G.caricoRazzo(a, b), pronto = 0, lista = [];
       for (r in a.ris) {
         n = Math.floor(a.ris[r]);
         if (n >= 1 && (casa.ris[r] || 0) < posto) { lista.push(r); pronto += n; }

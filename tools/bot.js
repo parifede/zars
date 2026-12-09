@@ -11,6 +11,8 @@
    In fondo dice anche quanto tempo ogni risorsa è rimasta "ammucchiata"
    (magazzino pieno per più dell'80%): se un grezzo sta lì fermo, la catena è sbilanciata.
    Per i rapporti trivelle/fonderie c'è  node tools/rapporti.js
+   ZARS_BOT_OGNI=0.3 (o 0.4, 0.7, 1.0) cambia ogni quanti secondi decide: serve a vedere se durata e attese
+   reggono anche con un giocatore un po' diverso (la durata balla di 20-40 minuti).
    Dalla 0.13 gioca anche la Cintura: manda la navicella a scavare gli asteroidi vicini,
    costruisce i moli, manda i lavoratori in trasferta e mette le trivelle sui filoni lontani.
    Un giocatore vero ci mette più o meno il doppio.                        */
@@ -152,7 +154,8 @@ function ottieni(a, ris, giro) {
 function serve(a, costo, cosa) {
   riserva = costo;
   cosaAspetto = cosa || cosaAspetto;
-  if (G.ha(a, costo)) return true;
+  // un acquisto che costa cibo non deve lasciare i coloni a pancia vuota: si aspetta di averne un po' in più
+  if (G.ha(a, costo)) return !(costo.cibo && (a.ris.cibo || 0) - costo.cibo < a.pop * 3);
   G.manca(a, costo).forEach(function (m) { ottieni(a, m.ris); });
   return false;
 }
@@ -367,7 +370,11 @@ function macchine(a) {
         var v = pienezza(esce) + (conto[r.id] || 0) * 0.3 - (urgente ? 0.5 : 0);
         for (var k in r.da) {
           if ((a.ris[k] || 0) < r.da[k]) return;
-          if (GREZZE[k] && k !== 'regolite') continue;                    // i grezzi servono solo a questo
+          if (GREZZE[k] && k !== 'regolite') {
+            // un grezzo che serve anche così com'è per l'acquisto che aspetto (la zarsite): la macchina non glielo porta via
+            if ((riserva[k] || 0) > (a.ris[k] || 0) && !urgente) return;
+            continue;
+          }
           if (pienezza(k) <= pienezza(esce) && !(urgente && (a.ris[k] || 0) - r.da[k] >= (riserva[k] || 0))) return;
         }
         if (v < voto) { voto = v; migliore = r; }
@@ -676,7 +683,7 @@ function agisci() {
         if (c[k] > spazio(liv)) console.log('ATTENZIONE: ' + d.nome + ' livello ' + (i + 1) + ' chiede ' + c[k] + ' ' + k + ' ma lo spazio massimo è ' + spazio(liv));
       }
     });
-    ['tempi', 'orti', 'letti', 'velocita', 'capienza', 'ciclo', 'robot', 'lavoratori', 'rotte', 'carico', 'deposito', 'squadra', 'stiva', 'motore', 'nucleo'].forEach(function (campo) {
+    ['tempi', 'orti', 'letti', 'velocita', 'capienza', 'ciclo', 'robot', 'lavoratori', 'rotte', 'portata', 'deposito', 'squadra', 'stiva', 'motore', 'nucleo'].forEach(function (campo) {
       if (d[campo] && d[campo].length !== d.costi.length) console.log('ATTENZIONE: ' + t + '.' + campo + ' ha ' + d[campo].length + ' valori ma i livelli sono ' + d.costi.length);
     });
     (d.tempi || []).forEach(function (s) { if (s > 120) console.log('ATTENZIONE: ' + t + ' ha un tempo di costruzione più lungo di 2 minuti'); });
@@ -702,7 +709,7 @@ while (vivo && Z.state.tempo < limite) {
     }
   }
   if (Z.state.tempo >= prossima) {
-    prossima = Z.state.tempo + 0.5;
+    prossima = Z.state.tempo + (parseFloat(process.env.ZARS_BOT_OGNI) || 0.5);       // ogni quanto il giocatore automatico decide (per provare giocatori un po' diversi)
     var prima = acquisti.length;
     vivo = agisci();
     if (acquisti.length > prima) ultimoAcquisto = Z.state.tempo;

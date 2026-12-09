@@ -3,12 +3,83 @@
 **Dove si gioca cosa (dal 9 dicembre 2026):**
 - **Il gioco vero**, https://parifede.github.io/zars/ — versione **0.11.1**: è la 0.11 con un solo numero
   cambiato, l'acciaio che si fa in 5 secondi invece di 10. Non si tocca finché non dici che la nuova è buona.
-- **La versione di prova**, https://parifede.github.io/zars/prova/ — l'ultima di questo elenco.
+- **La versione di prova**, https://parifede.github.io/zars/prova/ — l'ultima di questo elenco (ora la **0.16**).
   Ha una **partita separata**: dal menu, "Copia qui la mia partita vera" porta lì una copia della tua
   partita senza toccare l'originale. Quello che fai nella prova resta nella prova.
 
 Qui sotto c'è quello che ho aggiunto dopo la 0.11, una versione alla volta: cosa cambia, come l'ho provato,
 cosa devi sapere. La più recente è in alto.
+
+---
+
+## 0.16 — "Quanto entra, quanto esce", e i rapporti rifatti a ogni asteroide
+
+**Pensata per essere giocata da zero.**
+
+**1. Il giocatore si bilancia da solo**
+- **Tocca una risorsa nella barra in alto:** si apre il suo quadro. Dice quanta ne entra e quanta ne esce
+  **al minuto**, **chi la produce** (trivelle, macchine, razzetti di ogni asteroide) e **chi la consuma**
+  (macchine, piante, coloni). Se qualcuno è fermo dice quanti e perché: non ha lavoratori, manca un materiale,
+  ha raggiunto il limite, è in cantiere.
+- **Un avviso semplice** se la risorsa è al tetto o è finita. Esempio vero dalle prove:
+  "Silicio al tetto: entra +40/min, esce −10/min. Fonderia · Vetro: ha già raggiunto il limite che le hai dato."
+- **Nella barra:** bordo arancione = al tetto; **bordo rosso** = finita, e una macchina la sta aspettando.
+  La prima volta che succede, un messaggio spiega che toccandola si vede perché.
+- **In ogni edificio** una riga "Al minuto: −X → +Y", e se è fermo perché.
+- **Nel Molo lontano:** quanto danno le sue Trivelle e quanto porta il razzetto, con l'avviso se è troppo piccolo.
+
+**2. I rapporti, rifatti a ogni asteroide** (`node tools/rapporti.js`, parte 3)
+- Regola nuova: **le Fonderie che il Nucleo permette fondono quello che danno tutti i filoni collegati.**
+  Solo Casa 1,00 · con Scheggia 1,17 · con Brina 1,13 · con Tizzone 1,09 (prima 1,60 · 1,67 · 1,63).
+  Per questo dal Nucleo 6 si possono avere più Fonderie: 6, 7, 8, 9, 10, e poi fino a 14.
+- Regola nuova: **a parità di livello il razzetto porta via quello che estraggono le Trivelle del suo asteroide**,
+  a qualunque distanza. Prima Brina portava la metà e Tizzone un quinto.
+- I filoni di Scheggia rendono il 67% di quelli di Casa (è un sasso piccolo).
+- Restano le due regole di prima: 2 trivelle = 1 fonderia; 1 fonderia di lingotti regge le macchine dopo.
+
+**3. Bilanciamento con la regola della durata** (ogni riga è una partita intera del giocatore automatico)
+
+| Passo | Durata | Attesa più lunga | Ammucchiate (% del tempo) |
+|---|---|---|---|
+| Partenza (0.15) | 8h22 | 3:00 | cibo 60, ghiaccio 22, ferro grezzo 21 |
+| Razzetti con la regola nuova | 7h33 | 3:17 | ferro grezzo 35, cibo 33, rame grezzo 23 |
+| Più Fonderie, Scheggia al 67% | 6h55 | 3:13 | cibo 27, ghiaccio 18 |
+| Costi dei livelli 6–10: +25% | 8h05 | **5:02** | cibo 42, rame grezzo 29, ghiaccio 17 |
+| Moli 11–20: −25% | 7h58 | 2:43 | cibo 43, ghiaccio 17 |
+| Costi 11–20: circuiti +35% | 8h15 | 2:49 | cibo 42 |
+| Obiettivi 11–20 riordinati, uno per livello del Nucleo | 7h12 | 2:49 | cibo 42, ghiaccio 15 |
+| Costi dei livelli 15–20: +30% | 8h30 | 3:46 | cibo 35 |
+| Nucleo 15–20: −12% | *non finita* | — | il giocatore automatico si bloccava sulla zarsite |
+| *Giocatore automatico:* le macchine non consumano un grezzo che serve per l'acquisto in attesa | 7h31 | 3:02 | cibo 36, ghiaccio 15 |
+| Edifici 11–20: +12% | 8h34 | 2:42 | cibo 29, ghiaccio 15 |
+| Costi dei livelli 7–10: +12% | 8h18 | 3:19 | cibo 35, ghiaccio 15 |
+| Ricerca "Semi scelti" a +6% (**scartato**: 26 secondi di fame) | 8h35 | 3:07 | cibo 17 |
+| Ricerca "Semi scelti" a +8% | 7h59 | 3:05 | cibo 25, ghiaccio 18 (6 secondi di fame) |
+| *Giocatore automatico:* non spende cibo se poi ne resta troppo poco | 8h16 | **4:15** | cibo 25, ghiaccio 16 |
+| Costo del Nucleo lisciato (9 e 10 −20%, 11–14 +25%) | 8h24 | 2:51 | cibo 27, ghiaccio 15 |
+| Edifici 11–20: +6% | 8h09 | 3:11 | cibo 27, ghiaccio 16 |
+| Costi 11–20: +12% | **9h19** | **3:35** | cibo 24, rame grezzo 15 |
+
+**Dove siamo arrivati:** 9h19, attesa più lunga 3:35, 1316 acquisti, mai fame.
+Nessun minerale ammucchiato per più del 15% del tempo; resta il cibo al 24% (era al 60%).
+
+**Quanto è solido:** la durata balla di 20–40 minuti se il giocatore automatico decide un po' più in fretta o
+un po' più piano. Con cinque modi diversi: 8h05, 9h19, 9h19, 9h25, 9h34; attese tra 3:22 e 3:46; mai fame.
+Sempre nella fascia 8–10 ore e sempre sotto i 4 minuti.
+
+**Come l'ho provato**
+- Prove delle regole: 57 controlli (6 nuovi sui flussi). Prove nel browser: tutte passate (4 nuove sui quadri).
+- Controllo a fine partita nel browser, su telefono, telefono largo e tablet: una partita al Nucleo 20 con
+  quattro asteroidi; aperti i quadri di tutte le 20 risorse e i pannelli di ogni tipo di edificio su ogni
+  asteroide, la Mappa, zero errori.
+- Schermate dei quadri guardate una per una.
+
+**Da sapere**
+- Nessuna persona ha ancora giocato questa versione: è bilanciata con il giocatore automatico e le regole.
+- I livelli del secondo blocco non durano tutti uguale (da 9 a 100 minuti, secondo gli obiettivi che contengono).
+- Il primo blocco (fino al Nucleo 10) dura 2h36 per il giocatore automatico.
+- Il cibo al 24%: è la scorta. Più giù di così il giocatore automatico restava qualche secondo senza cibo.
+- I disegni del Nucleo oltre il 10 sono ancora semplici.
 
 ---
 

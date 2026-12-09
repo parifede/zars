@@ -114,7 +114,7 @@ controlla('i razzetti portano ferro a Casa da soli', st.stat.portati > portatiPr
 controlla('la trivella lontana lavora (stato ok)', tr.stato === 'ok' || tr.stato === 'piena', tr.stato);
 casa.ris.ferroGrezzo = 99999;
 const dep0 = st.stat.portati; avanti(500);
-controlla('se a Casa è pieno il razzetto non porta e il deposito si riempie', st.stat.portati - dep0 <= C.edifici.molo.carico[0] && sc.ris.ferroGrezzo >= G.capienza(sc) - 1, 'deposito ' + Math.floor(sc.ris.ferroGrezzo) + '/' + G.capienza(sc));
+controlla('se a Casa è pieno il razzetto non porta e il deposito si riempie', st.stat.portati - dep0 <= G.caricoRazzo(sc, G.trova(sc, 'molo')) && sc.ris.ferroGrezzo >= G.capienza(sc) - 1, 'deposito ' + Math.floor(sc.ris.ferroGrezzo) + '/' + G.capienza(sc));
 
 console.log('7) salva e ricarica');
 const copia = Z.State.leggiCodice(Z.State.esporta());
