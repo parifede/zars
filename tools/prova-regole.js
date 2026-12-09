@@ -138,5 +138,19 @@ st.ricerche.semi = 3;
 const rese = Object.keys(C.colture).map(id => G.resa(id));
 controlla('con la ricerca "Semi scelti" il raccolto resta un numero intero', rese.every(n => n === Math.round(n)), rese.join(' '));
 
+console.log('9) L\'oro vuole il ghiaccio, ma non quello che serve alle piante');
+G.trova(casa, 'nucleo').lvl = 10;
+casa.edifici.forEach(b => { b.w = 0; b.on = false; b.q = 0; });
+const fo = casa.edifici.find(b => b.t === 'fonderia' && b.lvl > 0);
+fo.w = 1; fo.ric = 'oro'; fo.lim = 0;
+casa.ris.aurite = 200; casa.ris.oro = 0;
+const perLePiante = G.ghiaccioPerOrti(casa);
+casa.ris.ghiaccio = perLePiante + 1;
+avanti(10);
+controlla('con poco ghiaccio la Fonderia non fa oro: quello che c\'è resta alle piante', fo.stato === 'ghiaccio' && !casa.ris.oro && perLePiante > 0, 'alle piante ne servono ' + perLePiante);
+casa.ris.ghiaccio = perLePiante + 600;
+avanti(30);
+controlla('con più ghiaccio l\'oro si fa, e consuma ghiaccio', casa.ris.oro > 0 && casa.ris.ghiaccio < perLePiante + 600, 'oro ' + casa.ris.oro + ', ghiaccio ' + Math.floor(casa.ris.ghiaccio));
+
 console.log('\n' + (no ? no + ' controlli NON passati.' : 'Tutto bene (' + ok + ' controlli).'));
 process.exit(no ? 1 : 0);

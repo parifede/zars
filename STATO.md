@@ -7,7 +7,7 @@ Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 - **Il gioco vero**, https://parifede.github.io/zars/ — su `main` c'è la **0.11.1** (la 0.11 con l'acciaio
   in 5 secondi invece di 10, portato su tua richiesta il 9/12). Non si tocca finché non dici che la nuova è buona.
 - **La versione di prova**, https://parifede.github.io/zars/prova/ — è una cartella `prova/` su `main` con
-  l'ultima versione del ramo `claude/fase-2` (ora la **0.14.1**). Ha la partita separata e il tasto
+  l'ultima versione del ramo `claude/fase-2` (ora la **0.15**). Ha la partita separata e il tasto
   "Copia qui la mia partita vera". A ogni versione nuova del ramo si ricopia lì.
 L'elenco delle versioni, con cosa cambia e come è stata provata ognuna, è in `VERSIONI.md`.
 **Siamo qui (ramo di prova):** versione 0.14 — dopo la **Fase 2, la Cintura** (0.13: mappa, navicella che
@@ -96,6 +96,17 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - **Taccuino degli obiettivi:** la striscia dell'obiettivo occupava troppo. Ora c'è un tasto col taccuino
   accanto alla pausa: la apre e la chiude (c'è anche una X sulla striscia). Da chiusa, quando un obiettivo
   è pronto il tasto prende il bordo giallo e un numerino. La scelta resta salvata nella partita.
+
+**Bilanciamento con la regola della durata (versione 0.15, sul ramo di prova)**
+- Partenza 7h38 con ghiaccio 61%, silicio 55%, ferro grezzo 49%, Dati 38% ammucchiati.
+- Arrivo: **8h22**, attesa più lunga **3:00**, ghiaccio 22%, ferro grezzo 21%, silicio e Dati sotto il 15%.
+- Nel gioco: l'oro chiede anche 3 ghiaccio (le macchine lasciano alle piante quello per riseminare); i costi
+  11–20 chiedono anche vetro e più acciaio (1,6 volte il titanio); Nucleo, edifici e Moli 11–20 un po' meno
+  cari e sei obiettivi in più.
+- Nel giocatore automatico: spende i Dati quando traboccano; migliora le macchine quando aspetta un lingotto
+  mentre il grezzo abbonda.
+- Resta aperto: il cibo ammucchiato al 60% (non toccato: è la scorta di sicurezza).
+- Scartati perché rompevano la regola: acciaio a 1,8 volte (attese di 7 minuti), oro con 4 ghiaccio (10h07 e 13 minuti).
 
 **Hai finito la 0.11 (9/12): cosa ha detto la tua partita, e la 0.14.1**
 - Finiti tutti i 50 obiettivi su `main`. Dal Nucleo 8 alla fine circa 80 minuti di gioco (a ×3).
@@ -337,6 +348,15 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - I livelli salgono "a blocchi di 10": ogni blocco chiede cose che si trovano solo più lontano del precedente
   (blocco 2: oro e celle di energia, da Brina e Tizzone).
 - Il lavoro nuovo si fa su un ramo di prova e passa su `main` solo dopo che l'hai visto.
+
+**La regola della durata (fissa dal 9/12, dal tuo assistente)**
+- La partita del giocatore automatico **fino al Nucleo 20 deve durare tra 8 e 10 ore**.
+- Quando si toglie un tappo e la partita si accorcia, il tempo si recupera con **più cose da comprare o costi
+  un po' più alti**, mai con attese: **nessuna attesa sopra i 4 minuti** tra un acquisto e l'altro.
+- Dopo ogni modifica si dice **prima/dopo**: durata totale, attesa più lunga, risorse ammucchiate.
+- Una risorsa che resta ammucchiata per buona parte del tempo va sistemata: o le si dà un uso, o si riduce
+  quanto ne arriva, sempre restando nella fascia di durata.
+- "Ammucchiata" = magazzino di Casa pieno per più dell'80%. Lo misura `node tools/bot.js` (ultime righe).
 
 **Come si bilancia (criteri del tuo assistente, 8/12)**
 1. Rapporti nelle catene: quello che esce da una macchina deve essere quello che mangia la successiva.

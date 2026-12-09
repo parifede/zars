@@ -791,7 +791,7 @@
         g.drawImage(S.contorno('i-cibo'), px + 3, (superficie ? y0 - 9 : y0 - 4) - salto);
       }
       if (b.t === 'hangar' && b.nv === 1) barra(px + 2, gy + 3, T - 4, b.np / C.navicella.tempo, 'cielo');
-      if ((b.stato === 'manca' || b.stato === 'piena') && b.w > 0 && lampo(t, 2)) sp('avviso', px + 10, y0 + 1);
+      if ((b.stato === 'manca' || b.stato === 'piena' || b.stato === 'ghiaccio') && b.w > 0 && lampo(t, 2)) sp('avviso', px + 10, y0 + 1);
     }
   }
 

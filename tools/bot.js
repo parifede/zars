@@ -47,12 +47,14 @@ var MACCHINA = {};            // risorsa lavorata -> tipo di macchina che la fa
 for (var tipoM in C.ricette) C.ricette[tipoM].forEach(function (r) { for (var k in r.a) MACCHINA[k] = tipoM; });
 
 var riserva = {};             // quello che sto mettendo da parte per l'acquisto principale
+var riservaPrima = {};        // la riserva del giro prima
 var cosaAspetto = '';
 var acquisti = [];            // { t, cosa }
 var livelli = {};             // livello del Nucleo -> quando ci sono arrivato
 var cibo = {};                // livello del Nucleo -> com'era messo il cibo in quel momento
 var secondiFame = 0;          // quanto tempo i coloni sono rimasti senza cibo
 var pieno = {}, vista = {};   // per ogni risorsa: secondi passati al tetto del magazzino, e secondi da quando esiste
+var pieno1 = {}, vista1 = {}; // lo stesso, ma solo nel primo blocco (fino al Nucleo 10)
 
 /* quanto entra al secondo di ogni risorsa (media dell'ultimo minuto) */
 var campioni = [], entrate = {};
@@ -447,8 +449,9 @@ function infrastruttura(a, costoObiettivo) {
   // 5. una fonderia ferma perché manca il grezzo: prima si potenziano le trivelle di quel minerale
   var affamato = null;
   pronti(a, 'fonderia').forEach(function (m) {
-    if (m.stato !== 'manca' || !(m.w > 0)) return;
+    if ((m.stato !== 'manca' && m.stato !== 'ghiaccio') || !(m.w > 0)) return;
     var ric = G.ricetta(m);
+    if (m.stato === 'ghiaccio') { affamato = 'ghiaccio'; return; }
     if (ric) for (var k in ric.da) if (GREZZE[k] && k !== 'regolite' && (a.ris[k] || 0) < ric.da[k]) affamato = k;
   });
   if (affamato) {
@@ -477,6 +480,45 @@ function infrastruttura(a, costoObiettivo) {
     if (G.conta(a, 'robot') < G.massimo('robot', a) && posto(a, 'robot')) { vuoleEdificio(a, 'robot'); return true; }
     b = migliorabili(a, 'robot')[0];
     if (b) { vuoleMigliorare(a, b); return true; }
+  }
+  // 9. manca un lingotto (o un pezzo) per l'acquisto che sto aspettando, ma il suo grezzo trabocca:
+  //    sono le macchine a non stare dietro. Chi gioca ne costruisce un'altra o migliora la più bassa.
+  if (!process.env.ZARS_BOT_SENZA_9) {
+    var capI = G.capienza(a), collo = null;
+    var grezziDi = function (ris, giro) {            // i minerali grezzi da cui si arriva a una risorsa lavorata
+      var tipoM = MACCHINA[ris], l = [];
+      if (!tipoM || giro > 4) return l;
+      var ric = C.ricette[tipoM].filter(function (r) { return r.a[ris]; })[0];
+      for (var k in ric.da) { if (GREZZE[k]) { if (k !== 'regolite') l.push(k); } else l = l.concat(grezziDi(k, giro + 1)); }
+      return l;
+    };
+    G.manca(a, riservaPrima).forEach(function (m) {
+      var gz = grezziDi(m.ris, 0);
+      if (gz.length && gz.every(function (g) { return (a.ris[g] || 0) >= capI * 0.5; })) collo = MACCHINA[m.ris];        // grezzo a metà magazzino o più = non è lui che manca
+    });
+    if (collo) {
+      // un'Officina ferma perché mancano i lingotti vuol dire che il collo è la Fonderia
+      if (collo === 'officina' && pronti(a, 'officina').some(function (o) { return o.stato === 'manca'; })) collo = 'fonderia';
+      if (G.conta(a, collo) < G.massimo(collo, a) && posto(a, collo)) { vuoleEdificio(a, collo); return true; }
+      b = migliorabili(a, collo)[0];
+      if (b) { vuoleMigliorare(a, b); return true; }
+    }
+  }
+  // 8. i Dati traboccano: chi gioca li spende in ricerche. Se il Laboratorio è troppo basso per la prossima, lo migliora
+  if (!process.env.ZARS_BOT_SENZA_8 && (a.ris.dati || 0) >= G.capienza(a) * 0.8) {
+    var meglio = null;
+    for (var idr in C.ricerche) {
+      var cr = G.costoRicerca(idr);
+      if (cr && G.ricerca(idr) < G.livelloRicercaMax() && (!meglio || cr.dati < meglio.c.dati)) meglio = { id: idr, c: cr };
+    }
+    if (meglio) {
+      if (serve(a, meglio.c, 'ricerca ' + C.ricerche[meglio.id].nome) && G.compraRicerca(meglio.id).ok) segna('ricerca ' + C.ricerche[meglio.id].nome + ' ' + G.ricerca(meglio.id));
+      return true;
+    }
+    if (Object.keys(C.ricerche).some(function (k) { return G.costoRicerca(k); })) {        // c'è ancora da ricercare, ma serve un Laboratorio più alto
+      b = migliorabili(a, 'laboratorio').sort(function (p1, q1) { return q1.lvl - p1.lvl; })[0];
+      if (b) { vuoleMigliorare(a, b); return true; }
+    }
   }
   return false;
 }
@@ -597,6 +639,7 @@ function agisci() {
   a.edifici.forEach(function (b) { if (G.haOrti(b) && !b.cant && !b.w && G.ortiPronti(b)) G.raccogli(b); });
   lavoratori(a);          // usa ancora la riserva del giro prima
   misuraEntrate();
+  riservaPrima = riserva;        // quello che stavo aspettando al giro prima (serve a capire dov'è il collo di bottiglia)
   riserva = {}; cosaAspetto = '';
   if (!infrastruttura(a, costoObiettivo(a, info.m))) obiettivo(a, info.m);
   extra(a);
@@ -652,6 +695,10 @@ while (vivo && Z.state.tempo < limite) {
       if (!Z.state.scoperte[rr]) continue;
       vista[rr] = (vista[rr] || 0) + 1;
       if ((a1.ris[rr] || 0) >= tetto * 0.8) pieno[rr] = (pieno[rr] || 0) + 1;
+      if (G.livelloNucleo() < 10) {
+        vista1[rr] = (vista1[rr] || 0) + 1;
+        if ((a1.ris[rr] || 0) >= tetto * 0.8) pieno1[rr] = (pieno1[rr] || 0) + 1;
+      }
     }
   }
   if (Z.state.tempo >= prossima) {
@@ -669,16 +716,19 @@ while (vivo && Z.state.tempo < limite) {
 var a = G.casa();
 if (process.argv.indexOf('--json') >= 0) {
   var durate = {}, primaJ = 0;
-  for (var lj = 2; lj <= 10; lj++) { if (livelli[lj] != null) { durate[lj] = Math.round(livelli[lj] - primaJ); primaJ = livelli[lj]; } }
+  for (var lj = 2; lj < C.nucleo.length; lj++) { if (livelli[lj] != null) { durate[lj] = Math.round(livelli[lj] - primaJ); primaJ = livelli[lj]; } }
   var buchiJ = [];
   for (var ij = 1; ij < acquisti.length; ij++) buchiJ.push({ d: Math.round(acquisti[ij].t - acquisti[ij - 1].t), cosa: acquisti[ij].cosa });
   buchiJ.sort(function (p, q) { return q.d - p.d; });
   var pienoJ = {};
   for (var kj in vista) pienoJ[kj] = Math.round(100 * (pieno[kj] || 0) / vista[kj]);
+  var pieno1J = {}, pieno2J = {};       // divisi per blocco: fino al Nucleo 10, e dopo
+  for (var k1 in vista1) pieno1J[k1] = Math.round(100 * (pieno1[k1] || 0) / vista1[k1]);
+  for (var k2 in vista) { var v2 = vista[k2] - (vista1[k2] || 0); if (v2 > 0) pieno2J[k2] = Math.round(100 * ((pieno[k2] || 0) - (pieno1[k2] || 0)) / v2); }
   var finaleJ = {};
   for (var fj in a.ris) finaleJ[fj] = Math.floor(a.ris[fj]);
   console.log('JSON ' + JSON.stringify({ finita: !vivo && !fermo, fermo: fermo, totale: Math.round(Z.state.tempo), durate: durate, attese: buchiJ.slice(0, 3), fame: Math.round(secondiFame),
-    acquisti: acquisti.length, pieno: pienoJ, finale: finaleJ, spazio: G.capienza(a) }));
+    acquisti: acquisti.length, pieno: pienoJ, pieno1: pieno1J, pieno2: pieno2J, finale: finaleJ, spazio: G.capienza(a) }));
 }
 console.log('');
 if (fermo) console.log('BLOCCATO a ' + mmss(Z.state.tempo) + ': ' + fermo);
@@ -687,7 +737,7 @@ else console.log('Partita finita in ' + mmss(Z.state.tempo) + ' (a velocità ×1
 
 console.log('\nLivelli del Nucleo:');
 var primaT = 0;
-for (var liv = 2; liv <= 10; liv++) {
+for (var liv = 2; liv < C.nucleo.length; liv++) {
   if (livelli[liv] == null) continue;
   var c = cibo[liv] || {};
   console.log('  Nucleo ' + String(liv).padStart(2) + ' a ' + mmss(livelli[liv]).padStart(8) + '   (+' + mmss(livelli[liv] - primaT).padStart(7) + ')' +

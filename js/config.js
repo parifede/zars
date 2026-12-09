@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.14.1',
+    versione: '0.15',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -53,7 +53,7 @@
       vetro:         { nome: 'Vetro',               desc: 'Serve per cupole e oblò.' },
       acciaio:       { nome: 'Acciaio',             desc: 'Ferro reso più forte nella Fonderia. Serve dal livello 5 in su.' },
       titanio:       { nome: 'Lingotti di titanio', desc: 'Leggero e durissimo. Serve per le cose più avanzate.' },
-      oro:           { nome: 'Lingotti d\'oro',     desc: 'Aurite fusa. Serve per tutto quello che va oltre il livello 10.' },
+      oro:           { nome: 'Lingotti d\'oro',     desc: 'Aurite lavata col ghiaccio e poi fusa. Serve per tutto quello che va oltre il livello 10.' },
       componenti:    { nome: 'Componenti',          desc: 'Pezzi montati in Officina. Servono per le cose avanzate.' },
       circuiti:      { nome: 'Circuiti',            desc: 'Rame e vetro montati in Officina. Il cervello delle macchine.' },
       celle:         { nome: 'Celle di energia',    desc: 'Tizzonite, acciaio e zarsite montati in Officina. Servono dal livello 13 del Nucleo.' },
@@ -136,34 +136,34 @@
         capienza: 5600, bonus: 2.00,
         massimi: { cupola: 6, alloggio: 8, fonderia: 7, magazzino: 8, trivella: 14, officina: 5, hangar: 1, laboratorio: 2, serra: 2, robot: 3, molo: 1 } },
       /* --- secondo blocco: dal livello 11 il Nucleo chiede oro (e dal 13 celle di energia), che si trovano solo lontano da Casa --- */
-      { costo: { regolite: 6850, acciaio: 1300, titanio: 1300, circuiti: 700, oro: 520, zarsite: 610, cibo: 8800 }, tempo: 120,
+      { costo: { regolite: 5100, vetro: 970, acciaio: 1600, titanio: 970, circuiti: 530, oro: 390, zarsite: 460, cibo: 6600 }, tempo: 120,
         capienza: 7300, bonus: 2.10,
         massimi: { cupola: 6, alloggio: 8, fonderia: 8, magazzino: 9, trivella: 14, officina: 6, hangar: 1, laboratorio: 2, serra: 3, robot: 3, molo: 1 } },
-      { costo: { regolite: 8200, acciaio: 1550, titanio: 1550, circuiti: 850, oro: 620, zarsite: 740, cibo: 10600 }, tempo: 120,
+      { costo: { regolite: 6100, vetro: 1150, acciaio: 1850, titanio: 1150, circuiti: 630, oro: 470, zarsite: 550, cibo: 7900 }, tempo: 120,
         capienza: 9450, bonus: 2.20,
         massimi: { cupola: 6, alloggio: 9, fonderia: 8, magazzino: 9, trivella: 14, officina: 6, hangar: 1, laboratorio: 3, serra: 3, robot: 3, molo: 1 } },
-      { costo: { regolite: 9850, acciaio: 1900, titanio: 1900, circuiti: 1050, oro: 760, celle: 290, zarsite: 910, cibo: 12700 }, tempo: 120,
+      { costo: { regolite: 7350, vetro: 1400, acciaio: 2300, titanio: 1400, circuiti: 780, oro: 570, celle: 220, zarsite: 680, cibo: 9500 }, tempo: 120,
         capienza: 12300, bonus: 2.30,
         massimi: { cupola: 6, alloggio: 9, fonderia: 9, magazzino: 10, trivella: 14, officina: 6, hangar: 1, laboratorio: 3, serra: 3, robot: 4, molo: 1 } },
-      { costo: { regolite: 11900, acciaio: 2350, titanio: 2350, circuiti: 1250, oro: 940, celle: 350, zarsite: 1100, cibo: 15200 }, tempo: 120,
+      { costo: { regolite: 8900, vetro: 1750, acciaio: 2800, titanio: 1750, circuiti: 920, oro: 700, celle: 260, zarsite: 830, cibo: 11400 }, tempo: 120,
         capienza: 16000, bonus: 2.40,
         massimi: { cupola: 6, alloggio: 10, fonderia: 9, magazzino: 10, trivella: 14, officina: 7, hangar: 1, laboratorio: 3, serra: 3, robot: 4, molo: 1 } },
-      { costo: { regolite: 14200, acciaio: 2850, titanio: 2850, circuiti: 1550, oro: 1150, celle: 430, zarsite: 1350, cibo: 18300 }, tempo: 120,
+      { costo: { regolite: 10600, vetro: 2100, acciaio: 3400, titanio: 2100, circuiti: 1150, oro: 860, celle: 330, zarsite: 1000, cibo: 13700 }, tempo: 120,
         capienza: 20800, bonus: 2.50,
         massimi: { cupola: 6, alloggio: 10, fonderia: 10, magazzino: 11, trivella: 14, officina: 7, hangar: 1, laboratorio: 3, serra: 3, robot: 4, molo: 1 } },
-      { costo: { regolite: 17100, acciaio: 3450, titanio: 3450, circuiti: 1900, oro: 1400, celle: 520, zarsite: 1650, cibo: 21900 }, tempo: 120,
+      { costo: { regolite: 12800, vetro: 2600, acciaio: 4150, titanio: 2600, circuiti: 1400, oro: 1050, celle: 390, zarsite: 1250, cibo: 16400 }, tempo: 120,
         capienza: 27000, bonus: 2.60,
         massimi: { cupola: 6, alloggio: 10, fonderia: 10, magazzino: 11, trivella: 14, officina: 8, hangar: 1, laboratorio: 3, serra: 3, robot: 5, molo: 1 } },
-      { costo: { regolite: 20500, acciaio: 4200, titanio: 4200, circuiti: 2300, oro: 1700, celle: 630, zarsite: 2000, cibo: 26300 }, tempo: 120,
+      { costo: { regolite: 15300, vetro: 3100, acciaio: 5000, titanio: 3100, circuiti: 1700, oro: 1300, celle: 480, zarsite: 1500, cibo: 19700 }, tempo: 120,
         capienza: 35100, bonus: 2.70,
         massimi: { cupola: 6, alloggio: 11, fonderia: 10, magazzino: 12, trivella: 14, officina: 8, hangar: 1, laboratorio: 3, serra: 3, robot: 5, molo: 1 } },
-      { costo: { regolite: 24600, acciaio: 5150, titanio: 5150, circuiti: 2800, oro: 2050, celle: 770, zarsite: 2450, cibo: 31600 }, tempo: 120,
+      { costo: { regolite: 18400, vetro: 3850, acciaio: 6150, titanio: 3850, circuiti: 2100, oro: 1550, celle: 570, zarsite: 1850, cibo: 23700 }, tempo: 120,
         capienza: 45700, bonus: 2.80,
         massimi: { cupola: 6, alloggio: 11, fonderia: 11, magazzino: 12, trivella: 14, officina: 8, hangar: 1, laboratorio: 3, serra: 3, robot: 5, molo: 1 } },
-      { costo: { regolite: 29500, acciaio: 6300, titanio: 6300, circuiti: 3400, oro: 2500, celle: 950, zarsite: 3000, cibo: 37900 }, tempo: 120,
+      { costo: { regolite: 22100, vetro: 4700, acciaio: 7550, titanio: 4700, circuiti: 2550, oro: 1850, celle: 710, zarsite: 2250, cibo: 28300 }, tempo: 120,
         capienza: 59400, bonus: 2.90,
         massimi: { cupola: 6, alloggio: 11, fonderia: 11, magazzino: 12, trivella: 14, officina: 8, hangar: 1, laboratorio: 4, serra: 3, robot: 6, molo: 1 } },
-      { costo: { regolite: 35400, acciaio: 7650, titanio: 7650, circuiti: 4150, oro: 3050, celle: 1150, zarsite: 3650, cibo: 45500 }, tempo: 120,
+      { costo: { regolite: 26500, vetro: 5700, acciaio: 9150, titanio: 5700, circuiti: 3100, oro: 2300, celle: 860, zarsite: 2750, cibo: 34100 }, tempo: 120,
         capienza: 77200, bonus: 3.00,
         massimi: { cupola: 6, alloggio: 12, fonderia: 12, magazzino: 13, trivella: 14, officina: 9, hangar: 1, laboratorio: 4, serra: 3, robot: 6, molo: 1 } }
     ],
@@ -195,16 +195,16 @@
           { regolite: 3800, vetro: 780, titanio: 310, circuiti: 200, zarsite: 35 },
           { regolite: 6750, vetro: 1400, titanio: 560, circuiti: 380, zarsite: 75 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { regolite: 8050, vetro: 1700, acciaio: 680, titanio: 680, circuiti: 280, oro: 270, zarsite: 180 },
-          { regolite: 9700, vetro: 2100, acciaio: 830, titanio: 830, circuiti: 340, oro: 330, zarsite: 220 },
-          { regolite: 11600, vetro: 2550, acciaio: 1000, titanio: 1000, circuiti: 410, oro: 400, zarsite: 280 },
-          { regolite: 14000, vetro: 3100, acciaio: 1250, titanio: 1250, circuiti: 500, oro: 500, zarsite: 340 },
-          { regolite: 16800, vetro: 3800, acciaio: 1500, titanio: 1500, circuiti: 630, oro: 600, celle: 230, zarsite: 400 },
-          { regolite: 20100, vetro: 4600, acciaio: 1850, titanio: 1850, circuiti: 750, oro: 740, celle: 280, zarsite: 500 },
-          { regolite: 24200, vetro: 5650, acciaio: 2250, titanio: 2250, circuiti: 930, oro: 900, celle: 340, zarsite: 600 },
-          { regolite: 29000, vetro: 6850, acciaio: 2750, titanio: 2750, circuiti: 1100, oro: 1100, celle: 410, zarsite: 740 },
-          { regolite: 34900, vetro: 8400, acciaio: 3350, titanio: 3350, circuiti: 1400, oro: 1350, celle: 500, zarsite: 900 },
-          { regolite: 41800, vetro: 10200, acciaio: 4100, titanio: 4100, circuiti: 1700, oro: 1650, celle: 620, zarsite: 1100 }
+          { regolite: 7250, vetro: 1550, acciaio: 990, titanio: 610, circuiti: 250, oro: 240, zarsite: 160 },
+          { regolite: 8750, vetro: 1900, acciaio: 1200, titanio: 750, circuiti: 310, oro: 300, zarsite: 200 },
+          { regolite: 10400, vetro: 2300, acciaio: 1450, titanio: 900, circuiti: 370, oro: 360, zarsite: 250 },
+          { regolite: 12600, vetro: 2800, acciaio: 1800, titanio: 1100, circuiti: 450, oro: 450, zarsite: 310 },
+          { regolite: 15100, vetro: 3400, acciaio: 2150, titanio: 1350, circuiti: 570, oro: 540, celle: 210, zarsite: 360 },
+          { regolite: 18100, vetro: 4150, acciaio: 2650, titanio: 1650, circuiti: 680, oro: 670, celle: 250, zarsite: 450 },
+          { regolite: 21800, vetro: 5100, acciaio: 3250, titanio: 2000, circuiti: 840, oro: 810, celle: 310, zarsite: 540 },
+          { regolite: 26100, vetro: 6150, acciaio: 3950, titanio: 2500, circuiti: 990, oro: 990, celle: 370, zarsite: 670 },
+          { regolite: 31400, vetro: 7550, acciaio: 4800, titanio: 3000, circuiti: 1250, oro: 1200, celle: 450, zarsite: 810 },
+          { regolite: 37600, vetro: 9200, acciaio: 5900, titanio: 3700, circuiti: 1550, oro: 1500, celle: 560, zarsite: 990 }
         ],
         tempi: [5, 15, 30, 45, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         orti: [2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11]      // quanti orti ha a ogni livello
@@ -238,16 +238,16 @@
           { regolite: 10500, titanio: 660, circuiti: 450, zarsite: 55 },
           { regolite: 13500, titanio: 900, circuiti: 620, zarsite: 80 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { regolite: 16200, acciaio: 1100, titanio: 1100, circuiti: 460, oro: 440, zarsite: 200 },
-          { regolite: 19400, acciaio: 1350, titanio: 1350, circuiti: 550, oro: 540, zarsite: 240 },
-          { regolite: 23300, acciaio: 1650, titanio: 1650, circuiti: 690, oro: 660, zarsite: 300 },
-          { regolite: 28000, acciaio: 2000, titanio: 2000, circuiti: 810, oro: 800, zarsite: 360 },
-          { regolite: 33600, acciaio: 2450, titanio: 2450, circuiti: 1000, oro: 980, celle: 370, zarsite: 440 },
-          { regolite: 40300, acciaio: 2950, titanio: 2950, circuiti: 1250, oro: 1200, celle: 440, zarsite: 520 },
-          { regolite: 48400, acciaio: 3600, titanio: 3600, circuiti: 1500, oro: 1450, celle: 540, zarsite: 640 },
-          { regolite: 58000, acciaio: 4400, titanio: 4400, circuiti: 1850, oro: 1750, celle: 660, zarsite: 780 },
-          { regolite: 69700, acciaio: 5400, titanio: 5400, circuiti: 2200, oro: 2150, celle: 810, zarsite: 960 },
-          { regolite: 83600, acciaio: 6550, titanio: 6550, circuiti: 2750, oro: 2600, celle: 980, zarsite: 1150 }
+          { regolite: 11700, vetro: 790, acciaio: 1300, titanio: 790, circuiti: 330, oro: 320, zarsite: 140 },
+          { regolite: 14000, vetro: 960, acciaio: 1550, titanio: 960, circuiti: 400, oro: 390, zarsite: 180 },
+          { regolite: 16800, vetro: 1200, acciaio: 1900, titanio: 1200, circuiti: 500, oro: 470, zarsite: 220 },
+          { regolite: 20200, vetro: 1450, acciaio: 2300, titanio: 1450, circuiti: 580, oro: 580, zarsite: 260 },
+          { regolite: 24200, vetro: 1750, acciaio: 2800, titanio: 1750, circuiti: 720, oro: 700, celle: 260, zarsite: 320 },
+          { regolite: 29000, vetro: 2100, acciaio: 3400, titanio: 2100, circuiti: 880, oro: 880, celle: 320, zarsite: 380 },
+          { regolite: 34900, vetro: 2600, acciaio: 4150, titanio: 2600, circuiti: 1100, oro: 1050, celle: 390, zarsite: 460 },
+          { regolite: 41800, vetro: 3150, acciaio: 5100, titanio: 3150, circuiti: 1300, oro: 1300, celle: 470, zarsite: 560 },
+          { regolite: 50200, vetro: 3900, acciaio: 6250, titanio: 3900, circuiti: 1600, oro: 1550, celle: 580, zarsite: 690 },
+          { regolite: 60200, vetro: 4700, acciaio: 7550, titanio: 4700, circuiti: 2000, oro: 1900, celle: 700, zarsite: 840 }
         ],
         tempi: [60, 60, 70, 80, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         rotte:    [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5],                          // il Molo di Casa: quanti asteroidi può collegare
@@ -270,16 +270,16 @@
           { regolite: 3900, titanio: 250, circuiti: 170, zarsite: 30 },
           { regolite: 7000, titanio: 500, circuiti: 310, zarsite: 65 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { regolite: 8450, acciaio: 610, titanio: 610, circuiti: 230, oro: 240, zarsite: 160 },
-          { regolite: 10100, acciaio: 740, titanio: 740, circuiti: 280, oro: 300, zarsite: 190 },
-          { regolite: 12100, acciaio: 910, titanio: 910, circuiti: 340, oro: 360, zarsite: 240 },
-          { regolite: 14500, acciaio: 1100, titanio: 1100, circuiti: 410, oro: 440, zarsite: 280 },
-          { regolite: 17400, acciaio: 1350, titanio: 1350, circuiti: 500, oro: 540, celle: 200, zarsite: 360 },
-          { regolite: 20900, acciaio: 1650, titanio: 1650, circuiti: 600, oro: 660, celle: 250, zarsite: 420 },
-          { regolite: 25100, acciaio: 2000, titanio: 2000, circuiti: 750, oro: 800, celle: 300, zarsite: 520 },
-          { regolite: 30100, acciaio: 2450, titanio: 2450, circuiti: 900, oro: 980, celle: 370, zarsite: 640 },
-          { regolite: 36100, acciaio: 3000, titanio: 3000, circuiti: 1100, oro: 1200, celle: 450, zarsite: 780 },
-          { regolite: 43400, acciaio: 3650, titanio: 3650, circuiti: 1350, oro: 1450, celle: 550, zarsite: 940 }
+          { regolite: 7600, vetro: 550, acciaio: 880, titanio: 550, circuiti: 210, oro: 220, zarsite: 140 },
+          { regolite: 9100, vetro: 670, acciaio: 1100, titanio: 670, circuiti: 250, oro: 270, zarsite: 170 },
+          { regolite: 10900, vetro: 820, acciaio: 1300, titanio: 820, circuiti: 310, oro: 320, zarsite: 220 },
+          { regolite: 13000, vetro: 990, acciaio: 1600, titanio: 990, circuiti: 370, oro: 400, zarsite: 250 },
+          { regolite: 15700, vetro: 1200, acciaio: 1950, titanio: 1200, circuiti: 450, oro: 490, celle: 180, zarsite: 320 },
+          { regolite: 18800, vetro: 1500, acciaio: 2400, titanio: 1500, circuiti: 540, oro: 590, celle: 220, zarsite: 380 },
+          { regolite: 22600, vetro: 1800, acciaio: 2900, titanio: 1800, circuiti: 680, oro: 720, celle: 270, zarsite: 470 },
+          { regolite: 27100, vetro: 2200, acciaio: 3500, titanio: 2200, circuiti: 810, oro: 880, celle: 330, zarsite: 580 },
+          { regolite: 32500, vetro: 2700, acciaio: 4300, titanio: 2700, circuiti: 990, oro: 1100, celle: 400, zarsite: 700 },
+          { regolite: 39100, vetro: 3300, acciaio: 5250, titanio: 3300, circuiti: 1200, oro: 1300, celle: 500, zarsite: 850 }
         ],
         tempi: [6, 15, 30, 45, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         letti: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
@@ -300,16 +300,16 @@
           { regolite: 4200, titanio: 340, circuiti: 200, zarsite: 35 },
           { regolite: 7650, titanio: 630, circuiti: 380, zarsite: 75 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { regolite: 9150, acciaio: 770, titanio: 770, circuiti: 280, oro: 310, zarsite: 180 },
-          { regolite: 11000, acciaio: 940, titanio: 940, circuiti: 340, oro: 380, zarsite: 220 },
-          { regolite: 13200, acciaio: 1150, titanio: 1150, circuiti: 410, oro: 460, zarsite: 280 },
-          { regolite: 15900, acciaio: 1400, titanio: 1400, circuiti: 500, oro: 560, zarsite: 340 },
-          { regolite: 19000, acciaio: 1700, titanio: 1700, circuiti: 630, oro: 680, celle: 260, zarsite: 400 },
-          { regolite: 22900, acciaio: 2100, titanio: 2100, circuiti: 750, oro: 840, celle: 320, zarsite: 500 },
-          { regolite: 27400, acciaio: 2550, titanio: 2550, circuiti: 930, oro: 1000, celle: 380, zarsite: 600 },
-          { regolite: 32900, acciaio: 3100, titanio: 3100, circuiti: 1100, oro: 1250, celle: 470, zarsite: 740 },
-          { regolite: 39400, acciaio: 3750, titanio: 3750, circuiti: 1400, oro: 1500, celle: 560, zarsite: 900 },
-          { regolite: 47400, acciaio: 4600, titanio: 4600, circuiti: 1700, oro: 1850, celle: 690, zarsite: 1100 }
+          { regolite: 8250, vetro: 690, acciaio: 1100, titanio: 690, circuiti: 250, oro: 280, zarsite: 160 },
+          { regolite: 9900, vetro: 850, acciaio: 1350, titanio: 850, circuiti: 310, oro: 340, zarsite: 200 },
+          { regolite: 11900, vetro: 1050, acciaio: 1650, titanio: 1050, circuiti: 370, oro: 410, zarsite: 250 },
+          { regolite: 14300, vetro: 1250, acciaio: 2000, titanio: 1250, circuiti: 450, oro: 500, zarsite: 310 },
+          { regolite: 17100, vetro: 1550, acciaio: 2450, titanio: 1550, circuiti: 570, oro: 610, celle: 230, zarsite: 360 },
+          { regolite: 20600, vetro: 1900, acciaio: 3000, titanio: 1900, circuiti: 680, oro: 760, celle: 290, zarsite: 450 },
+          { regolite: 24700, vetro: 2300, acciaio: 3700, titanio: 2300, circuiti: 840, oro: 900, celle: 340, zarsite: 540 },
+          { regolite: 29600, vetro: 2800, acciaio: 4450, titanio: 2800, circuiti: 990, oro: 1100, celle: 420, zarsite: 670 },
+          { regolite: 35500, vetro: 3400, acciaio: 5400, titanio: 3400, circuiti: 1250, oro: 1350, celle: 500, zarsite: 810 },
+          { regolite: 42700, vetro: 4150, acciaio: 6600, titanio: 4150, circuiti: 1550, oro: 1650, celle: 620, zarsite: 990 }
         ],
         tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6, 5, 5.4, 5.8, 6.2, 6.6, 7, 7.4, 7.8, 8.2, 8.6]
@@ -329,16 +329,16 @@
           { regolite: 4800, titanio: 310, circuiti: 140 },
           { regolite: 8550, titanio: 600, circuiti: 280, zarsite: 50 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { regolite: 10300, acciaio: 730, titanio: 730, circuiti: 200, oro: 290, zarsite: 120 },
-          { regolite: 12400, acciaio: 890, titanio: 890, circuiti: 250, oro: 360, zarsite: 150 },
-          { regolite: 14800, acciaio: 1100, titanio: 1100, circuiti: 310, oro: 440, zarsite: 180 },
-          { regolite: 17800, acciaio: 1350, titanio: 1350, circuiti: 370, oro: 540, zarsite: 220 },
-          { regolite: 21400, acciaio: 1600, titanio: 1600, circuiti: 460, oro: 640, celle: 240, zarsite: 280 },
-          { regolite: 25600, acciaio: 2000, titanio: 2000, circuiti: 550, oro: 800, celle: 300, zarsite: 320 },
-          { regolite: 30700, acciaio: 2400, titanio: 2400, circuiti: 690, oro: 960, celle: 360, zarsite: 400 },
-          { regolite: 36900, acciaio: 2950, titanio: 2950, circuiti: 810, oro: 1200, celle: 440, zarsite: 500 },
-          { regolite: 44200, acciaio: 3600, titanio: 3600, circuiti: 1000, oro: 1450, celle: 540, zarsite: 600 },
-          { regolite: 53100, acciaio: 4400, titanio: 4400, circuiti: 1250, oro: 1750, celle: 660, zarsite: 740 }
+          { regolite: 9250, vetro: 660, acciaio: 1050, titanio: 660, circuiti: 180, oro: 260, zarsite: 110 },
+          { regolite: 11200, vetro: 800, acciaio: 1250, titanio: 800, circuiti: 220, oro: 320, zarsite: 140 },
+          { regolite: 13300, vetro: 990, acciaio: 1600, titanio: 990, circuiti: 280, oro: 400, zarsite: 160 },
+          { regolite: 16000, vetro: 1200, acciaio: 1950, titanio: 1200, circuiti: 330, oro: 490, zarsite: 200 },
+          { regolite: 19300, vetro: 1450, acciaio: 2300, titanio: 1450, circuiti: 410, oro: 580, celle: 220, zarsite: 250 },
+          { regolite: 23000, vetro: 1800, acciaio: 2900, titanio: 1800, circuiti: 500, oro: 720, celle: 270, zarsite: 290 },
+          { regolite: 27600, vetro: 2150, acciaio: 3450, titanio: 2150, circuiti: 620, oro: 860, celle: 320, zarsite: 360 },
+          { regolite: 33200, vetro: 2650, acciaio: 4250, titanio: 2650, circuiti: 730, oro: 1100, celle: 400, zarsite: 450 },
+          { regolite: 39800, vetro: 3250, acciaio: 5200, titanio: 3250, circuiti: 900, oro: 1300, celle: 490, zarsite: 540 },
+          { regolite: 47800, vetro: 3950, acciaio: 6350, titanio: 3950, circuiti: 1100, oro: 1600, celle: 590, zarsite: 670 }
         ],
         tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         capienza: [60, 130, 210, 300, 1450, 2150, 3200, 4550, 6150, 8200, 10700, 13900, 18000, 23400, 30400, 39600, 51500, 66900, 87000, 113000]      // spazio in più per ogni risorsa
@@ -359,16 +359,16 @@
           { regolite: 4600, titanio: 360, circuiti: 220, zarsite: 35 },
           { regolite: 8050, titanio: 700, circuiti: 450, zarsite: 75 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { regolite: 9700, acciaio: 850, titanio: 850, circuiti: 330, oro: 340, zarsite: 180 },
-          { regolite: 11600, acciaio: 1050, titanio: 1050, circuiti: 400, oro: 420, zarsite: 220 },
-          { regolite: 13900, acciaio: 1250, titanio: 1250, circuiti: 490, oro: 500, zarsite: 280 },
-          { regolite: 16700, acciaio: 1550, titanio: 1550, circuiti: 600, oro: 620, zarsite: 340 },
-          { regolite: 20100, acciaio: 1900, titanio: 1900, circuiti: 720, oro: 760, celle: 290, zarsite: 400 },
-          { regolite: 24100, acciaio: 2300, titanio: 2300, circuiti: 900, oro: 920, celle: 350, zarsite: 500 },
-          { regolite: 28900, acciaio: 2800, titanio: 2800, circuiti: 1100, oro: 1100, celle: 420, zarsite: 600 },
-          { regolite: 34700, acciaio: 3450, titanio: 3450, circuiti: 1300, oro: 1400, celle: 520, zarsite: 740 },
-          { regolite: 41600, acciaio: 4200, titanio: 4200, circuiti: 1600, oro: 1700, celle: 630, zarsite: 900 },
-          { regolite: 50000, acciaio: 5100, titanio: 5100, circuiti: 2000, oro: 2050, celle: 770, zarsite: 1100 }
+          { regolite: 8750, vetro: 760, acciaio: 1200, titanio: 760, circuiti: 300, oro: 310, zarsite: 160 },
+          { regolite: 10400, vetro: 940, acciaio: 1550, titanio: 940, circuiti: 360, oro: 380, zarsite: 200 },
+          { regolite: 12500, vetro: 1100, acciaio: 1800, titanio: 1100, circuiti: 440, oro: 450, zarsite: 250 },
+          { regolite: 15000, vetro: 1400, acciaio: 2250, titanio: 1400, circuiti: 540, oro: 560, zarsite: 310 },
+          { regolite: 18100, vetro: 1700, acciaio: 2750, titanio: 1700, circuiti: 650, oro: 680, celle: 260, zarsite: 360 },
+          { regolite: 21700, vetro: 2050, acciaio: 3350, titanio: 2050, circuiti: 810, oro: 830, celle: 320, zarsite: 450 },
+          { regolite: 26000, vetro: 2500, acciaio: 4050, titanio: 2500, circuiti: 990, oro: 990, celle: 380, zarsite: 540 },
+          { regolite: 31200, vetro: 3100, acciaio: 4950, titanio: 3100, circuiti: 1150, oro: 1250, celle: 470, zarsite: 670 },
+          { regolite: 37400, vetro: 3800, acciaio: 6050, titanio: 3800, circuiti: 1450, oro: 1550, celle: 570, zarsite: 810 },
+          { regolite: 45000, vetro: 4600, acciaio: 7350, titanio: 4600, circuiti: 1800, oro: 1850, celle: 690, zarsite: 990 }
         ],
         tempi: [12, 20, 35, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6, 5, 5.4, 5.8, 6.2, 6.6, 7, 7.4, 7.8, 8.2, 8.6],
@@ -390,16 +390,16 @@
           { regolite: 4800, titanio: 390, circuiti: 340, zarsite: 40 },
           { regolite: 7650, titanio: 700, circuiti: 560, zarsite: 100 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { regolite: 9150, acciaio: 850, titanio: 850, circuiti: 410, oro: 340, zarsite: 240 },
-          { regolite: 11000, acciaio: 1050, titanio: 1050, circuiti: 500, oro: 420, zarsite: 300 },
-          { regolite: 13200, acciaio: 1250, titanio: 1250, circuiti: 600, oro: 500, zarsite: 360 },
-          { regolite: 15900, acciaio: 1550, titanio: 1550, circuiti: 750, oro: 620, zarsite: 440 },
-          { regolite: 19000, acciaio: 1900, titanio: 1900, circuiti: 900, oro: 760, celle: 290, zarsite: 540 },
-          { regolite: 22900, acciaio: 2300, titanio: 2300, circuiti: 1100, oro: 920, celle: 350, zarsite: 660 },
-          { regolite: 27400, acciaio: 2800, titanio: 2800, circuiti: 1350, oro: 1100, celle: 420, zarsite: 800 },
-          { regolite: 32900, acciaio: 3450, titanio: 3450, circuiti: 1650, oro: 1400, celle: 520, zarsite: 980 },
-          { regolite: 39400, acciaio: 4200, titanio: 4200, circuiti: 2000, oro: 1700, celle: 630, zarsite: 1200 },
-          { regolite: 47400, acciaio: 5100, titanio: 5100, circuiti: 2450, oro: 2050, celle: 770, zarsite: 1450 }
+          { regolite: 8250, vetro: 760, acciaio: 1200, titanio: 760, circuiti: 370, oro: 310, zarsite: 220 },
+          { regolite: 9900, vetro: 940, acciaio: 1550, titanio: 940, circuiti: 450, oro: 380, zarsite: 270 },
+          { regolite: 11900, vetro: 1100, acciaio: 1800, titanio: 1100, circuiti: 540, oro: 450, zarsite: 320 },
+          { regolite: 14300, vetro: 1400, acciaio: 2250, titanio: 1400, circuiti: 680, oro: 560, zarsite: 400 },
+          { regolite: 17100, vetro: 1700, acciaio: 2750, titanio: 1700, circuiti: 810, oro: 680, celle: 260, zarsite: 490 },
+          { regolite: 20600, vetro: 2050, acciaio: 3350, titanio: 2050, circuiti: 990, oro: 830, celle: 320, zarsite: 590 },
+          { regolite: 24700, vetro: 2500, acciaio: 4050, titanio: 2500, circuiti: 1200, oro: 990, celle: 380, zarsite: 720 },
+          { regolite: 29600, vetro: 3100, acciaio: 4950, titanio: 3100, circuiti: 1500, oro: 1250, celle: 470, zarsite: 880 },
+          { regolite: 35500, vetro: 3800, acciaio: 6050, titanio: 3800, circuiti: 1800, oro: 1550, celle: 570, zarsite: 1100 },
+          { regolite: 42700, vetro: 4600, acciaio: 7350, titanio: 4600, circuiti: 2200, oro: 1850, celle: 690, zarsite: 1300 }
         ],
         tempi: [30, 30, 40, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         ciclo: [6, 5.4, 4.8, 4.3, 3.8, 3.4, 3, 2.7, 2.4, 2.2, 2.07, 1.94, 1.83, 1.72, 1.61, 1.52, 1.43, 1.34, 1.26, 1.18]      // secondi per 1 dato, per ogni lavoratore
@@ -420,16 +420,16 @@
           { regolite: 4800, titanio: 340, circuiti: 220, zarsite: 35 },
           { regolite: 7650, titanio: 600, circuiti: 410, zarsite: 75 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { regolite: 9150, acciaio: 730, titanio: 730, circuiti: 300, oro: 290, zarsite: 180 },
-          { regolite: 11000, acciaio: 890, titanio: 890, circuiti: 370, oro: 360, zarsite: 220 },
-          { regolite: 13200, acciaio: 1100, titanio: 1100, circuiti: 440, oro: 440, zarsite: 280 },
-          { regolite: 15900, acciaio: 1350, titanio: 1350, circuiti: 550, oro: 540, zarsite: 340 },
-          { regolite: 19000, acciaio: 1600, titanio: 1600, circuiti: 660, oro: 640, celle: 240, zarsite: 400 },
-          { regolite: 22900, acciaio: 2000, titanio: 2000, circuiti: 810, oro: 800, celle: 300, zarsite: 500 },
-          { regolite: 27400, acciaio: 2400, titanio: 2400, circuiti: 990, oro: 960, celle: 360, zarsite: 600 },
-          { regolite: 32900, acciaio: 2950, titanio: 2950, circuiti: 1200, oro: 1200, celle: 440, zarsite: 740 },
-          { regolite: 39400, acciaio: 3600, titanio: 3600, circuiti: 1450, oro: 1450, celle: 540, zarsite: 900 },
-          { regolite: 47400, acciaio: 4400, titanio: 4400, circuiti: 1800, oro: 1750, celle: 660, zarsite: 1100 }
+          { regolite: 8250, vetro: 660, acciaio: 1050, titanio: 660, circuiti: 270, oro: 260, zarsite: 160 },
+          { regolite: 9900, vetro: 800, acciaio: 1250, titanio: 800, circuiti: 330, oro: 320, zarsite: 200 },
+          { regolite: 11900, vetro: 990, acciaio: 1600, titanio: 990, circuiti: 400, oro: 400, zarsite: 250 },
+          { regolite: 14300, vetro: 1200, acciaio: 1950, titanio: 1200, circuiti: 500, oro: 490, zarsite: 310 },
+          { regolite: 17100, vetro: 1450, acciaio: 2300, titanio: 1450, circuiti: 590, oro: 580, celle: 220, zarsite: 360 },
+          { regolite: 20600, vetro: 1800, acciaio: 2900, titanio: 1800, circuiti: 730, oro: 720, celle: 270, zarsite: 450 },
+          { regolite: 24700, vetro: 2150, acciaio: 3450, titanio: 2150, circuiti: 890, oro: 860, celle: 320, zarsite: 540 },
+          { regolite: 29600, vetro: 2650, acciaio: 4250, titanio: 2650, circuiti: 1100, oro: 1100, celle: 400, zarsite: 670 },
+          { regolite: 35500, vetro: 3250, acciaio: 5200, titanio: 3250, circuiti: 1300, oro: 1300, celle: 490, zarsite: 810 },
+          { regolite: 42700, vetro: 3950, acciaio: 6350, titanio: 3950, circuiti: 1600, oro: 1600, celle: 590, zarsite: 990 }
         ],
         tempi: [40, 30, 40, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         orti: [3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11]
@@ -449,16 +449,16 @@
           { titanio: 620, circuiti: 730, zarsite: 55 },
           { titanio: 950, circuiti: 1050, zarsite: 100 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { acciaio: 1150, titanio: 1150, circuiti: 780, oro: 460, zarsite: 240 },
-          { acciaio: 1400, titanio: 1400, circuiti: 930, oro: 560, zarsite: 300 },
-          { acciaio: 1750, titanio: 1750, circuiti: 1150, oro: 700, zarsite: 360 },
-          { acciaio: 2100, titanio: 2100, circuiti: 1400, oro: 840, zarsite: 440 },
-          { acciaio: 2550, titanio: 2550, circuiti: 1700, oro: 1000, celle: 380, zarsite: 540 },
-          { acciaio: 3150, titanio: 3150, circuiti: 2050, oro: 1250, celle: 470, zarsite: 660 },
-          { acciaio: 3800, titanio: 3800, circuiti: 2500, oro: 1500, celle: 570, zarsite: 800 },
-          { acciaio: 4650, titanio: 4650, circuiti: 3100, oro: 1850, celle: 700, zarsite: 980 },
-          { acciaio: 5700, titanio: 5700, circuiti: 3800, oro: 2300, celle: 860, zarsite: 1200 },
-          { acciaio: 6950, titanio: 6950, circuiti: 4600, oro: 2800, celle: 1050, zarsite: 1450 }
+          { vetro: 1050, acciaio: 1650, titanio: 1050, circuiti: 700, oro: 410, zarsite: 220 },
+          { vetro: 1250, acciaio: 2000, titanio: 1250, circuiti: 840, oro: 500, zarsite: 270 },
+          { vetro: 1600, acciaio: 2500, titanio: 1600, circuiti: 1050, oro: 630, zarsite: 320 },
+          { vetro: 1900, acciaio: 3000, titanio: 1900, circuiti: 1250, oro: 760, zarsite: 400 },
+          { vetro: 2300, acciaio: 3700, titanio: 2300, circuiti: 1550, oro: 900, celle: 340, zarsite: 490 },
+          { vetro: 2850, acciaio: 4550, titanio: 2850, circuiti: 1850, oro: 1100, celle: 420, zarsite: 590 },
+          { vetro: 3400, acciaio: 5500, titanio: 3400, circuiti: 2250, oro: 1350, celle: 510, zarsite: 720 },
+          { vetro: 4200, acciaio: 6700, titanio: 4200, circuiti: 2800, oro: 1650, celle: 630, zarsite: 880 },
+          { vetro: 5150, acciaio: 8200, titanio: 5150, circuiti: 3400, oro: 2050, celle: 770, zarsite: 1100 },
+          { vetro: 6250, acciaio: 10000, titanio: 6250, circuiti: 4150, oro: 2500, celle: 940, zarsite: 1300 }
         ],
         tempi: [60, 40, 50, 60, 70, 80, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         robot: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32]       // quanti robot dà a ogni livello
@@ -479,16 +479,16 @@
           { titanio: 220, circuiti: 130, zarsite: 17 },
           { titanio: 410, circuiti: 240, zarsite: 35 },
           // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
-          { acciaio: 500, titanio: 500, circuiti: 170, oro: 200, zarsite: 90 },
-          { acciaio: 610, titanio: 610, circuiti: 220, oro: 240, zarsite: 100 },
-          { acciaio: 740, titanio: 740, circuiti: 260, oro: 300, zarsite: 130 },
-          { acciaio: 910, titanio: 910, circuiti: 320, oro: 360, zarsite: 160 },
-          { acciaio: 1100, titanio: 1100, circuiti: 390, oro: 440, celle: 170, zarsite: 190 },
-          { acciaio: 1350, titanio: 1350, circuiti: 470, oro: 540, celle: 200, zarsite: 240 },
-          { acciaio: 1650, titanio: 1650, circuiti: 580, oro: 660, celle: 250, zarsite: 280 },
-          { acciaio: 2000, titanio: 2000, circuiti: 720, oro: 800, celle: 300, zarsite: 340 },
-          { acciaio: 2450, titanio: 2450, circuiti: 870, oro: 980, celle: 370, zarsite: 420 },
-          { acciaio: 3000, titanio: 3000, circuiti: 1050, oro: 1200, celle: 450, zarsite: 520 }
+          { vetro: 450, acciaio: 720, titanio: 450, circuiti: 150, oro: 180, zarsite: 80 },
+          { vetro: 550, acciaio: 880, titanio: 550, circuiti: 200, oro: 220, zarsite: 90 },
+          { vetro: 670, acciaio: 1100, titanio: 670, circuiti: 230, oro: 270, zarsite: 120 },
+          { vetro: 820, acciaio: 1300, titanio: 820, circuiti: 290, oro: 320, zarsite: 140 },
+          { vetro: 990, acciaio: 1600, titanio: 990, circuiti: 350, oro: 400, celle: 150, zarsite: 170 },
+          { vetro: 1200, acciaio: 1950, titanio: 1200, circuiti: 420, oro: 490, celle: 180, zarsite: 220 },
+          { vetro: 1500, acciaio: 2400, titanio: 1500, circuiti: 520, oro: 590, celle: 220, zarsite: 250 },
+          { vetro: 1800, acciaio: 2900, titanio: 1800, circuiti: 650, oro: 720, celle: 270, zarsite: 310 },
+          { vetro: 2200, acciaio: 3500, titanio: 2200, circuiti: 780, oro: 880, celle: 330, zarsite: 380 },
+          { vetro: 2700, acciaio: 4300, titanio: 2700, circuiti: 940, oro: 1100, celle: 400, zarsite: 470 }
         ],
         tempi: [8, 20, 35, 50, 60, 70, 80, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         ciclo: [3, 2.15, 1.65, 1.35, 1.15, 1, 0.88, 0.79, 0.71, 0.65, 0.6, 0.56, 0.52, 0.48, 0.45, 0.43, 0.41, 0.38, 0.37, 0.35]     // secondi per estrarre 1 pezzo, per ogni lavoratore (a parità di livello 2 trivelle danno quello che fonde 1 fonderia)
@@ -525,7 +525,7 @@
         { id: 'vetro',   nome: 'Vetro',               da: { silicio: 2 },            a: { vetro: 1 },   tempo: 3 },
         { id: 'acciaio', nome: 'Acciaio',             da: { ferro: 1, regolite: 2 }, a: { acciaio: 1 }, tempo: 5, nucleo: 5 },
         { id: 'titanio', nome: 'Lingotto di titanio', da: { titanioGrezzo: 2 },      a: { titanio: 1 }, tempo: 6, nucleo: 6 },
-        { id: 'oro',     nome: 'Lingotto d\'oro',     da: { aurite: 2 },             a: { oro: 1 },     tempo: 6, nucleo: 10 }
+        { id: 'oro',     nome: 'Lingotto d\'oro',     da: { aurite: 2, ghiaccio: 3 }, a: { oro: 1 },   tempo: 6, nucleo: 10 }
       ],
       officina: [
         { id: 'componenti', nome: 'Componenti', da: { ferro: 1, rame: 1 },  a: { componenti: 1 }, tempo: 8 },
@@ -533,6 +533,9 @@
         { id: 'celle',      nome: 'Celle di energia', da: { tizzonite: 1, acciaio: 2, zarsite: 1 }, a: { celle: 1 }, tempo: 12, nucleo: 12 }
       ]
     },
+
+    /* Una ricetta che usa il ghiaccio (l'oro) non tocca mai quello che serve alle piante:
+       le macchine lasciano in magazzino il ghiaccio per riseminare tutti gli orti. */
 
     /* Le macchine con un colono si fermano quando hai già abbastanza pezzi,
        così non consumano tutto il materiale. Questi sono i limiti tra cui
@@ -830,7 +833,7 @@
         tipo: 'trapano', n: 6, premio: { regolite: 2000 } },
       { id: 'b2', titolo: 'Pepite', testo: 'Nel cuore di Brina c\'è l\'aurite (puntini dorati). Portane a casa un po\'.',
         tipo: 'totale', ris: 'aurite', n: 40, premio: { aurite: 30 } },
-      { id: 'b3', titolo: 'Oro colato', testo: 'Nella Fonderia fondi l\'aurite: diventa oro.',
+      { id: 'b3', titolo: 'Oro colato', testo: 'Nella Fonderia fondi l\'aurite: diventa oro. Serve anche ghiaccio, per lavarla.',
         tipo: 'totale', ris: 'oro', n: 20, premio: { oro: 20 } },
       { id: 'b4', titolo: 'Il secondo Nucleo', testo: 'Porta il Nucleo al livello 11. Tutti gli edifici possono salire oltre il 10.',
         tipo: 'nucleo', n: 11, premio: { oro: 40 } },
@@ -856,10 +859,22 @@
         tipo: 'nucleo', n: 15, premio: { oro: 300 } },
       { id: 'b15', titolo: 'Forni da record', testo: 'Porta una Fonderia al livello 15.',
         tipo: 'edificio', edificio: 'fonderia', livello: 15, n: 1, premio: { zarsite: 200 } },
+      { id: 'c1', titolo: 'Orti di lusso', testo: 'Porta una Cupola al livello 12: ci cresce il riso di cometa.',
+        tipo: 'edificio', edificio: 'cupola', livello: 12, n: 1, premio: { ghiaccio: 2000 } },
+      { id: 'c2', titolo: 'Scaffali fino al soffitto', testo: 'Porta un Magazzino al livello 14.',
+        tipo: 'edificio', edificio: 'magazzino', livello: 14, n: 1, premio: { regolite: 20000 } },
+      { id: 'c3', titolo: 'Mani di precisione', testo: 'Porta un\'Officina al livello 14.',
+        tipo: 'edificio', edificio: 'officina', livello: 14, n: 1, premio: { circuiti: 500 } },
       { id: 'b16', titolo: 'Fiume di merci', testo: 'Fai arrivare a Casa mezzo milione di pezzi in tutto, con navicella e razzetti.',
         tipo: 'portati', n: 500000, premio: { celle: 100 } },
       { id: 'b17', titolo: 'Diciotto', testo: 'Porta il Nucleo al livello 18.',
         tipo: 'nucleo', n: 18, premio: { oro: 800 } },
+      { id: 'c4', titolo: 'Cervelloni', testo: 'Porta un Laboratorio al livello 16.',
+        tipo: 'edificio', edificio: 'laboratorio', livello: 16, n: 1, premio: { dati: 20000 } },
+      { id: 'c5', titolo: 'Fino al centro', testo: 'Porta una Trivella di Casa al livello 17.',
+        tipo: 'edificio', edificio: 'trivella', livello: 17, n: 1, premio: { titanio: 1000 } },
+      { id: 'c6', titolo: 'Un letto per tutti', testo: 'Porta un Alloggio al livello 16.',
+        tipo: 'edificio', edificio: 'alloggio', livello: 16, n: 1, premio: { cibo: 20000 } },
       { id: 'b18', titolo: 'Il Nucleo d\'oro', testo: 'Porta il Nucleo al livello 20: la cima del secondo blocco.',
         tipo: 'nucleo', n: 20, premio: { zarsite: 2000 } }
     ]

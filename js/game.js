@@ -188,6 +188,16 @@
   };
 
   G.haOrti = function (b) { return !!C.edifici[b.t].orti; };
+  /* il ghiaccio che serve per riseminare tutti gli orti: le macchine non lo toccano */
+  G.ghiaccioPerOrti = function (a) {
+    var n = 0;
+    for (var i = 0; i < a.edifici.length; i++) {
+      var b = a.edifici[i];
+      if (!b.orti || b.lvl < 1) continue;
+      n += b.orti.length * ((C.colture[b.coltura || 'alga'].costo || {}).ghiaccio || 0);
+    }
+    return n;
+  };
   G.resa = function (id) { return Math.round(C.colture[id].resa * G.effetto('semi')); };       // sempre un numero intero
   G.ortoPronto = function (o) { return !!o.c && o.t >= C.colture[o.c].tempo; };
   G.ortiPronti = function (b) {
@@ -872,6 +882,7 @@
         if (!auto && !(b.q > 0)) { b.stato = 'ferma'; return; }
         var r = G.ricetta(b);
         if (!G.ha(a, r.da)) { b.stato = 'manca'; if (!auto) b.q = 0; return; }
+        if (auto && r.da.ghiaccio && (a.ris.ghiaccio || 0) < r.da.ghiaccio + G.ghiaccioPerOrti(a)) { b.stato = 'ghiaccio'; return; }      // quel ghiaccio è delle piante
         if (auto) {
           var cap = G.capienza(a), pieno = false, basta = false;
           for (var k in r.a) {
