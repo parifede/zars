@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.11',
+    versione: '0.12',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -68,8 +68,8 @@
       { nome: 'Trapano Mk1', potenza: 1, velocita: 1.0, coda: 3, estrae: 1 },
       { nome: 'Trapano Mk2', potenza: 2, velocita: 1.6, coda: 4, estrae: 1, costo: { ferro: 6 } },
       { nome: 'Trapano Mk3', potenza: 3, velocita: 2.4, coda: 5, estrae: 2, costo: { rame: 8, componenti: 6 } },
-      { nome: 'Trapano Mk4', potenza: 4, velocita: 3.4, coda: 6, estrae: 3, nucleo: 5, costo: { acciaio: 40, componenti: 50, vetro: 30 } },
-      { nome: 'Trapano Mk5', potenza: 5, velocita: 4.8, coda: 8, estrae: 4, nucleo: 7, costo: { acciaio: 80, titanio: 60, circuiti: 40 } }
+      { nome: 'Trapano Mk4', potenza: 4, velocita: 3.4, coda: 6, estrae: 3, nucleo: 5, costo: { acciaio: 55, componenti: 70, vetro: 40 } },
+      { nome: 'Trapano Mk5', potenza: 5, velocita: 4.8, coda: 8, estrae: 4, nucleo: 7, costo: { acciaio: 110, titanio: 85, circuiti: 55 } }
     ],
 
     /* ---------------- FILONI (i punti che non finiscono mai) ---------------- */
@@ -111,23 +111,23 @@
       { costo: { regolite: 100, ferro: 25, rame: 15, vetro: 10, componenti: 10, zarsite: 4, cibo: 60 }, tempo: 60,
         capienza: 320, bonus: 1.30,
         massimi: { cupola: 4, alloggio: 4, fonderia: 3, magazzino: 3, trivella: 9, officina: 2, hangar: 1 } },
-      { costo: { regolite: 320, ferro: 100, rame: 60, vetro: 50, componenti: 50, cibo: 250 }, tempo: 75,
-        capienza: 600, bonus: 1.40,
+      { costo: { regolite: 450, ferro: 140, rame: 85, vetro: 70, componenti: 70, cibo: 350 }, tempo: 75,
+        capienza: 840, bonus: 1.40,
         massimi: { cupola: 4, alloggio: 4, fonderia: 4, magazzino: 4, trivella: 10, officina: 2, hangar: 1, laboratorio: 1 } },
-      { costo: { regolite: 650, acciaio: 80, vetro: 100, componenti: 100, cibo: 520 }, tempo: 90,
-        capienza: 900, bonus: 1.50,
+      { costo: { regolite: 910, acciaio: 110, vetro: 140, componenti: 140, cibo: 730 }, tempo: 90,
+        capienza: 1250, bonus: 1.50,
         massimi: { cupola: 4, alloggio: 5, fonderia: 5, magazzino: 4, trivella: 11, officina: 3, hangar: 1, laboratorio: 1, serra: 1 } },
-      { costo: { regolite: 1250, acciaio: 200, titanio: 70, circuiti: 55, cibo: 980 }, tempo: 100,
-        capienza: 1300, bonus: 1.60,
+      { costo: { regolite: 1750, acciaio: 280, titanio: 100, circuiti: 75, cibo: 1350 }, tempo: 100,
+        capienza: 1800, bonus: 1.60,
         massimi: { cupola: 5, alloggio: 5, fonderia: 5, magazzino: 5, trivella: 12, officina: 3, hangar: 1, laboratorio: 1, serra: 1, robot: 1 } },
-      { costo: { regolite: 2250, acciaio: 390, titanio: 180, circuiti: 150, zarsite: 30, cibo: 1800 }, tempo: 110,
-        capienza: 1900, bonus: 1.75,
+      { costo: { regolite: 3150, acciaio: 550, titanio: 250, circuiti: 210, zarsite: 40, cibo: 2500 }, tempo: 110,
+        capienza: 2650, bonus: 1.75,
         massimi: { cupola: 5, alloggio: 6, fonderia: 6, magazzino: 6, trivella: 13, officina: 4, hangar: 1, laboratorio: 2, serra: 1, robot: 2 } },
-      { costo: { regolite: 3600, acciaio: 680, titanio: 390, circuiti: 330, zarsite: 75, cibo: 3000 }, tempo: 120,
-        capienza: 2800, bonus: 1.90,
+      { costo: { regolite: 5050, acciaio: 950, titanio: 550, circuiti: 460, zarsite: 100, cibo: 4200 }, tempo: 120,
+        capienza: 3900, bonus: 1.90,
         massimi: { cupola: 5, alloggio: 7, fonderia: 7, magazzino: 7, trivella: 14, officina: 4, hangar: 1, laboratorio: 2, serra: 2, robot: 2 } },
-      { costo: { regolite: 5700, acciaio: 1200, titanio: 750, circuiti: 680, zarsite: 180, cibo: 5250 }, tempo: 120,
-        capienza: 4000, bonus: 2.00,
+      { costo: { regolite: 8000, acciaio: 1700, titanio: 1050, circuiti: 950, zarsite: 250, cibo: 7350 }, tempo: 120,
+        capienza: 5600, bonus: 2.00,
         massimi: { cupola: 6, alloggio: 8, fonderia: 7, magazzino: 8, trivella: 14, officina: 5, hangar: 1, laboratorio: 2, serra: 2, robot: 3 } }
     ],
 
@@ -151,12 +151,12 @@
           { regolite: 25, ferro: 4 },
           { regolite: 50, vetro: 6 },
           { regolite: 90, vetro: 12, componenti: 6 },
-          { regolite: 380, vetro: 50, acciaio: 25 },
-          { regolite: 670, vetro: 100, acciaio: 55, circuiti: 17 },
-          { regolite: 1200, vetro: 180, acciaio: 110, titanio: 50 },
-          { regolite: 2150, vetro: 320, titanio: 110, circuiti: 70 },
-          { regolite: 3800, vetro: 560, titanio: 220, circuiti: 140, zarsite: 25 },
-          { regolite: 6750, vetro: 990, titanio: 400, circuiti: 270, zarsite: 55 }
+          { regolite: 530, vetro: 70, acciaio: 35 },
+          { regolite: 940, vetro: 140, acciaio: 75, circuiti: 25 },
+          { regolite: 1700, vetro: 250, acciaio: 150, titanio: 70 },
+          { regolite: 3000, vetro: 450, titanio: 150, circuiti: 100 },
+          { regolite: 5300, vetro: 780, titanio: 310, circuiti: 200, zarsite: 35 },
+          { regolite: 9450, vetro: 1400, titanio: 560, circuiti: 380, zarsite: 75 }
         ],
         tempi: [5, 15, 30, 45, 60, 75, 90, 100, 110, 120],
         orti: [2, 3, 4, 5, 5, 6, 6, 7, 7, 8]      // quanti orti ha a ogni livello
@@ -175,12 +175,12 @@
           { regolite: 30, ferro: 5 },
           { regolite: 60, ferro: 10, rame: 6 },
           { regolite: 100, vetro: 6, componenti: 8 },
-          { regolite: 400, ferro: 100, vetro: 40, acciaio: 20 },
-          { regolite: 700, acciaio: 55, componenti: 55 },
-          { regolite: 1300, acciaio: 110, componenti: 95, circuiti: 25 },
-          { regolite: 2250, acciaio: 220, titanio: 70, circuiti: 55 },
-          { regolite: 3900, titanio: 180, circuiti: 120, zarsite: 20 },
-          { regolite: 7000, titanio: 360, circuiti: 220, zarsite: 45 }
+          { regolite: 560, ferro: 140, vetro: 55, acciaio: 30 },
+          { regolite: 980, acciaio: 75, componenti: 75 },
+          { regolite: 1800, acciaio: 150, componenti: 130, circuiti: 35 },
+          { regolite: 3150, acciaio: 310, titanio: 100, circuiti: 75 },
+          { regolite: 5450, titanio: 250, circuiti: 170, zarsite: 30 },
+          { regolite: 9800, titanio: 500, circuiti: 310, zarsite: 65 }
         ],
         tempi: [6, 15, 30, 45, 60, 75, 90, 100, 110, 120],
         letti: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
@@ -194,12 +194,12 @@
           { regolite: 40, ferro: 8 },
           { regolite: 70, rame: 10 },
           { regolite: 110, componenti: 10 },
-          { regolite: 420, componenti: 50, acciaio: 30 },
-          { regolite: 760, acciaio: 85, vetro: 85 },
-          { regolite: 1400, acciaio: 160, titanio: 50 },
-          { regolite: 2450, titanio: 130, circuiti: 70 },
-          { regolite: 4200, titanio: 240, circuiti: 140, zarsite: 25 },
-          { regolite: 7650, titanio: 450, circuiti: 270, zarsite: 55 }
+          { regolite: 590, componenti: 70, acciaio: 40 },
+          { regolite: 1050, acciaio: 120, vetro: 120 },
+          { regolite: 1950, acciaio: 220, titanio: 70 },
+          { regolite: 3450, titanio: 180, circuiti: 100 },
+          { regolite: 5900, titanio: 340, circuiti: 200, zarsite: 35 },
+          { regolite: 10700, titanio: 630, circuiti: 380, zarsite: 75 }
         ],
         tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120],
         velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6]
@@ -212,15 +212,15 @@
           { regolite: 50, ferro: 10 },
           { regolite: 90, rame: 10 },
           { regolite: 140, componenti: 8 },
-          { regolite: 500, ferro: 150, acciaio: 25 },
-          { regolite: 900, acciaio: 85, vetro: 55 },
-          { regolite: 1600, acciaio: 180, componenti: 130 },
-          { regolite: 2800, acciaio: 320, titanio: 90 },
-          { regolite: 4800, titanio: 220, circuiti: 100 },
-          { regolite: 8550, titanio: 430, circuiti: 200, zarsite: 35 }
+          { regolite: 700, ferro: 210, acciaio: 35 },
+          { regolite: 1250, acciaio: 120, vetro: 75 },
+          { regolite: 2250, acciaio: 250, componenti: 180 },
+          { regolite: 3900, acciaio: 450, titanio: 130 },
+          { regolite: 6700, titanio: 310, circuiti: 140 },
+          { regolite: 12000, titanio: 600, circuiti: 280, zarsite: 50 }
         ],
         tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120],
-        capienza: [60, 130, 210, 300, 1050, 1550, 2300, 3250, 4400, 5850]      // spazio in più per ogni risorsa
+        capienza: [60, 130, 210, 300, 1450, 2150, 3200, 4550, 6150, 8200]      // spazio in più per ogni risorsa
       },
       officina: {
         nome: 'Officina', dove: 'grotta',
@@ -231,12 +231,12 @@
           { regolite: 60, ferro: 14, rame: 10 },
           { regolite: 90, rame: 14, vetro: 8 },
           { regolite: 130, vetro: 10, componenti: 14 },
-          { regolite: 480, vetro: 60, componenti: 60, acciaio: 25 },
-          { regolite: 840, acciaio: 85, componenti: 110 },
-          { regolite: 1500, acciaio: 160, circuiti: 40, titanio: 30 },
-          { regolite: 2650, titanio: 130, circuiti: 90 },
-          { regolite: 4600, titanio: 260, circuiti: 160, zarsite: 25 },
-          { regolite: 8100, titanio: 500, circuiti: 320, zarsite: 55 }
+          { regolite: 670, vetro: 85, componenti: 85, acciaio: 35 },
+          { regolite: 1200, acciaio: 120, componenti: 150 },
+          { regolite: 2100, acciaio: 220, circuiti: 55, titanio: 40 },
+          { regolite: 3700, titanio: 180, circuiti: 130 },
+          { regolite: 6450, titanio: 360, circuiti: 220, zarsite: 35 },
+          { regolite: 11300, titanio: 700, circuiti: 450, zarsite: 75 }
         ],
         tempi: [12, 20, 35, 50, 60, 75, 90, 100, 110, 120],
         velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6],
@@ -247,16 +247,16 @@
         desc: 'I coloni studiano e producono Dati. Con i Dati compri le ricerche.',
         lavoratori: [1, 1, 2, 2, 2, 2, 3, 3, 3, 3],
         costi: [
-          { regolite: 380, vetro: 50, componenti: 50, acciaio: 25 },
-          { regolite: 500, vetro: 75, componenti: 75 },
-          { regolite: 650, acciaio: 50, vetro: 100 },
-          { regolite: 820, acciaio: 75, componenti: 110 },
-          { regolite: 1050, acciaio: 110, vetro: 150 },
-          { regolite: 1500, acciaio: 170, circuiti: 40 },
-          { regolite: 2250, titanio: 80, circuiti: 80 },
-          { regolite: 3250, titanio: 160, circuiti: 140 },
-          { regolite: 4800, titanio: 280, circuiti: 240, zarsite: 30 },
-          { regolite: 7650, titanio: 500, circuiti: 400, zarsite: 70 }
+          { regolite: 530, vetro: 70, componenti: 70, acciaio: 35 },
+          { regolite: 700, vetro: 100, componenti: 100 },
+          { regolite: 910, acciaio: 70, vetro: 140 },
+          { regolite: 1150, acciaio: 100, componenti: 150 },
+          { regolite: 1450, acciaio: 150, vetro: 210 },
+          { regolite: 2100, acciaio: 240, circuiti: 55 },
+          { regolite: 3150, titanio: 110, circuiti: 110 },
+          { regolite: 4550, titanio: 220, circuiti: 200 },
+          { regolite: 6700, titanio: 390, circuiti: 340, zarsite: 40 },
+          { regolite: 10700, titanio: 700, circuiti: 560, zarsite: 100 }
         ],
         tempi: [30, 30, 40, 50, 60, 75, 90, 100, 110, 120],
         ciclo: [6, 5.4, 4.8, 4.3, 3.8, 3.4, 3, 2.7, 2.4, 2.2]      // secondi per 1 dato, per ogni lavoratore
@@ -266,16 +266,16 @@
         desc: 'Orti sotto le lampade, dentro la roccia. Funziona come una Cupola.',
         lavoratori: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         costi: [
-          { regolite: 560, vetro: 110, acciaio: 55, circuiti: 14 },
-          { regolite: 670, vetro: 140, acciaio: 70 },
-          { regolite: 810, vetro: 170, acciaio: 85 },
-          { regolite: 980, vetro: 210, componenti: 110 },
-          { regolite: 1200, vetro: 250, acciaio: 130 },
-          { regolite: 1500, vetro: 310, circuiti: 40 },
-          { regolite: 2250, vetro: 450, titanio: 65 },
-          { regolite: 3250, titanio: 130, circuiti: 90 },
-          { regolite: 4800, titanio: 240, circuiti: 160, zarsite: 25 },
-          { regolite: 7650, titanio: 430, circuiti: 290, zarsite: 55 }
+          { regolite: 780, vetro: 150, acciaio: 75, circuiti: 20 },
+          { regolite: 940, vetro: 200, acciaio: 100 },
+          { regolite: 1150, vetro: 240, acciaio: 120 },
+          { regolite: 1350, vetro: 290, componenti: 150 },
+          { regolite: 1700, vetro: 350, acciaio: 180 },
+          { regolite: 2100, vetro: 430, circuiti: 55 },
+          { regolite: 3150, vetro: 630, titanio: 90 },
+          { regolite: 4550, titanio: 180, circuiti: 130 },
+          { regolite: 6700, titanio: 340, circuiti: 220, zarsite: 35 },
+          { regolite: 10700, titanio: 600, circuiti: 410, zarsite: 75 }
         ],
         tempi: [40, 30, 40, 50, 60, 75, 90, 100, 110, 120],
         orti: [3, 4, 4, 5, 5, 6, 6, 7, 7, 8]
@@ -284,16 +284,16 @@
         nome: 'Stazione robot', dove: 'grotta',
         desc: 'Costruisce robot operai: lavorano come i coloni ma non mangiano.',
         costi: [
-          { acciaio: 190, componenti: 190, circuiti: 65, titanio: 50 },
-          { acciaio: 220, componenti: 220, circuiti: 80 },
-          { acciaio: 270, circuiti: 100, titanio: 65 },
-          { acciaio: 320, circuiti: 130, titanio: 90 },
-          { acciaio: 380, circuiti: 160, titanio: 120 },
-          { acciaio: 480, circuiti: 200, titanio: 150 },
-          { acciaio: 610, circuiti: 250, titanio: 190 },
-          { titanio: 290, circuiti: 360, zarsite: 20 },
-          { titanio: 440, circuiti: 520, zarsite: 40 },
-          { titanio: 680, circuiti: 760, zarsite: 70 }
+          { acciaio: 270, componenti: 270, circuiti: 90, titanio: 70 },
+          { acciaio: 310, componenti: 310, circuiti: 110 },
+          { acciaio: 380, circuiti: 140, titanio: 90 },
+          { acciaio: 450, circuiti: 180, titanio: 130 },
+          { acciaio: 530, circuiti: 220, titanio: 170 },
+          { acciaio: 670, circuiti: 280, titanio: 210 },
+          { acciaio: 850, circuiti: 350, titanio: 270 },
+          { titanio: 410, circuiti: 500, zarsite: 30 },
+          { titanio: 620, circuiti: 730, zarsite: 55 },
+          { titanio: 950, circuiti: 1050, zarsite: 100 }
         ],
         tempi: [60, 40, 50, 60, 70, 80, 90, 100, 110, 120],
         robot: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12]       // quanti robot dà a ogni livello
@@ -307,12 +307,12 @@
           { ferro: 12, rame: 4 },
           { rame: 12, componenti: 4 },
           { componenti: 12, vetro: 6 },
-          { componenti: 50, acciaio: 25 },
-          { acciaio: 60, vetro: 55, componenti: 55 },
-          { acciaio: 110, titanio: 30, circuiti: 16 },
-          { acciaio: 140, titanio: 80, circuiti: 45 },
-          { titanio: 160, circuiti: 90, zarsite: 12 },
-          { titanio: 290, circuiti: 170, zarsite: 25 }
+          { componenti: 70, acciaio: 35 },
+          { acciaio: 85, vetro: 75, componenti: 75 },
+          { acciaio: 150, titanio: 40, circuiti: 20 },
+          { acciaio: 200, titanio: 110, circuiti: 65 },
+          { titanio: 220, circuiti: 130, zarsite: 17 },
+          { titanio: 410, circuiti: 240, zarsite: 35 }
         ],
         tempi: [8, 20, 35, 50, 60, 70, 80, 90, 100, 110],
         ciclo: [3, 2.15, 1.65, 1.35, 1.15, 1, 0.88, 0.79, 0.71, 0.65]     // secondi per estrarre 1 pezzo, per ogni lavoratore (a parità di livello 2 trivelle danno quello che fonde 1 fonderia)

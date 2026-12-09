@@ -37,7 +37,7 @@ var BREVE = process.argv.indexOf('--breve') >= 0;
     d.costi.forEach(function (c, i) { per(c, k[Math.max(sb, i + 1) - 1]); });
     if (t === 'magazzino') d.capienza = d.capienza.map(function (v, i) { return Math.round(v * k[i]); });
   }
-  for (var id in C.ricerche) C.ricerche[id].costi.forEach(function (c, i) { per(c, k[C.laboratorioPerLivello[i] + 3] || k[9]); });
+  if (!process.env.ZARS_SCALA_SENZA_RICERCHE) for (var id in C.ricerche) C.ricerche[id].costi.forEach(function (c, i) { per(c, k[C.laboratorioPerLivello[i] + 3] || k[9]); });
   C.trapani.forEach(function (tr) { if (tr && tr.nucleo) per(tr.costo, k[tr.nucleo - 1]); });
 })();
 var GREZZE = { regolite: 1, ghiaccio: 1, ferroGrezzo: 1, rameGrezzo: 1, silicio: 1, titanioGrezzo: 1, zarsite: 1 };

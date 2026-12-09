@@ -253,7 +253,8 @@ const stato = (page, f) => page.evaluate(f);
   const libera = await stato(page, () => {
     const Z = ZARS, G = Z.Game, W = Z.World, a = G.A();
     G.trova(a, 'nucleo').lvl = 5;
-    for (const r in Z.CONFIG.risorse) { Z.state.scoperte[r] = true; a.ris[r] = 500; }
+    for (const r in Z.CONFIG.risorse) { Z.state.scoperte[r] = true; a.ris[r] = 900; }
+    a.ris.dati = 200;
     a.edifici.forEach(b => { b.w = 0; });
     G.trova(a, 'fonderia').lvl = 4;
     for (let y = 1; y < a.h; y++) for (let x = 0; x < a.w; x++) if (G.postoAdatto(a, 'laboratorio', x, y)) return { x, y };
