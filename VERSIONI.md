@@ -6,6 +6,46 @@ cosa devi sapere. La più recente è in alto.
 
 ---
 
+## 0.14 — Il secondo blocco: Nucleo dall'11 al 20 (prima stesura)
+
+**Perché:** "ogni strumento sempre più alto di livello, a blocchi di 10". Il primo blocco (1–10) si fa
+con quello che c'è a Casa; il secondo chiede minerali che stanno **solo lontano**, così la Cintura serve davvero.
+
+**Cosa c'è di nuovo**
+- **Nucleo fino al 20** e **tutti gli edifici fino al livello 20** (sopra il 10 il livello è scritto col numero).
+  Ogni livello costa circa il 22% in più del precedente; macchine e trivelle continuano ad andare più forte,
+  con più posti di lavoro (fino a 5 per edificio).
+- **Due minerali nuovi, che a Casa non esistono:**
+  - *Aurite* (pepite dorate): nel cuore di Brina e su Tizzone. Nella Fonderia diventa **oro**.
+  - *Tizzonite* (cristallo rosso): solo in fondo a Tizzone. In Officina, con acciaio e zarsite, diventa **celle di energia**.
+  L'oro serve da subito (livello 11), le celle dal 13 per il Nucleo e dal 15 per gli edifici.
+- **Tizzone**, il terzo asteroide (serve l'Hangar al livello 3): rame in superficie, aurite sotto, tizzonite in fondo.
+- **Trapano Mk6** (buca il cuore di Brina) e **Mk7** (buca la Brace di Tizzone).
+- **Ricerche fino al livello 10** per fonderie, officine, trivelle, spazio, cantieri, Briciola e archivio:
+  così i Dati servono fino in fondo. Quelle sul cibo restano a 5.
+- **Tre colture nuove** (Nucleo 12, 15, 18) e più Fonderie, Officine, Alloggi, Magazzini, Laboratori e Robot.
+- **18 obiettivi nuovi** dopo "Capolavoro", fino a "Il Nucleo d'oro" (livello 20).
+- Sul telefono il riquadro del Nucleo in alto è diventato un disegnino col numero, per far posto al tasto Mappa.
+
+**Come l'ho provato**
+- Giocatore automatico, partita intera fino al Nucleo 20: **8h24** (le prime 2h48 sono il blocco 1–10),
+  1181 acquisti (uno ogni 26 secondi), mai fame. Circa 25–35 minuti per livello nel secondo blocco.
+- Tabella dei rapporti anche per i livelli 11–20 (`node tools/rapporti.js 2`): 2 trivelle = 1 fonderia, sempre 1,00.
+- Prove delle regole (44) e prove nel browser: tutte passate.
+- Schermate di una partita al Nucleo 13 con tre asteroidi collegati: barra con 20 risorse, numeri dei livelli,
+  Tizzone, Laboratorio con le ricerche a 10 livelli.
+
+**Da sapere (è una prima stesura, i numeri vanno sentiti giocando)**
+- L'attesa più lunga è 5:57, una volta sola, prima del Nucleo 19. Le altre restano sotto i 4 minuti.
+- Nella prima versione dei costi il rame faceva da tappo (attese di 8–10 minuti, ferro e zarsite ammucchiati):
+  ho rifatto i costi perché usino anche acciaio e zarsite, e le celle non chiedono più circuiti.
+- Il giocatore automatico corre dritto agli obiettivi e lascia quasi tutti gli edifici al livello 10:
+  per questo a lui ghiaccio, silicio e Dati restano ammucchiati (ghiaccio 61%, silicio 55%, Dati 41% del tempo).
+  Chi migliora cupole e laboratori li consuma. Resta da verificare giocando davvero.
+- Nessuno l'ha ancora provato su un telefono vero.
+
+---
+
 ## 0.13 — La Cintura: mappa, navicella, moli e razzetti
 
 **Perché:** l'asteroide di Casa era finito (Briciola senza lavoro), avevi coloni e robot fermi e tutto

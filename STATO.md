@@ -4,10 +4,11 @@ Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 9 dicembre 2026
 **Due rami:** su `main` (il gioco che si apre da https://parifede.github.io/zars/) c'è la **0.11**.
-Sul ramo di prova `claude/fase-2` ci sono le versioni dopo, fino alla **0.13**: l'elenco, con cosa cambia
+Sul ramo di prova `claude/fase-2` ci sono le versioni dopo, fino alla **0.14**: l'elenco, con cosa cambia
 e come è stato provato, è in `VERSIONI.md`. Passano su `main` solo quando lo dici tu.
-**Siamo qui (ramo di prova):** versione 0.13 — è arrivata la **Fase 2, la Cintura**: mappa, navicella che
-vola, due asteroidi nuovi, stiva, moli, razzetti da carico e lavoratori in trasferta.
+**Siamo qui (ramo di prova):** versione 0.14 — dopo la **Fase 2, la Cintura** (0.13: mappa, navicella che
+vola, asteroidi nuovi, stiva, moli, razzetti da carico, lavoratori in trasferta) è arrivato il
+**secondo blocco di livelli** (0.14: Nucleo 11–20, oro e celle di energia, Tizzone, Trapani Mk6 e Mk7).
 **Prima di questo (su `main`):** versione 0.11. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
 ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
 Tutta la parte "tecnica" (tocchi, audio, grafica) è stata provata da te su iPhone e **confermata**.
@@ -91,6 +92,17 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - **Taccuino degli obiettivi:** la striscia dell'obiettivo occupava troppo. Ora c'è un tasto col taccuino
   accanto alla pausa: la apre e la chiude (c'è anche una X sulla striscia). Da chiusa, quando un obiettivo
   è pronto il tasto prende il bordo giallo e un numerino. La scelta resta salvata nella partita.
+
+**Il secondo blocco, Nucleo 11–20 (versione 0.14, sul ramo di prova — prima stesura)**
+- Regola: il blocco 1–10 si fa con Casa; il blocco 11–20 chiede **oro** (dall'aurite) e **celle di energia**
+  (tizzonite + acciaio + zarsite), che si trovano solo sugli altri asteroidi.
+- I numeri dei livelli 11–20 sono stati generati da quelli del livello 10 (costi +22% a livello, regolite +20%)
+  e poi scritti in `js/config.js` come numeri veri, ritoccabili a mano.
+- A parità di livello vale ancora 2 trivelle = 1 fonderia (controllo: `node tools/rapporti.js 2`).
+- Tizzone (Hangar 3, 100 s): rame, aurite, tizzonite. Trapano Mk6 (Nucleo 10) e Mk7 (Nucleo 12).
+- Ricerche a 10 livelli (non quelle sul cibo), Laboratori fino a 4, colture nuove al Nucleo 12, 15, 18.
+- Misure: giocatore automatico fino al Nucleo 20 in 8h24, 1181 acquisti, attesa più lunga 5:57, mai fame.
+- Da sentire giocando: il ritmo del blocco, e se ghiaccio, silicio e Dati restano ammucchiati.
 
 **Fase 2, la Cintura (versione 0.13, sul ramo di prova)**
 - L'idea: Casa resta il centro con tutti i macchinari; gli altri asteroidi sono **miniere** che la riforniscono.
@@ -214,9 +226,9 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 ## 4. Cosa manca (in ordine)
 
 1. **Portare su `main` le versioni del ramo di prova** (0.12 → 0.13), quando le hai provate e ti vanno.
-2. **Il secondo blocco di livelli** (Nucleo 11–20, "a blocchi di 10"): minerali nuovi che si trovano solo
-   lontano, ricette nuove, edifici che salgono oltre il 10, trapani Mk6 e Mk7 per il cuore di Brina,
-   un terzo asteroide ancora più lontano.
+2. **Rifinire il secondo blocco** (0.14 è una prima stesura): sentire il ritmo giocando, dare più uso a
+   ghiaccio, silicio e Dati nei livelli alti, disegni più ricchi per il Nucleo oltre il 10.
+   Poi un terzo blocco (21–30) con asteroidi ancora più lontani, quando serve.
 3. Idee da valutare per la Cintura: lavoratori anche nei Moli (portuali), una ricerca per razzetti più
    veloci, scegliere cosa caricare per primo.
 4. **Gameplay: in attesa delle tue osservazioni** (stai giocando la partita vera, eri al Nucleo 8).
@@ -308,7 +320,8 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   con un trapano migliore, così ci si torna.
 - Prima a mano, poi in automatico: navicella con stiva, poi moli e razzetti.
 - In trasferta va chi è libero, colono o robot: niente cibo da spedire, restano a carico di Casa.
-- I livelli saliranno "a blocchi di 10": il Nucleo 11–20 chiederà cose che si trovano solo lontano.
+- I livelli salgono "a blocchi di 10": ogni blocco chiede cose che si trovano solo più lontano del precedente
+  (blocco 2: oro e celle di energia, da Brina e Tizzone).
 - Il lavoro nuovo si fa su un ramo di prova e passa su `main` solo dopo che l'hai visto.
 
 **Come si bilancia (criteri del tuo assistente, 8/12)**

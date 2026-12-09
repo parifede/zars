@@ -11,7 +11,8 @@ global.window = global;
 require('../js/config.js');
 var C = global.ZARS.CONFIG;
 
-var LIVELLI = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// di solito i livelli 1-10; con "node tools/rapporti.js 2" quelli del secondo blocco (11-20)
+var LIVELLI = process.argv[2] === '2' ? [11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 function posti(def, L) { var l = def.lavoratori; return typeof l === 'number' ? l : l[Math.min(L, l.length) - 1]; }
 function lento(ris) { return (C.filone.lentezza || {})[ris] || 1; }
 /* pezzi al secondo di una trivella di livello L su quel minerale */
@@ -51,7 +52,7 @@ function mangia(id, cosa, L) { var x = ricetta(id); return giri(x.tipo, x.r, L) 
 [['ferro', ['acciaio', 'componenti']], ['rame', ['componenti', 'circuiti']], ['vetro', ['circuiti']]].forEach(function (c) {
   var lingotto = c[0], usi = c[1];
   var testo = usi.map(function (u) { var x = ricetta(u); return C.risorse[u].nome + ' (' + x.r.da[lingotto] + ' in ' + x.r.tempo + 's)'; }).join(' + ');
-  var L = 5;
+  var L = LIVELLI[4];
   var fatto = esce(lingotto, L), usato = usi.reduce(function (s, u) { return s + mangia(u, lingotto, L); }, 0);
   console.log('  1 fonderia di ' + C.risorse[lingotto].nome + ' ne fa ' + n2(fatto / esce(lingotto, L) * 1) + ' → chi lo usa: ' + testo + ' ne mangia ' + n2(usato / fatto) +
     '   (' + (usato / fatto > 1.05 ? 'NON BASTA: i pezzi dopo restano senza' : usato / fatto < 0.6 ? 'ne avanza tanto' : 'ci sta') + ')');

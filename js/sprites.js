@@ -451,7 +451,9 @@
     zarsite:       ['filone-cristalli', { L: '4', M: 'f', D: '2' }],
     ferroGrezzo:   ['filone-pepite',    { L: '9', M: '8', D: '7' }],
     rameGrezzo:    ['filone-pepite',    { L: 'd', M: 'c', D: '2' }],
-    titanioGrezzo: ['filone-pepite',    { L: 'd', M: 'e', D: '1' }]
+    titanioGrezzo: ['filone-pepite',    { L: 'd', M: 'e', D: '1' }],
+    aurite:        ['filone-pepite',    { L: '4', M: '9', D: '8' }],
+    tizzonite:     ['filone-cristalli', { L: '9', M: 'a', D: '7' }]
   };
   for (var ris in TINTE) tinta('filone-' + ris, TINTE[ris][0], TINTE[ris][1]);
   // il filone di regolite ha un disegno tutto suo: un mucchio di sassi e polvere, come la sua icona
@@ -477,7 +479,8 @@
   S.MINERALE = {
     regolite: ['6', '5'],
     ghiaccio: ['d', '4'], silicio: ['4', '3'], zarsite: ['f', '4'],
-    ferroGrezzo: ['8', '9'], rameGrezzo: ['c', 'd'], titanioGrezzo: ['e', 'd']
+    ferroGrezzo: ['8', '9'], rameGrezzo: ['c', 'd'], titanioGrezzo: ['e', 'd'],
+    aurite: ['9', '4'], tizzonite: ['a', '9']
   };
 
   /* ---------------------------------------------------------------
@@ -864,6 +867,64 @@
     'dddddee',
     '.dddee.',
     '..dee..'
+  ]);
+  def('m-tizzone', [
+    '..777..',
+    '.77877.',
+    '7787a77',
+    '77a7771',
+    '.77711.',
+    '..711..'
+  ]);
+  def('i-aurite', [
+    '........',
+    '..99....',
+    '.9498.9.',
+    '.9998999',
+    '..88.989',
+    '.99...8.',
+    '9498....',
+    '.88.....'
+  ]);
+  def('i-tizzonite', [
+    '...9....',
+    '..9a7...',
+    '..9a7.9.',
+    '.9aa79a7',
+    '.9aa79a7',
+    '9aaa7aa7',
+    '9aaa7aa7',
+    '.7777777'
+  ]);
+  def('i-oro', [
+    '........',
+    '..9999..',
+    '.944998.',
+    '99999988',
+    '99999888',
+    '.888888.',
+    '........',
+    '........'
+  ]);
+  def('i-celle', [
+    '..3333..',
+    '.300003.',
+    '.30a903.',
+    '.309a03.',
+    '.30a903.',
+    '.309a03.',
+    '.300003.',
+    '..3333..'
+  ]);
+  def('i-nucleo', [
+    '...a....',
+    '..444...',
+    '..4d4...',
+    '.84448..',
+    '..444...',
+    '..4d4...',
+    '.44444..',
+    '.48884..'
   ]);
   def('m-ignoto', [
     '.22..',

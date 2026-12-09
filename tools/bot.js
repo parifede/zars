@@ -42,7 +42,7 @@ var BREVE = process.argv.indexOf('--breve') >= 0;
   if (!process.env.ZARS_SCALA_SENZA_RICERCHE) for (var id in C.ricerche) C.ricerche[id].costi.forEach(function (c, i) { per(c, k[C.laboratorioPerLivello[i] + 3] || k[9]); });
   C.trapani.forEach(function (tr) { if (tr && tr.nucleo) per(tr.costo, k[tr.nucleo - 1]); });
 })();
-var GREZZE = { regolite: 1, ghiaccio: 1, ferroGrezzo: 1, rameGrezzo: 1, silicio: 1, titanioGrezzo: 1, zarsite: 1 };
+var GREZZE = { regolite: 1, ghiaccio: 1, ferroGrezzo: 1, rameGrezzo: 1, silicio: 1, titanioGrezzo: 1, zarsite: 1, aurite: 1, tizzonite: 1 };
 var MACCHINA = {};            // risorsa lavorata -> tipo di macchina che la fa
 for (var tipoM in C.ricette) C.ricette[tipoM].forEach(function (r) { for (var k in r.a) MACCHINA[k] = tipoM; });
 
@@ -525,7 +525,9 @@ function obiettivo(a, m) {
     case 'edificio':
       if (m.dove) {                // un edificio su un asteroide lontano: metto da parte, poi ci pensa la navicella
         if (!G.trova(a, 'molo')) vuoleEdificio(a, 'molo');
-        else if (!(st.asteroidi[m.dove] && G.trova(st.asteroidi[m.dove], m.edificio))) serve(a, C.edifici[m.edificio].costi[0], C.edifici[m.edificio].nome + ' su ' + m.dove);
+        else if (st.asteroidi[m.dove] && G.trova(st.asteroidi[m.dove], m.edificio)) { /* è già in costruzione */ }
+        else if (m.edificio === 'molo' && !moloPossibile(m.dove)) vuoleMigliorare(a, G.trova(a, 'molo'));       // manca una rotta: prima il Molo di Casa
+        else serve(a, C.edifici[m.edificio].costi[0], C.edifici[m.edificio].nome + ' su ' + m.dove);
         break;
       }
       if (m.livello) {

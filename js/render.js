@@ -45,7 +45,8 @@
     cuore:    { base: 'ardesia', ombra: 'ombra', luce: 'grigio', vena: 'viola' },
     brina:    { base: 'grigio',  ombra: 'ardesia', luce: 'bianco' },                  // neve sporca
     gelo:     { base: 'cielo',   ombra: 'blu',     luce: 'bianco' },                  // ghiaccio blu
-    brace:    { base: 'bruno',   ombra: 'ombra',   luce: 'arancio', vena: 'rosso' }   // roccia bruciata
+    brace:    { base: 'bruno',   ombra: 'ombra',   luce: 'arancio', vena: 'rosso' },  // roccia bruciata
+    fuoco:    { base: 'bruno',   ombra: 'notte',   luce: 'rosso',   vena: 'giallo' }  // la Brace, in fondo a Tizzone
   };
   var ORDINE = ['crosta', 'mantello', 'profondo', 'abisso', 'cuore'];
   function aspetto(a, i) {
@@ -640,6 +641,12 @@
       var onda = lampo(t, 3) ? 0 : 1;
       r(px + 8, y, 3, 1, 'giallo'); r(px + 8, y + 1, 3 - onda, 1, 'arancio');
     }
+    if (lvl >= 11) {                // il secondo blocco: una fascia d'oro alla base, che si allarga salendo
+      var larga = Math.min(12, 4 + Math.floor((lvl - 11) * 0.9));
+      r(px + 8 - Math.floor(larga / 2), gy - 6, larga, 1, 'giallo');
+      if (lvl >= 15) r(px + 8 - Math.floor(larga / 2), gy - 8, larga, 1, lampo(t, 1.1) ? 'giallo' : 'arancio');
+      if (lvl >= 20) sp('stella', px + 6, y - 4);
+    }
   }
 
   function pianta(x, y, cresc, colore) {
@@ -725,6 +732,7 @@
 
   /* le tacche del livello: una lunga vale 5, una corta vale 1 */
   function tacche(x, y, lvl) {
+    if (lvl > 10) { S.scrivi(g, String(lvl), x + 1, y - 5, P.giallo); return; }       // oltre il 10 le tacche non ci stanno: si scrive il numero
     var n5 = Math.floor(lvl / 5), n1 = lvl % 5, i;
     for (i = 0; i < n5; i++) { r(x, y, 3, 1, 'giallo'); x += 4; }
     for (i = 0; i < n1; i++) { r(x, y, 1, 1, 'giallo'); x += 2; }

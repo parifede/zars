@@ -167,7 +167,7 @@
         hs = '<button class="chip dove" data-r="_mappa">' + nomeAst(qui.id) + '</button>';
         if (naveQui) hs += '<button class="chip stv" data-r="_stiva">' + ic('stiva') + '<b> </b><small>/' + G.stivaMax() + '</small></button>';
       } else {
-        hs = '<button class="chip nuc" data-r="_nucleo">Nucleo <b>' + lvl + '</b></button>';
+        hs = '<button class="chip nuc" data-r="_nucleo"><span class="lungo">Nucleo </span>' + ic('nucleo', 'corto') + '<b>' + lvl + '</b></button>';
         if (letti > 0 || a.pop > 0) {
           hs += '<button class="chip col' + (a.fame ? ' fame' : '') + '" data-r="_coloni">' + ic('colono') + '<b>' + a.pop + '</b>' +
             (rob > 0 ? ic('robot') + '<b>' + rob + '</b>' : '') +
@@ -815,7 +815,7 @@
       '<li><b>Filoni</b>: le stanze con i cristalli non finiscono mai. Toccale per estrarre, o montaci una Trivella.</li>' +
       '<li><b>Costruisci</b>: tocca un posto libero in superficie (il segno +) o una stanza scavata.</li>' +
       '<li><b>Coloni</b>: arrivano se ci sono letti e cibo. Assegnali agli edifici e lavorano da soli.</li>' +
-      '<li><b>Nucleo</b>: fallo salire di livello per sbloccare cose nuove e andare più veloce. Arriva fino al 10.</li>' +
+      '<li><b>Nucleo</b>: fallo salire di livello per sbloccare cose nuove e andare più veloce. Fino al 10 basta Casa; dall\'11 al 20 servono oro e celle di energia, che si trovano solo sugli altri asteroidi.</li>' +
       '<li><b>Mappa</b> (il tasto col pianeta, quando hai la navicella): la navicella porta Briciola sugli altri asteroidi. Lì si scava roccia più dura e tutto finisce nella stiva; tornando a Casa si scarica da solo.</li>' +
       '<li><b>Moli e razzetti</b>: un Molo a Casa e uno su un altro asteroide, e i razzetti portano a Casa da soli quello che estraggono le Trivelle di laggiù. Dal Molo lontano mandi i lavoratori in trasferta.</li>' +
       '<li><b>Le risorse in alto</b> sono sempre quelle di Casa: con quelle si paga tutto, anche lontano.</li>' +

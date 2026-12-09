@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.13',
+    versione: '0.14',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -45,14 +45,18 @@
       rameGrezzo:    { nome: 'Rame grezzo',         desc: 'Va fuso nella Fonderia per farne lingotti.' },
       silicio:       { nome: 'Silicio',             desc: 'Nella Fonderia diventa vetro.' },
       titanioGrezzo: { nome: 'Titanio grezzo',      desc: 'Si trova solo in fondo, nell\'Abisso. Va fuso nella Fonderia.' },
+      aurite:        { nome: 'Aurite',              desc: 'Pepite dorate. A Casa non ce n\'è: sta nella roccia più dura degli altri asteroidi. Va fusa nella Fonderia.' },
+      tizzonite:     { nome: 'Tizzonite',           desc: 'Un cristallo rosso che resta caldo per sempre. Solo in fondo a Tizzone.' },
       zarsite:       { nome: 'Zarsite',             desc: 'Cristallo raro che brilla. Qualche tasca in profondità, e un filone nel Cuore.' },
       ferro:         { nome: 'Lingotti di ferro',   desc: 'Ferro pronto per costruire.' },
       rame:          { nome: 'Lingotti di rame',    desc: 'Rame pronto per costruire.' },
       vetro:         { nome: 'Vetro',               desc: 'Serve per cupole e oblò.' },
       acciaio:       { nome: 'Acciaio',             desc: 'Ferro reso più forte nella Fonderia. Serve dal livello 5 in su.' },
       titanio:       { nome: 'Lingotti di titanio', desc: 'Leggero e durissimo. Serve per le cose più avanzate.' },
+      oro:           { nome: 'Lingotti d\'oro',     desc: 'Aurite fusa. Serve per tutto quello che va oltre il livello 10.' },
       componenti:    { nome: 'Componenti',          desc: 'Pezzi montati in Officina. Servono per le cose avanzate.' },
       circuiti:      { nome: 'Circuiti',            desc: 'Rame e vetro montati in Officina. Il cervello delle macchine.' },
+      celle:         { nome: 'Celle di energia',    desc: 'Tizzonite, acciaio e zarsite montati in Officina. Servono dal livello 13 del Nucleo.' },
       cibo:          { nome: 'Cibo',                desc: 'I coloni mangiano. Senza cibo lavorano più piano.' },
       dati:          { nome: 'Dati',                desc: 'Li produce il Laboratorio. Servono per le ricerche.' }
     },
@@ -69,7 +73,9 @@
       { nome: 'Trapano Mk2', potenza: 2, velocita: 1.6, coda: 4, estrae: 1, costo: { ferro: 6 } },
       { nome: 'Trapano Mk3', potenza: 3, velocita: 2.4, coda: 5, estrae: 2, costo: { rame: 8, componenti: 6 } },
       { nome: 'Trapano Mk4', potenza: 4, velocita: 3.4, coda: 6, estrae: 3, nucleo: 5, costo: { acciaio: 55, componenti: 70, vetro: 40 } },
-      { nome: 'Trapano Mk5', potenza: 5, velocita: 4.8, coda: 8, estrae: 4, nucleo: 7, costo: { acciaio: 110, titanio: 85, circuiti: 55 } }
+      { nome: 'Trapano Mk5', potenza: 5, velocita: 4.8, coda: 8, estrae: 4, nucleo: 7, costo: { acciaio: 110, titanio: 85, circuiti: 55 } },
+      { nome: 'Trapano Mk6', potenza: 6, velocita: 6.4, coda: 10, estrae: 5, nucleo: 10, costo: { titanio: 900, circuiti: 700, zarsite: 150 } },
+      { nome: 'Trapano Mk7', potenza: 7, velocita: 8.4, coda: 12, estrae: 6, nucleo: 12, costo: { titanio: 1800, oro: 450, circuiti: 1400, zarsite: 300 } }
     ],
 
     /* ---------------- FILONI (i punti che non finiscono mai) ---------------- */
@@ -80,7 +86,7 @@
       // La regolite è roccia comune e viene su in fretta; ghiaccio e titanio vengono su piano; la zarsite è rara.
       // Regola delle catene: a parità di livello 2 trivelle danno il grezzo che fonde 1 fonderia
       // (controlla con: node tools/rapporti.js).
-      lentezza: { zarsite: 6, regolite: 0.5, ghiaccio: 2, titanioGrezzo: 2 }
+      lentezza: { zarsite: 6, regolite: 0.5, ghiaccio: 2, titanioGrezzo: 2, aurite: 2, tizzonite: 4 }
     },
 
     /* ---------------- COLONI ---------------- */
@@ -128,7 +134,38 @@
         massimi: { cupola: 5, alloggio: 7, fonderia: 7, magazzino: 7, trivella: 14, officina: 4, hangar: 1, laboratorio: 2, serra: 2, robot: 2, molo: 1 } },
       { costo: { regolite: 8000, acciaio: 1700, titanio: 1050, circuiti: 950, zarsite: 250, cibo: 7350 }, tempo: 120,
         capienza: 5600, bonus: 2.00,
-        massimi: { cupola: 6, alloggio: 8, fonderia: 7, magazzino: 8, trivella: 14, officina: 5, hangar: 1, laboratorio: 2, serra: 2, robot: 3, molo: 1 } }
+        massimi: { cupola: 6, alloggio: 8, fonderia: 7, magazzino: 8, trivella: 14, officina: 5, hangar: 1, laboratorio: 2, serra: 2, robot: 3, molo: 1 } },
+      /* --- secondo blocco: dal livello 11 il Nucleo chiede oro (e dal 13 celle di energia), che si trovano solo lontano da Casa --- */
+      { costo: { regolite: 9600, acciaio: 2050, titanio: 1300, circuiti: 700, oro: 520, zarsite: 610, cibo: 8800 }, tempo: 120,
+        capienza: 7300, bonus: 2.10,
+        massimi: { cupola: 6, alloggio: 8, fonderia: 8, magazzino: 9, trivella: 14, officina: 6, hangar: 1, laboratorio: 2, serra: 3, robot: 3, molo: 1 } },
+      { costo: { regolite: 11500, acciaio: 2550, titanio: 1550, circuiti: 850, oro: 620, zarsite: 740, cibo: 10600 }, tempo: 120,
+        capienza: 9450, bonus: 2.20,
+        massimi: { cupola: 6, alloggio: 9, fonderia: 8, magazzino: 9, trivella: 14, officina: 6, hangar: 1, laboratorio: 3, serra: 3, robot: 3, molo: 1 } },
+      { costo: { regolite: 13800, acciaio: 3100, titanio: 1900, circuiti: 1050, oro: 760, celle: 290, zarsite: 910, cibo: 12700 }, tempo: 120,
+        capienza: 12300, bonus: 2.30,
+        massimi: { cupola: 6, alloggio: 9, fonderia: 9, magazzino: 10, trivella: 14, officina: 6, hangar: 1, laboratorio: 3, serra: 3, robot: 4, molo: 1 } },
+      { costo: { regolite: 16600, acciaio: 3750, titanio: 2350, circuiti: 1250, oro: 940, celle: 350, zarsite: 1100, cibo: 15200 }, tempo: 120,
+        capienza: 16000, bonus: 2.40,
+        massimi: { cupola: 6, alloggio: 10, fonderia: 9, magazzino: 10, trivella: 14, officina: 7, hangar: 1, laboratorio: 3, serra: 3, robot: 4, molo: 1 } },
+      { costo: { regolite: 19900, acciaio: 4600, titanio: 2850, circuiti: 1550, oro: 1150, celle: 430, zarsite: 1350, cibo: 18300 }, tempo: 120,
+        capienza: 20800, bonus: 2.50,
+        massimi: { cupola: 6, alloggio: 10, fonderia: 10, magazzino: 11, trivella: 14, officina: 7, hangar: 1, laboratorio: 3, serra: 3, robot: 4, molo: 1 } },
+      { costo: { regolite: 23900, acciaio: 5600, titanio: 3450, circuiti: 1900, oro: 1400, celle: 520, zarsite: 1650, cibo: 21900 }, tempo: 120,
+        capienza: 27000, bonus: 2.60,
+        massimi: { cupola: 6, alloggio: 10, fonderia: 10, magazzino: 11, trivella: 14, officina: 8, hangar: 1, laboratorio: 3, serra: 3, robot: 5, molo: 1 } },
+      { costo: { regolite: 28700, acciaio: 6850, titanio: 4200, circuiti: 2300, oro: 1700, celle: 630, zarsite: 2000, cibo: 26300 }, tempo: 120,
+        capienza: 35100, bonus: 2.70,
+        massimi: { cupola: 6, alloggio: 11, fonderia: 10, magazzino: 12, trivella: 14, officina: 8, hangar: 1, laboratorio: 3, serra: 3, robot: 5, molo: 1 } },
+      { costo: { regolite: 34400, acciaio: 8350, titanio: 5150, circuiti: 2800, oro: 2050, celle: 770, zarsite: 2450, cibo: 31600 }, tempo: 120,
+        capienza: 45700, bonus: 2.80,
+        massimi: { cupola: 6, alloggio: 11, fonderia: 11, magazzino: 12, trivella: 14, officina: 8, hangar: 1, laboratorio: 3, serra: 3, robot: 5, molo: 1 } },
+      { costo: { regolite: 41300, acciaio: 10200, titanio: 6300, circuiti: 3400, oro: 2500, celle: 950, zarsite: 3000, cibo: 37900 }, tempo: 120,
+        capienza: 59400, bonus: 2.90,
+        massimi: { cupola: 6, alloggio: 11, fonderia: 11, magazzino: 12, trivella: 14, officina: 8, hangar: 1, laboratorio: 4, serra: 3, robot: 6, molo: 1 } },
+      { costo: { regolite: 49500, acciaio: 12400, titanio: 7650, circuiti: 4150, oro: 3050, celle: 1150, zarsite: 3650, cibo: 45500 }, tempo: 120,
+        capienza: 77200, bonus: 3.00,
+        massimi: { cupola: 6, alloggio: 12, fonderia: 12, magazzino: 13, trivella: 14, officina: 9, hangar: 1, laboratorio: 4, serra: 3, robot: 6, molo: 1 } }
     ],
 
     /* ---------------- EDIFICI ----------------
@@ -145,7 +182,7 @@
       cupola: {
         nome: 'Cupola', dove: 'superficie',
         desc: 'Una serra sotto vetro: qui cresce il cibo. Con un colono raccoglie e semina da sola.',
-        lavoratori: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        lavoratori: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         costi: [
           { regolite: 10 },
           { regolite: 25, ferro: 4 },
@@ -156,10 +193,21 @@
           { regolite: 1700, vetro: 250, acciaio: 150, titanio: 70 },
           { regolite: 3000, vetro: 450, titanio: 150, circuiti: 100 },
           { regolite: 5300, vetro: 780, titanio: 310, circuiti: 200, zarsite: 35 },
-          { regolite: 9450, vetro: 1400, titanio: 560, circuiti: 380, zarsite: 75 }
+          { regolite: 9450, vetro: 1400, titanio: 560, circuiti: 380, zarsite: 75 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { regolite: 11300, vetro: 1700, acciaio: 1000, titanio: 680, circuiti: 280, oro: 270, zarsite: 180 },
+          { regolite: 13600, vetro: 2100, acciaio: 1250, titanio: 830, circuiti: 340, oro: 330, zarsite: 220 },
+          { regolite: 16300, vetro: 2550, acciaio: 1500, titanio: 1000, circuiti: 410, oro: 400, zarsite: 280 },
+          { regolite: 19600, vetro: 3100, acciaio: 1900, titanio: 1250, circuiti: 500, oro: 500, zarsite: 340 },
+          { regolite: 23500, vetro: 3800, acciaio: 2250, titanio: 1500, circuiti: 630, oro: 600, celle: 230, zarsite: 400 },
+          { regolite: 28200, vetro: 4600, acciaio: 2800, titanio: 1850, circuiti: 750, oro: 740, celle: 280, zarsite: 500 },
+          { regolite: 33900, vetro: 5650, acciaio: 3400, titanio: 2250, circuiti: 930, oro: 900, celle: 340, zarsite: 600 },
+          { regolite: 40600, vetro: 6850, acciaio: 4150, titanio: 2750, circuiti: 1100, oro: 1100, celle: 410, zarsite: 740 },
+          { regolite: 48800, vetro: 8400, acciaio: 5050, titanio: 3350, circuiti: 1400, oro: 1350, celle: 500, zarsite: 900 },
+          { regolite: 58500, vetro: 10200, acciaio: 6150, titanio: 4100, circuiti: 1700, oro: 1650, celle: 620, zarsite: 1100 }
         ],
-        tempi: [5, 15, 30, 45, 60, 75, 90, 100, 110, 120],
-        orti: [2, 3, 4, 5, 5, 6, 6, 7, 7, 8]      // quanti orti ha a ogni livello
+        tempi: [5, 15, 30, 45, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        orti: [2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11]      // quanti orti ha a ogni livello
       },
       hangar: {
         nome: 'Hangar', dove: 'superficie',
@@ -188,13 +236,24 @@
           { regolite: 6000, titanio: 340, circuiti: 220, zarsite: 20 },
           { regolite: 8000, titanio: 480, circuiti: 320, zarsite: 35 },
           { regolite: 10500, titanio: 660, circuiti: 450, zarsite: 55 },
-          { regolite: 13500, titanio: 900, circuiti: 620, zarsite: 80 }
+          { regolite: 13500, titanio: 900, circuiti: 620, zarsite: 80 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { regolite: 16200, acciaio: 1650, titanio: 1100, circuiti: 460, oro: 440, zarsite: 200 },
+          { regolite: 19400, acciaio: 2050, titanio: 1350, circuiti: 550, oro: 540, zarsite: 240 },
+          { regolite: 23300, acciaio: 2500, titanio: 1650, circuiti: 690, oro: 660, zarsite: 300 },
+          { regolite: 28000, acciaio: 3000, titanio: 2000, circuiti: 810, oro: 800, zarsite: 360 },
+          { regolite: 33600, acciaio: 3700, titanio: 2450, circuiti: 1000, oro: 980, celle: 370, zarsite: 440 },
+          { regolite: 40300, acciaio: 4450, titanio: 2950, circuiti: 1250, oro: 1200, celle: 440, zarsite: 520 },
+          { regolite: 48400, acciaio: 5400, titanio: 3600, circuiti: 1500, oro: 1450, celle: 540, zarsite: 640 },
+          { regolite: 58000, acciaio: 6600, titanio: 4400, circuiti: 1850, oro: 1750, celle: 660, zarsite: 780 },
+          { regolite: 69700, acciaio: 8100, titanio: 5400, circuiti: 2200, oro: 2150, celle: 810, zarsite: 960 },
+          { regolite: 83600, acciaio: 9850, titanio: 6550, circuiti: 2750, oro: 2600, celle: 980, zarsite: 1150 }
         ],
-        tempi: [60, 60, 70, 80, 90, 100, 110, 120, 120, 120],
-        rotte:    [1, 1, 2, 2, 2, 3, 3, 3, 4, 4],                          // il Molo di Casa: quanti asteroidi può collegare
-        carico:   [80, 130, 200, 290, 400, 530, 680, 850, 1050, 1300],     // i Moli lontani: pezzi che il razzetto porta a ogni viaggio
-        deposito: [150, 250, 400, 600, 850, 1150, 1500, 1900, 2400, 3000], // i Moli lontani: spazio per OGNI risorsa che aspetta il razzetto
-        squadra:  [2, 3, 4, 5, 6, 7, 8, 9, 10, 12]                         // i Moli lontani: quanti lavoratori ci possono stare
+        tempi: [60, 60, 70, 80, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        rotte:    [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5],                          // il Molo di Casa: quanti asteroidi può collegare
+        carico:   [80, 130, 200, 290, 400, 530, 680, 850, 1050, 1300, 1650, 2050, 2550, 3150, 3950, 4950, 6200, 7750, 9700, 12100],     // i Moli lontani: pezzi che il razzetto porta a ogni viaggio
+        deposito: [150, 250, 400, 600, 850, 1150, 1500, 1900, 2400, 3000, 3750, 4700, 5850, 7300, 9150, 11400, 14300, 17900, 22400, 27900], // i Moli lontani: spazio per OGNI risorsa che aspetta il razzetto
+        squadra:  [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32]                         // i Moli lontani: quanti lavoratori ci possono stare
       },
       alloggio: {
         nome: 'Alloggio', dove: 'grotta',
@@ -209,15 +268,26 @@
           { regolite: 1800, acciaio: 150, componenti: 130, circuiti: 35 },
           { regolite: 3150, acciaio: 310, titanio: 100, circuiti: 75 },
           { regolite: 5450, titanio: 250, circuiti: 170, zarsite: 30 },
-          { regolite: 9800, titanio: 500, circuiti: 310, zarsite: 65 }
+          { regolite: 9800, titanio: 500, circuiti: 310, zarsite: 65 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { regolite: 11800, acciaio: 920, titanio: 610, circuiti: 230, oro: 240, zarsite: 160 },
+          { regolite: 14100, acciaio: 1100, titanio: 740, circuiti: 280, oro: 300, zarsite: 190 },
+          { regolite: 16900, acciaio: 1350, titanio: 910, circuiti: 340, oro: 360, zarsite: 240 },
+          { regolite: 20300, acciaio: 1650, titanio: 1100, circuiti: 410, oro: 440, zarsite: 280 },
+          { regolite: 24400, acciaio: 2050, titanio: 1350, circuiti: 500, oro: 540, celle: 200, zarsite: 360 },
+          { regolite: 29300, acciaio: 2500, titanio: 1650, circuiti: 600, oro: 660, celle: 250, zarsite: 420 },
+          { regolite: 35100, acciaio: 3000, titanio: 2000, circuiti: 750, oro: 800, celle: 300, zarsite: 520 },
+          { regolite: 42100, acciaio: 3700, titanio: 2450, circuiti: 900, oro: 980, celle: 370, zarsite: 640 },
+          { regolite: 50600, acciaio: 4500, titanio: 3000, circuiti: 1100, oro: 1200, celle: 450, zarsite: 780 },
+          { regolite: 60700, acciaio: 5500, titanio: 3650, circuiti: 1350, oro: 1450, celle: 550, zarsite: 940 }
         ],
-        tempi: [6, 15, 30, 45, 60, 75, 90, 100, 110, 120],
-        letti: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
+        tempi: [6, 15, 30, 45, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        letti: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
       },
       fonderia: {
         nome: 'Fonderia', dove: 'grotta',
         desc: 'Fonde i minerali grezzi. Con un colono lavora da sola.',
-        lavoratori: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],
+        lavoratori: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5],
         costi: [
           { regolite: 20, ferroGrezzo: 4 },
           { regolite: 40, ferro: 8 },
@@ -228,10 +298,21 @@
           { regolite: 1950, acciaio: 220, titanio: 70 },
           { regolite: 3450, titanio: 180, circuiti: 100 },
           { regolite: 5900, titanio: 340, circuiti: 200, zarsite: 35 },
-          { regolite: 10700, titanio: 630, circuiti: 380, zarsite: 75 }
+          { regolite: 10700, titanio: 630, circuiti: 380, zarsite: 75 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { regolite: 12800, acciaio: 1150, titanio: 770, circuiti: 280, oro: 310, zarsite: 180 },
+          { regolite: 15400, acciaio: 1400, titanio: 940, circuiti: 340, oro: 380, zarsite: 220 },
+          { regolite: 18500, acciaio: 1750, titanio: 1150, circuiti: 410, oro: 460, zarsite: 280 },
+          { regolite: 22200, acciaio: 2100, titanio: 1400, circuiti: 500, oro: 560, zarsite: 340 },
+          { regolite: 26600, acciaio: 2550, titanio: 1700, circuiti: 630, oro: 680, celle: 260, zarsite: 400 },
+          { regolite: 32000, acciaio: 3150, titanio: 2100, circuiti: 750, oro: 840, celle: 320, zarsite: 500 },
+          { regolite: 38300, acciaio: 3850, titanio: 2550, circuiti: 930, oro: 1000, celle: 380, zarsite: 600 },
+          { regolite: 46000, acciaio: 4650, titanio: 3100, circuiti: 1100, oro: 1250, celle: 470, zarsite: 740 },
+          { regolite: 55200, acciaio: 5650, titanio: 3750, circuiti: 1400, oro: 1500, celle: 560, zarsite: 900 },
+          { regolite: 66300, acciaio: 6900, titanio: 4600, circuiti: 1700, oro: 1850, celle: 690, zarsite: 1100 }
         ],
-        tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120],
-        velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6]
+        tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6, 5, 5.4, 5.8, 6.2, 6.6, 7, 7.4, 7.8, 8.2, 8.6]
       },
       magazzino: {
         nome: 'Magazzino', dove: 'grotta',
@@ -246,15 +327,26 @@
           { regolite: 2250, acciaio: 250, componenti: 180 },
           { regolite: 3900, acciaio: 450, titanio: 130 },
           { regolite: 6700, titanio: 310, circuiti: 140 },
-          { regolite: 12000, titanio: 600, circuiti: 280, zarsite: 50 }
+          { regolite: 12000, titanio: 600, circuiti: 280, zarsite: 50 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { regolite: 14400, acciaio: 1100, titanio: 730, circuiti: 200, oro: 290, zarsite: 120 },
+          { regolite: 17300, acciaio: 1350, titanio: 890, circuiti: 250, oro: 360, zarsite: 150 },
+          { regolite: 20700, acciaio: 1650, titanio: 1100, circuiti: 310, oro: 440, zarsite: 180 },
+          { regolite: 24900, acciaio: 2050, titanio: 1350, circuiti: 370, oro: 540, zarsite: 220 },
+          { regolite: 29900, acciaio: 2400, titanio: 1600, circuiti: 460, oro: 640, celle: 240, zarsite: 280 },
+          { regolite: 35800, acciaio: 3000, titanio: 2000, circuiti: 550, oro: 800, celle: 300, zarsite: 320 },
+          { regolite: 43000, acciaio: 3600, titanio: 2400, circuiti: 690, oro: 960, celle: 360, zarsite: 400 },
+          { regolite: 51600, acciaio: 4450, titanio: 2950, circuiti: 810, oro: 1200, celle: 440, zarsite: 500 },
+          { regolite: 61900, acciaio: 5400, titanio: 3600, circuiti: 1000, oro: 1450, celle: 540, zarsite: 600 },
+          { regolite: 74300, acciaio: 6600, titanio: 4400, circuiti: 1250, oro: 1750, celle: 660, zarsite: 740 }
         ],
-        tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120],
-        capienza: [60, 130, 210, 300, 1450, 2150, 3200, 4550, 6150, 8200]      // spazio in più per ogni risorsa
+        tempi: [8, 20, 35, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        capienza: [60, 130, 210, 300, 1450, 2150, 3200, 4550, 6150, 8200, 10700, 13900, 18000, 23400, 30400, 39600, 51500, 66900, 87000, 113000]      // spazio in più per ogni risorsa
       },
       officina: {
         nome: 'Officina', dove: 'grotta',
         desc: 'Monta i pezzi complessi. Con un colono lavora da sola.',
-        lavoratori: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],
+        lavoratori: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5],
         costi: [
           { regolite: 40, ferro: 10, rame: 6 },
           { regolite: 60, ferro: 14, rame: 10 },
@@ -265,16 +357,27 @@
           { regolite: 2100, acciaio: 220, circuiti: 55, titanio: 40 },
           { regolite: 3700, titanio: 180, circuiti: 130 },
           { regolite: 6450, titanio: 360, circuiti: 220, zarsite: 35 },
-          { regolite: 11300, titanio: 700, circuiti: 450, zarsite: 75 }
+          { regolite: 11300, titanio: 700, circuiti: 450, zarsite: 75 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { regolite: 13600, acciaio: 1300, titanio: 850, circuiti: 330, oro: 340, zarsite: 180 },
+          { regolite: 16300, acciaio: 1600, titanio: 1050, circuiti: 400, oro: 420, zarsite: 220 },
+          { regolite: 19500, acciaio: 1900, titanio: 1250, circuiti: 490, oro: 500, zarsite: 280 },
+          { regolite: 23400, acciaio: 2350, titanio: 1550, circuiti: 600, oro: 620, zarsite: 340 },
+          { regolite: 28100, acciaio: 2850, titanio: 1900, circuiti: 720, oro: 760, celle: 290, zarsite: 400 },
+          { regolite: 33700, acciaio: 3450, titanio: 2300, circuiti: 900, oro: 920, celle: 350, zarsite: 500 },
+          { regolite: 40500, acciaio: 4200, titanio: 2800, circuiti: 1100, oro: 1100, celle: 420, zarsite: 600 },
+          { regolite: 48600, acciaio: 5200, titanio: 3450, circuiti: 1300, oro: 1400, celle: 520, zarsite: 740 },
+          { regolite: 58300, acciaio: 6300, titanio: 4200, circuiti: 1600, oro: 1700, celle: 630, zarsite: 900 },
+          { regolite: 70000, acciaio: 7650, titanio: 5100, circuiti: 2000, oro: 2050, celle: 770, zarsite: 1100 }
         ],
-        tempi: [12, 20, 35, 50, 60, 75, 90, 100, 110, 120],
-        velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6],
+        tempi: [12, 20, 35, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6, 5, 5.4, 5.8, 6.2, 6.6, 7, 7.4, 7.8, 8.2, 8.6],
         limiteIniziale: 10                 // appena costruita si ferma a 10 pezzi (si cambia dal pannello)
       },
       laboratorio: {
         nome: 'Laboratorio', dove: 'grotta',
         desc: 'I coloni studiano e producono Dati. Con i Dati compri le ricerche.',
-        lavoratori: [1, 1, 2, 2, 2, 2, 3, 3, 3, 3],
+        lavoratori: [1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6],
         costi: [
           { regolite: 530, vetro: 70, componenti: 70, acciaio: 35 },
           { regolite: 700, vetro: 100, componenti: 100 },
@@ -285,15 +388,26 @@
           { regolite: 3150, titanio: 110, circuiti: 110 },
           { regolite: 4550, titanio: 220, circuiti: 200 },
           { regolite: 6700, titanio: 390, circuiti: 340, zarsite: 40 },
-          { regolite: 10700, titanio: 700, circuiti: 560, zarsite: 100 }
+          { regolite: 10700, titanio: 700, circuiti: 560, zarsite: 100 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { regolite: 12800, acciaio: 1300, titanio: 850, circuiti: 410, oro: 340, zarsite: 240 },
+          { regolite: 15400, acciaio: 1600, titanio: 1050, circuiti: 500, oro: 420, zarsite: 300 },
+          { regolite: 18500, acciaio: 1900, titanio: 1250, circuiti: 600, oro: 500, zarsite: 360 },
+          { regolite: 22200, acciaio: 2350, titanio: 1550, circuiti: 750, oro: 620, zarsite: 440 },
+          { regolite: 26600, acciaio: 2850, titanio: 1900, circuiti: 900, oro: 760, celle: 290, zarsite: 540 },
+          { regolite: 32000, acciaio: 3450, titanio: 2300, circuiti: 1100, oro: 920, celle: 350, zarsite: 660 },
+          { regolite: 38300, acciaio: 4200, titanio: 2800, circuiti: 1350, oro: 1100, celle: 420, zarsite: 800 },
+          { regolite: 46000, acciaio: 5200, titanio: 3450, circuiti: 1650, oro: 1400, celle: 520, zarsite: 980 },
+          { regolite: 55200, acciaio: 6300, titanio: 4200, circuiti: 2000, oro: 1700, celle: 630, zarsite: 1200 },
+          { regolite: 66300, acciaio: 7650, titanio: 5100, circuiti: 2450, oro: 2050, celle: 770, zarsite: 1450 }
         ],
-        tempi: [30, 30, 40, 50, 60, 75, 90, 100, 110, 120],
-        ciclo: [6, 5.4, 4.8, 4.3, 3.8, 3.4, 3, 2.7, 2.4, 2.2]      // secondi per 1 dato, per ogni lavoratore
+        tempi: [30, 30, 40, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        ciclo: [6, 5.4, 4.8, 4.3, 3.8, 3.4, 3, 2.7, 2.4, 2.2, 2.07, 1.94, 1.83, 1.72, 1.61, 1.52, 1.43, 1.34, 1.26, 1.18]      // secondi per 1 dato, per ogni lavoratore
       },
       serra: {
         nome: 'Serra idroponica', dove: 'grotta',
         desc: 'Orti sotto le lampade, dentro la roccia. Funziona come una Cupola.',
-        lavoratori: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        lavoratori: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         costi: [
           { regolite: 780, vetro: 150, acciaio: 75, circuiti: 20 },
           { regolite: 940, vetro: 200, acciaio: 100 },
@@ -304,10 +418,21 @@
           { regolite: 3150, vetro: 630, titanio: 90 },
           { regolite: 4550, titanio: 180, circuiti: 130 },
           { regolite: 6700, titanio: 340, circuiti: 220, zarsite: 35 },
-          { regolite: 10700, titanio: 600, circuiti: 410, zarsite: 75 }
+          { regolite: 10700, titanio: 600, circuiti: 410, zarsite: 75 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { regolite: 12800, acciaio: 1100, titanio: 730, circuiti: 300, oro: 290, zarsite: 180 },
+          { regolite: 15400, acciaio: 1350, titanio: 890, circuiti: 370, oro: 360, zarsite: 220 },
+          { regolite: 18500, acciaio: 1650, titanio: 1100, circuiti: 440, oro: 440, zarsite: 280 },
+          { regolite: 22200, acciaio: 2050, titanio: 1350, circuiti: 550, oro: 540, zarsite: 340 },
+          { regolite: 26600, acciaio: 2400, titanio: 1600, circuiti: 660, oro: 640, celle: 240, zarsite: 400 },
+          { regolite: 32000, acciaio: 3000, titanio: 2000, circuiti: 810, oro: 800, celle: 300, zarsite: 500 },
+          { regolite: 38300, acciaio: 3600, titanio: 2400, circuiti: 990, oro: 960, celle: 360, zarsite: 600 },
+          { regolite: 46000, acciaio: 4450, titanio: 2950, circuiti: 1200, oro: 1200, celle: 440, zarsite: 740 },
+          { regolite: 55200, acciaio: 5400, titanio: 3600, circuiti: 1450, oro: 1450, celle: 540, zarsite: 900 },
+          { regolite: 66300, acciaio: 6600, titanio: 4400, circuiti: 1800, oro: 1750, celle: 660, zarsite: 1100 }
         ],
-        tempi: [40, 30, 40, 50, 60, 75, 90, 100, 110, 120],
-        orti: [3, 4, 4, 5, 5, 6, 6, 7, 7, 8]
+        tempi: [40, 30, 40, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        orti: [3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11]
       },
       robot: {
         nome: 'Stazione robot', dove: 'grotta',
@@ -322,15 +447,26 @@
           { acciaio: 850, circuiti: 350, titanio: 270 },
           { titanio: 410, circuiti: 500, zarsite: 30 },
           { titanio: 620, circuiti: 730, zarsite: 55 },
-          { titanio: 950, circuiti: 1050, zarsite: 100 }
+          { titanio: 950, circuiti: 1050, zarsite: 100 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { acciaio: 1750, titanio: 1150, circuiti: 780, oro: 460, zarsite: 240 },
+          { acciaio: 2100, titanio: 1400, circuiti: 930, oro: 560, zarsite: 300 },
+          { acciaio: 2650, titanio: 1750, circuiti: 1150, oro: 700, zarsite: 360 },
+          { acciaio: 3150, titanio: 2100, circuiti: 1400, oro: 840, zarsite: 440 },
+          { acciaio: 3850, titanio: 2550, circuiti: 1700, oro: 1000, celle: 380, zarsite: 540 },
+          { acciaio: 4750, titanio: 3150, circuiti: 2050, oro: 1250, celle: 470, zarsite: 660 },
+          { acciaio: 5700, titanio: 3800, circuiti: 2500, oro: 1500, celle: 570, zarsite: 800 },
+          { acciaio: 7000, titanio: 4650, circuiti: 3100, oro: 1850, celle: 700, zarsite: 980 },
+          { acciaio: 8550, titanio: 5700, circuiti: 3800, oro: 2300, celle: 860, zarsite: 1200 },
+          { acciaio: 10400, titanio: 6950, circuiti: 4600, oro: 2800, celle: 1050, zarsite: 1450 }
         ],
-        tempi: [60, 40, 50, 60, 70, 80, 90, 100, 110, 120],
-        robot: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12]       // quanti robot dà a ogni livello
+        tempi: [60, 40, 50, 60, 70, 80, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        robot: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32]       // quanti robot dà a ogni livello
       },
       trivella: {
         nome: 'Trivella', dove: 'filone',
         desc: 'Si monta su un filone ed estrae da sola. Ha bisogno di almeno un colono.',
-        lavoratori: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],
+        lavoratori: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5],
         costi: [
           { regolite: 10, ferro: 6 },
           { ferro: 12, rame: 4 },
@@ -341,10 +477,21 @@
           { acciaio: 150, titanio: 40, circuiti: 20 },
           { acciaio: 200, titanio: 110, circuiti: 65 },
           { titanio: 220, circuiti: 130, zarsite: 17 },
-          { titanio: 410, circuiti: 240, zarsite: 35 }
+          { titanio: 410, circuiti: 240, zarsite: 35 },
+          // --- secondo blocco: livelli 11-20 (serve l'oro, dal 15 anche le celle di energia) ---
+          { acciaio: 750, titanio: 500, circuiti: 170, oro: 200, zarsite: 90 },
+          { acciaio: 920, titanio: 610, circuiti: 220, oro: 240, zarsite: 100 },
+          { acciaio: 1100, titanio: 740, circuiti: 260, oro: 300, zarsite: 130 },
+          { acciaio: 1350, titanio: 910, circuiti: 320, oro: 360, zarsite: 160 },
+          { acciaio: 1650, titanio: 1100, circuiti: 390, oro: 440, celle: 170, zarsite: 190 },
+          { acciaio: 2050, titanio: 1350, circuiti: 470, oro: 540, celle: 200, zarsite: 240 },
+          { acciaio: 2500, titanio: 1650, circuiti: 580, oro: 660, celle: 250, zarsite: 280 },
+          { acciaio: 3000, titanio: 2000, circuiti: 720, oro: 800, celle: 300, zarsite: 340 },
+          { acciaio: 3700, titanio: 2450, circuiti: 870, oro: 980, celle: 370, zarsite: 420 },
+          { acciaio: 4500, titanio: 3000, circuiti: 1050, oro: 1200, celle: 450, zarsite: 520 }
         ],
-        tempi: [8, 20, 35, 50, 60, 70, 80, 90, 100, 110],
-        ciclo: [3, 2.15, 1.65, 1.35, 1.15, 1, 0.88, 0.79, 0.71, 0.65]     // secondi per estrarre 1 pezzo, per ogni lavoratore (a parità di livello 2 trivelle danno quello che fonde 1 fonderia)
+        tempi: [8, 20, 35, 50, 60, 70, 80, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+        ciclo: [3, 2.15, 1.65, 1.35, 1.15, 1, 0.88, 0.79, 0.71, 0.65, 0.6, 0.56, 0.52, 0.48, 0.45, 0.43, 0.41, 0.38, 0.37, 0.35]     // secondi per estrarre 1 pezzo, per ogni lavoratore (a parità di livello 2 trivelle danno quello che fonde 1 fonderia)
       }
     },
 
@@ -363,7 +510,10 @@
       fagiolo:  { nome: 'Fagioli lunari',   tempo: 60,  resa: 14, costo: { ghiaccio: 2 }, nucleo: 3, livello: 3, colore: 'giallo' },
       pomodoro: { nome: 'Pomodori nani',    tempo: 60,  resa: 17, costo: { ghiaccio: 3 }, nucleo: 5, livello: 5, colore: 'rosso' },
       grano:    { nome: 'Grano stellare',   tempo: 80,  resa: 24, costo: { ghiaccio: 4 }, nucleo: 7, livello: 7, colore: 'giallo' },
-      zucca:    { nome: 'Zucche giganti',   tempo: 100, resa: 33, costo: { ghiaccio: 6 }, nucleo: 9, livello: 9, colore: 'arancio' }
+      zucca:    { nome: 'Zucche giganti',   tempo: 100, resa: 33, costo: { ghiaccio: 6 }, nucleo: 9, livello: 9, colore: 'arancio' },
+      riso:     { nome: 'Riso di cometa',   tempo: 90,  resa: 34, costo: { ghiaccio: 8 },  nucleo: 12, livello: 12, colore: 'bianco' },
+      mais:     { nome: 'Mais d\'oro',      tempo: 100, resa: 42, costo: { ghiaccio: 10 }, nucleo: 15, livello: 15, colore: 'giallo' },
+      frutto:   { nome: 'Frutti di Zars',   tempo: 120, resa: 58, costo: { ghiaccio: 12 }, nucleo: 18, livello: 18, colore: 'viola' }
     },
 
     /* ---------------- RICETTE (cosa fanno le macchine) ----------------
@@ -374,11 +524,13 @@
         { id: 'rame',    nome: 'Lingotto di rame',    da: { rameGrezzo: 2 },         a: { rame: 1 },    tempo: 3 },
         { id: 'vetro',   nome: 'Vetro',               da: { silicio: 2 },            a: { vetro: 1 },   tempo: 3 },
         { id: 'acciaio', nome: 'Acciaio',             da: { ferro: 1, regolite: 2 }, a: { acciaio: 1 }, tempo: 5, nucleo: 5 },
-        { id: 'titanio', nome: 'Lingotto di titanio', da: { titanioGrezzo: 2 },      a: { titanio: 1 }, tempo: 6, nucleo: 6 }
+        { id: 'titanio', nome: 'Lingotto di titanio', da: { titanioGrezzo: 2 },      a: { titanio: 1 }, tempo: 6, nucleo: 6 },
+        { id: 'oro',     nome: 'Lingotto d\'oro',     da: { aurite: 2 },             a: { oro: 1 },     tempo: 6, nucleo: 10 }
       ],
       officina: [
         { id: 'componenti', nome: 'Componenti', da: { ferro: 1, rame: 1 },  a: { componenti: 1 }, tempo: 8 },
-        { id: 'circuiti',   nome: 'Circuiti',   da: { rame: 2, vetro: 1 },  a: { circuiti: 1 },   tempo: 12, nucleo: 6 }
+        { id: 'circuiti',   nome: 'Circuiti',   da: { rame: 2, vetro: 1 },  a: { circuiti: 1 },   tempo: 12, nucleo: 6 },
+        { id: 'celle',      nome: 'Celle di energia', da: { tizzonite: 1, acciaio: 2, zarsite: 1 }, a: { celle: 1 }, tempo: 12, nucleo: 12 }
       ]
     },
 
@@ -391,26 +543,33 @@
        Ogni ricerca ha più livelli. "effetto" è quanto migliora OGNI livello
        (0.15 = +15%). Il livello più alto che puoi comprare dipende dal
        livello del Laboratorio: vedi "laboratorioPerLivello".                */
-    laboratorioPerLivello: [1, 3, 5, 7, 9],      // il livello 1 delle ricerche vuole il Laboratorio a 1, il 2 a 3...
+    laboratorioPerLivello: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19],      // il livello 1 delle ricerche vuole il Laboratorio a 1, il 2 a 3... il 10 a 19
     ricerche: {
       cantieri:  { nome: 'Cantieri rapidi',     effetto: 0.15, desc: 'Costruzioni e miglioramenti finiscono prima.',
-                   costi: [{ dati: 40, acciaio: 40 }, { dati: 110, acciaio: 110 }, { dati: 290, titanio: 80 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 60 }] },
+                   costi: [{ dati: 40, acciaio: 40 }, { dati: 110, acciaio: 110 }, { dati: 290, titanio: 80 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 60 },
+                           { dati: 2850, oro: 150, zarsite: 160 }, { dati: 6300, oro: 290, zarsite: 260 }, { dati: 13800, oro: 540, celle: 90, zarsite: 410 }, { dati: 30500, oro: 1050, celle: 170, zarsite: 660 }, { dati: 67000, oro: 1950, celle: 320, zarsite: 1050 }] },
       semi:      { nome: 'Semi scelti',         effetto: 0.10, desc: 'Ogni raccolto dà più cibo.',
                    costi: [{ dati: 40, ghiaccio: 75 }, { dati: 110, ghiaccio: 220 }, { dati: 290, vetro: 190 }, { dati: 650, vetro: 500 }, { dati: 1300, circuiti: 320, zarsite: 40 }] },
       forni:     { nome: 'Forni efficienti',    effetto: 0.10, desc: 'Le Fonderie lavorano più in fretta.',
-                   costi: [{ dati: 40, ferro: 150 }, { dati: 110, acciaio: 110 }, { dati: 290, acciaio: 290 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 40 }] },
+                   costi: [{ dati: 40, ferro: 150 }, { dati: 110, acciaio: 110 }, { dati: 290, acciaio: 290 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 40 },
+                           { dati: 2850, oro: 150, zarsite: 160 }, { dati: 6300, oro: 290, zarsite: 260 }, { dati: 13800, oro: 540, celle: 90, zarsite: 410 }, { dati: 30500, oro: 1050, celle: 170, zarsite: 660 }, { dati: 67000, oro: 1950, celle: 320, zarsite: 1050 }] },
       montaggio: { nome: 'Catena di montaggio', effetto: 0.10, desc: 'Le Officine lavorano più in fretta.',
-                   costi: [{ dati: 40, componenti: 75 }, { dati: 110, componenti: 200 }, { dati: 290, circuiti: 80 }, { dati: 650, circuiti: 220 }, { dati: 1300, circuiti: 520, zarsite: 40 }] },
+                   costi: [{ dati: 40, componenti: 75 }, { dati: 110, componenti: 200 }, { dati: 290, circuiti: 80 }, { dati: 650, circuiti: 220 }, { dati: 1300, circuiti: 520, zarsite: 40 },
+                           { dati: 2850, oro: 150, zarsite: 160 }, { dati: 6300, oro: 290, zarsite: 260 }, { dati: 13800, oro: 540, celle: 90, zarsite: 410 }, { dati: 30500, oro: 1050, celle: 170, zarsite: 660 }, { dati: 67000, oro: 1950, celle: 320, zarsite: 1050 }] },
       turbo:     { nome: 'Trivelle turbo',      effetto: 0.10, desc: 'Le Trivelle estraggono più in fretta.',
-                   costi: [{ dati: 50, componenti: 75 }, { dati: 140, acciaio: 140 }, { dati: 350, titanio: 95 }, { dati: 790, titanio: 250, circuiti: 140 }, { dati: 1500, titanio: 560, zarsite: 60 }] },
+                   costi: [{ dati: 50, componenti: 75 }, { dati: 140, acciaio: 140 }, { dati: 350, titanio: 95 }, { dati: 790, titanio: 250, circuiti: 140 }, { dati: 1500, titanio: 560, zarsite: 60 },
+                           { dati: 3300, oro: 150, zarsite: 160 }, { dati: 7250, oro: 290, zarsite: 260 }, { dati: 16000, oro: 540, celle: 90, zarsite: 410 }, { dati: 35100, oro: 1050, celle: 170, zarsite: 660 }, { dati: 77300, oro: 1950, celle: 320, zarsite: 1050 }] },
       scaffali:  { nome: 'Scaffali alti',       effetto: 0.10, desc: 'Più spazio per tutte le risorse.',
-                   costi: [{ dati: 50, ferro: 200 }, { dati: 140, acciaio: 170 }, { dati: 350, acciaio: 420 }, { dati: 790, titanio: 290 }, { dati: 1500, titanio: 640, zarsite: 60 }] },
+                   costi: [{ dati: 50, ferro: 200 }, { dati: 140, acciaio: 170 }, { dati: 350, acciaio: 420 }, { dati: 790, titanio: 290 }, { dati: 1500, titanio: 640, zarsite: 60 },
+                           { dati: 3300, oro: 150, zarsite: 160 }, { dati: 7250, oro: 290, zarsite: 260 }, { dati: 16000, oro: 540, celle: 90, zarsite: 410 }, { dati: 35100, oro: 1050, celle: 170, zarsite: 660 }, { dati: 77300, oro: 1950, celle: 320, zarsite: 1050 }] },
       razioni:   { nome: 'Razioni furbe',       effetto: 0.08, desc: 'I coloni mangiano un po\' meno.',
                    costi: [{ dati: 40, cibo: 380 }, { dati: 110, cibo: 840 }, { dati: 290, cibo: 1900 }, { dati: 650, cibo: 4300 }, { dati: 1300, cibo: 9600 }] },
       punte:     { nome: 'Punte al diamante',   effetto: 0.15, desc: 'Briciola scava ed estrae più in fretta. Utile sulla roccia dura degli altri asteroidi.',
-                   costi: [{ dati: 40, acciaio: 40 }, { dati: 110, acciaio: 110 }, { dati: 290, titanio: 80 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 60 }] },
+                   costi: [{ dati: 40, acciaio: 40 }, { dati: 110, acciaio: 110 }, { dati: 290, titanio: 80 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 60 },
+                           { dati: 2850, oro: 150, zarsite: 160 }, { dati: 6300, oro: 290, zarsite: 260 }, { dati: 13800, oro: 540, celle: 90, zarsite: 410 }, { dati: 30500, oro: 1050, celle: 170, zarsite: 660 }, { dati: 67000, oro: 1950, celle: 320, zarsite: 1050 }] },
       archivio:  { nome: 'Archivio ordinato',   effetto: 0.12, desc: 'Il Laboratorio produce più Dati.',
-                   costi: [{ dati: 50, vetro: 75 }, { dati: 140, vetro: 200 }, { dati: 350, circuiti: 80 }, { dati: 790, circuiti: 220 }, { dati: 1500, circuiti: 520, zarsite: 40 }] }
+                   costi: [{ dati: 50, vetro: 75 }, { dati: 140, vetro: 200 }, { dati: 350, circuiti: 80 }, { dati: 790, circuiti: 220 }, { dati: 1500, circuiti: 520, zarsite: 40 },
+                           { dati: 3300, oro: 150, zarsite: 160 }, { dati: 7250, oro: 290, zarsite: 260 }, { dati: 16000, oro: 540, celle: 90, zarsite: 410 }, { dati: 35100, oro: 1050, celle: 170, zarsite: 660 }, { dati: 77300, oro: 1950, celle: 320, zarsite: 1050 }] }
     },
 
     /* ---------------- NAVICELLA (si costruisce nell'Hangar) ---------------- */
@@ -505,8 +664,27 @@
             filoni: [{ ris: 'silicio' }, { ris: 'titanioGrezzo' }, { ris: 'ghiaccio' }],
             tasche: [{ ris: 'titanioGrezzo', quante: 4 }, { ris: 'zarsite', quante: 2 }] },
           { nome: 'Cuore gelato', aspetto: 'abisso', righe: [7, 9], durezza: 6, tempoScavo: 18, regolite: 2, resaTasca: 24,
-            filoni: [{ ris: 'titanioGrezzo' }],
-            tasche: [{ ris: 'zarsite', quante: 3 }] }
+            filoni: [{ ris: 'titanioGrezzo' }, { ris: 'aurite' }],
+            tasche: [{ ris: 'zarsite', quante: 3 }, { ris: 'aurite', quante: 3 }] }
+        ]
+      },
+      tizzone: {
+        nome: 'Tizzone', desc: 'Un sasso nero e bollente, lontano. Rame in superficie, oro sotto, e in fondo qualcosa che brucia.',
+        distanza: 100, hangar: 3, mappa: { x: 0.84, y: 0.36 },
+        seme: 47,
+        profilo: [5, 8, 10, 12, 12, 10, 8, 5],
+        colonnaNave: 6,
+        massimi: { molo: 1, trivella: 8 },
+        strati: [
+          { nome: 'Scoria', aspetto: 'brace', righe: [1, 4], durezza: 5, tempoScavo: 14, regolite: 2, resaTasca: 20,
+            filoni: [{ ris: 'rameGrezzo', righe: [2, 3] }, { ris: 'rameGrezzo' }, { ris: 'regolite' }],
+            tasche: [{ ris: 'rameGrezzo', quante: 6 }, { ris: 'ferroGrezzo', quante: 4 }, { ris: 'zarsite', quante: 2 }] },
+          { nome: 'Roccia cotta', aspetto: 'profondo', righe: [5, 8], durezza: 6, tempoScavo: 20, regolite: 3, resaTasca: 26,
+            filoni: [{ ris: 'aurite', righe: [5, 6] }, { ris: 'aurite' }, { ris: 'zarsite' }],
+            tasche: [{ ris: 'aurite', quante: 5 }, { ris: 'titanioGrezzo', quante: 3 }] },
+          { nome: 'Brace', aspetto: 'fuoco', righe: [9, 12], durezza: 7, tempoScavo: 28, regolite: 3, resaTasca: 30,
+            filoni: [{ ris: 'tizzonite', righe: [9, 10] }, { ris: 'tizzonite' }, { ris: 'aurite' }],
+            tasche: [{ ris: 'tizzonite', quante: 4 }] }
         ]
       }
     },
@@ -640,10 +818,48 @@
         tipo: 'edificio', edificio: 'fonderia', livello: 9, n: 1, premio: { zarsite: 20 } },
       { id: 'm48', titolo: 'Tutto lo scibile', testo: 'Arriva a 32 livelli di ricerca in tutto.',
         tipo: 'ricerche', n: 32, premio: { dati: 300 } },
-      { id: 'm49', titolo: 'Il grande Nucleo', testo: 'Porta il Nucleo al livello 10. È il più alto, per ora.',
+      { id: 'm49', titolo: 'Il grande Nucleo', testo: 'Porta il Nucleo al livello 10. Da qui in su servono minerali che a Casa non ci sono.',
         tipo: 'nucleo', n: 10, premio: { zarsite: 50 } },
       { id: 'm50', titolo: 'Capolavoro', testo: 'Porta una Cupola al livello 10: dodici orti sotto un solo vetro.',
-        tipo: 'edificio', edificio: 'cupola', livello: 10, n: 1, premio: { cibo: 2000 } }
+        tipo: 'edificio', edificio: 'cupola', livello: 10, n: 1, premio: { cibo: 2000 } },
+
+      /* --- il secondo blocco: Nucleo dall'11 al 20 --- */
+      { id: 'b1', titolo: 'Più duro del ghiaccio', testo: 'Tocca il Nucleo e costruisci il Trapano Mk6: buca il cuore gelato di Brina.',
+        tipo: 'trapano', n: 6, premio: { regolite: 2000 } },
+      { id: 'b2', titolo: 'Pepite', testo: 'Nel cuore di Brina c\'è l\'aurite (puntini dorati). Portane a casa un po\'.',
+        tipo: 'totale', ris: 'aurite', n: 40, premio: { aurite: 30 } },
+      { id: 'b3', titolo: 'Oro colato', testo: 'Nella Fonderia fondi l\'aurite: diventa oro.',
+        tipo: 'totale', ris: 'oro', n: 20, premio: { oro: 20 } },
+      { id: 'b4', titolo: 'Il secondo Nucleo', testo: 'Porta il Nucleo al livello 11. Tutti gli edifici possono salire oltre il 10.',
+        tipo: 'nucleo', n: 11, premio: { oro: 40 } },
+      { id: 'b5', titolo: 'Ali da lungo corso', testo: 'Porta l\'Hangar al livello 3: la navicella arriva fino a Tizzone.',
+        tipo: 'edificio', edificio: 'hangar', livello: 3, n: 1, premio: { titanio: 200 } },
+      { id: 'b6', titolo: 'Il sasso che scotta', testo: 'Dalla Mappa vola su Tizzone, il più lontano.',
+        tipo: 'visitati', n: 3, premio: { rameGrezzo: 500 } },
+      { id: 'b7', titolo: 'Dodici', testo: 'Porta il Nucleo al livello 12.',
+        tipo: 'nucleo', n: 12, premio: { oro: 80 } },
+      { id: 'b8', titolo: 'La punta delle punte', testo: 'Costruisci il Trapano Mk7: buca anche la Brace, in fondo a Tizzone.',
+        tipo: 'trapano', n: 7, premio: { regolite: 5000 } },
+      { id: 'b9', titolo: 'Brace viva', testo: 'In fondo a Tizzone c\'è la tizzonite (puntini rossi). Portane a casa un po\'.',
+        tipo: 'totale', ris: 'tizzonite', n: 30, premio: { tizzonite: 30 } },
+      { id: 'b10', titolo: 'Scintille in scatola', testo: 'Nell\'Officina monta le Celle di energia (tizzonite + acciaio + zarsite).',
+        tipo: 'totale', ris: 'celle', n: 20, premio: { celle: 20 } },
+      { id: 'b11', titolo: 'Tre rotte', testo: 'Collega tutti e tre gli asteroidi con un Molo: Scheggia, Brina e Tizzone.',
+        tipo: 'edificio', dove: 'tizzone', edificio: 'molo', n: 1, premio: { circuiti: 300 } },
+      { id: 'b12', titolo: 'Tredici', testo: 'Porta il Nucleo al livello 13.',
+        tipo: 'nucleo', n: 13, premio: { celle: 30 } },
+      { id: 'b13', titolo: 'Una folla', testo: 'Arriva a 150 coloni.',
+        tipo: 'coloni', n: 150, premio: { cibo: 5000 } },
+      { id: 'b14', titolo: 'Quindici', testo: 'Porta il Nucleo al livello 15.',
+        tipo: 'nucleo', n: 15, premio: { oro: 300 } },
+      { id: 'b15', titolo: 'Forni da record', testo: 'Porta una Fonderia al livello 15.',
+        tipo: 'edificio', edificio: 'fonderia', livello: 15, n: 1, premio: { zarsite: 200 } },
+      { id: 'b16', titolo: 'Fiume di merci', testo: 'Fai arrivare a Casa mezzo milione di pezzi in tutto, con navicella e razzetti.',
+        tipo: 'portati', n: 500000, premio: { celle: 100 } },
+      { id: 'b17', titolo: 'Diciotto', testo: 'Porta il Nucleo al livello 18.',
+        tipo: 'nucleo', n: 18, premio: { oro: 800 } },
+      { id: 'b18', titolo: 'Il Nucleo d\'oro', testo: 'Porta il Nucleo al livello 20: la cima del secondo blocco.',
+        tipo: 'nucleo', n: 20, premio: { zarsite: 2000 } }
     ]
   };
 
