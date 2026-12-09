@@ -159,7 +159,7 @@
   G.lentezza = function (ris) { return (C.filone.lentezza || {})[ris] || 1; };
   G.tempoLavoro = function (a, it) {
     var vel = G.trapano().velocita * G.effetto('punte');      // 'punte' = ricerca che tornerà con gli altri asteroidi (per ora vale 1)
-    if (it.k === 'estrai') return C.filone.tempoManuale * G.lentezza((W.cella(a, it.x, it.y) || {}).v) / vel;
+    if (it.k === 'estrai') return C.filone.tempoManuale * G.lentezza((W.cella(a, it.x, it.y) || {}).v) / (C.asteroidi[a.id].resa || 1) / vel;
     return W.strato(a, it.y).tempoScavo / vel;
   };
 
@@ -183,7 +183,7 @@
   G.cicloDi = function (b, a) {
     var def = C.edifici[b.t];
     var lento = 1;
-    if (b.t === 'trivella') { var cella = W.cella(a || G.dove(b), b.x, b.y); lento = G.lentezza(cella && cella.v); }
+    if (b.t === 'trivella') { var qui = a || G.dove(b), cella = W.cella(qui, b.x, b.y); lento = G.lentezza(cella && cella.v) / (C.asteroidi[qui.id].resa || 1); }
     return def.ciclo[b.lvl - 1] * lento / (G.bonus() * Math.max(1, b.w || 0) * G.effetto(b.t === 'trivella' ? 'turbo' : 'archivio'));
   };
 
@@ -746,6 +746,144 @@
   };
 
   /* ------------------------------------------------------------
+     I FLUSSI: quanto entra e quanto esce, e per colpa di chi.
+     Tutto "al secondo" (l'interfaccia lo mostra al minuto).
+     ------------------------------------------------------------ */
+  /* Cosa fa un edificio a pieno ritmo con i lavoratori che ha adesso:
+     { fa: {risorsa: n}, usa: {risorsa: n}, fermo: null | 'vuoto' | 'cantiere' | 'manca' | 'piena' | 'basta' | 'ghiaccio',
+       manca: la risorsa che gli manca (se fermo === 'manca'), aMano: true se si raccoglie solo a mano }          */
+  G.flussoEdificio = function (b, a) {
+    a = a || G.dove(b);
+    var f = { fa: {}, usa: {}, fermo: null, manca: null, aMano: false };
+    if (!b || b.lvl < 1) return f;
+    var def = C.edifici[b.t], k, r, giri;
+    var fame = a.fame ? C.coloni.rallentamentoFame : 1;
+    switch (b.t) {
+      case 'trivella':
+        var cella = W.cella(a, b.x, b.y);
+        if (cella && cella.v) f.fa[cella.v] = b.w > 0 ? fame / G.cicloDi(b, a) : 0;
+        break;
+      case 'laboratorio':
+        f.fa.dati = b.w > 0 ? fame / G.cicloDi(b, a) : 0;
+        break;
+      case 'fonderia':
+      case 'officina':
+        r = G.ricetta(b);
+        giri = b.w > 0 ? G.velocitaMacchina(b) * fame / r.tempo : 0;
+        for (k in r.a) f.fa[k] = r.a[k] * giri;
+        for (k in r.da) f.usa[k] = r.da[k] * giri;
+        if (b.w > 0 && b.stato === 'manca') {
+          for (k in r.da) if ((a.ris[k] || 0) < r.da[k]) { f.manca = k; break; }
+          if (!f.manca) for (k in r.da) { f.manca = k; break; }
+        }
+        break;
+      case 'cupola':
+      case 'serra':
+        if (b.orti && b.orti.length) {
+          var id = G.colturaPermessa(b, b.coltura || 'alga') ? (b.coltura || 'alga') : G.colturaMigliore(b);
+          if (b.secca) id = 'alga';                                    // senza ghiaccio sta seminando alghe
+          var cr = C.colture[id];
+          giri = b.orti.length / cr.tempo;
+          f.fa.cibo = giri * G.resa(id);
+          for (k in cr.costo) f.usa[k] = giri * cr.costo[k];
+          f.aMano = !(b.w > 0);
+        }
+        break;
+    }
+    if (b.cant) f.fermo = 'cantiere';
+    else if (def.lavoratori && !(b.w > 0) && !def.orti) f.fermo = 'vuoto';
+    else if (!def.orti && b.stato && b.stato !== 'ok' && b.stato !== 'ferma') f.fermo = b.stato;
+    return f;
+  };
+
+  /* quanto può portare a Casa, di ogni risorsa, il razzetto di un asteroide lontano (al secondo) */
+  G.portataRazzo = function (a) {
+    var m = G.trova(a, 'molo'), mc = G.trova(G.casa(), 'molo'), r = { cosa: {}, trivelle: 0, razzo: 0, fermo: null };
+    if (!m || m.lvl < 1) return r;
+    var tot = 0, i, k;
+    for (i = 0; i < a.edifici.length; i++) {
+      var f = G.flussoEdificio(a.edifici[i], a);
+      if (f.fermo === 'cantiere' || f.fermo === 'vuoto') continue;
+      for (k in f.fa) { r.cosa[k] = (r.cosa[k] || 0) + f.fa[k]; tot += f.fa[k]; }
+    }
+    r.trivelle = tot;
+    r.razzo = G.portataMolo(m);
+    if (tot > r.razzo && tot > 0) for (k in r.cosa) r.cosa[k] *= r.razzo / tot;      // il razzetto è più piccolo di quello che esce dalle trivelle
+    if (!mc || mc.lvl < 1) r.fermo = 'moloCasa';
+    else if (m.cant) r.fermo = 'cantiere';
+    return r;
+  };
+
+  /* Il quadro di una risorsa a Casa:
+     { ho, spazio, entra, esce, pieno, vuoto, produce: [voci], consuma: [voci] }
+     Ogni voce: { nome, n (quanti), quanto (al secondo, solo quelli che vanno), fermi: [{ n, perche, manca }] }
+     "entra" conta anche chi è fermo solo perché questa risorsa è al tetto; "esce" anche chi è fermo
+     solo perché questa risorsa manca: così i due numeri dicono quello che succederebbe se scorresse.  */
+  G.flussi = function (ris) {
+    var casa = G.casa(), cap = G.capienza(casa), ho = casa.ris[ris] || 0;
+    var q = { ris: ris, ho: ho, spazio: cap, entra: 0, esce: 0, produce: [], consuma: [] };
+    var gruppi = {};
+    function voce(lista, chiave, nome, quanto, fermo, manca, conta) {
+      var v = gruppi[chiave];
+      if (!v) { v = gruppi[chiave] = { nome: nome, n: 0, quanto: 0, fermi: [] }; lista.push(v); }
+      v.n++;
+      if (!fermo) v.quanto += quanto;
+      else {
+        var gia = null;
+        for (var j = 0; j < v.fermi.length; j++) if (v.fermi[j].perche === fermo && v.fermi[j].manca === manca) gia = v.fermi[j];
+        if (gia) gia.n++; else v.fermi.push({ n: 1, perche: fermo, manca: manca || null });
+      }
+      return conta ? quanto : 0;
+    }
+    var i, b, f, nome;
+    for (i = 0; i < casa.edifici.length; i++) {
+      b = casa.edifici[i];
+      f = G.flussoEdificio(b, casa);
+      nome = C.edifici[b.t] ? C.edifici[b.t].nome : b.t;
+      if (C.ricette[b.t] && b.lvl > 0) nome += ' · ' + G.ricetta(b).nome;
+      if (f.fa[ris] != null) {
+        // fermo solo perché questa risorsa è al tetto (o al suo limite)? allora "entrerebbe"
+        var pienaQui = f.fermo === 'piena';
+        q.entra += voce(q.produce, 'p|' + nome, nome, f.fa[ris], f.aMano ? 'aMano' : f.fermo, f.manca, !f.fermo && !f.aMano || pienaQui);
+      }
+      if (f.usa[ris] != null) {
+        var mancaQui = f.fermo === 'manca' && f.manca === ris;
+        q.esce += voce(q.consuma, 'c|' + nome, nome, f.usa[ris], f.fermo, f.manca, !f.fermo || mancaQui);
+      }
+    }
+    // i razzetti dagli altri asteroidi
+    var l = Z.state.asteroidi;
+    for (var id in l) {
+      if (id === 'casa') continue;
+      var pr = G.portataRazzo(l[id]);
+      if (pr.cosa[ris]) q.entra += voce(q.produce, 'r|' + id, 'Razzetto da ' + C.asteroidi[id].nome, pr.cosa[ris], pr.fermo, null, !pr.fermo);
+    }
+    // i coloni mangiano
+    if (ris === 'cibo' && casa.pop > 0) {
+      var appetito = Math.max(0.2, 1 - (C.ricerche.razioni ? C.ricerche.razioni.effetto : 0) * G.ricerca('razioni'));
+      q.esce += voce(q.consuma, 'coloni', 'Coloni', casa.pop * appetito / C.coloni.ciboOgni, null, null, true);
+    }
+    q.pieno = ho >= cap - 0.001;
+    q.vuoto = q.consuma.some(function (v) { return v.fermi.some(function (x) { return x.perche === 'manca' && x.manca === ris; }); }) ||
+      (ris === 'cibo' && casa.fame);
+    return q;
+  };
+
+  /* quali risorse sono ferme al tetto o a zero, per colorare la barra in alto: { risorsa: 'pieno' | 'vuoto' } */
+  G.statoRisorse = function () {
+    var casa = G.casa(), cap = G.capienza(casa), s = {}, i, k;
+    for (k in casa.ris) if (casa.ris[k] >= cap - 0.001) s[k] = 'pieno';
+    for (i = 0; i < casa.edifici.length; i++) {
+      var b = casa.edifici[i];
+      if (!C.ricette[b.t] || !(b.w > 0) || b.stato !== 'manca' || b.cant) continue;
+      var r = G.ricetta(b);
+      for (k in r.da) if ((casa.ris[k] || 0) < r.da[k]) { s[k] = 'vuoto'; break; }
+    }
+    if (casa.fame) s.cibo = 'vuoto';
+    return s;
+  };
+
+  /* ------------------------------------------------------------
      IL TEMPO CHE PASSA
      ------------------------------------------------------------ */
   G.tick = function (dt) {
@@ -924,6 +1062,10 @@
 
   /* --- il Molo di un asteroide lontano: il razzetto carica, vola a Casa, scarica e torna --- */
   G.tempoRazzo = function (a) { return Math.max(5, (C.asteroidi[a.id].distanza || 0) / C.razzetti.velocita); };
+  /* quanti pezzi al secondo riesce a portare il razzetto di un Molo lontano (conta il bonus del Nucleo, come per le trivelle) */
+  G.portataMolo = function (b) { return b.lvl > 0 ? C.edifici.molo.portata[b.lvl - 1] / 60 * G.bonus() : 0; };
+  /* e quindi quanti ne carica a ogni viaggio: più l'asteroide è lontano, più il razzetto è grande */
+  G.caricoRazzo = function (a, b) { return Math.round(G.portataMolo(b) * (2 * G.tempoRazzo(a) + C.razzetti.sosta)); };
   function passoMolo(a, b, dt) {
     if (a.id === 'casa') return;
     var casa = G.casa(), mc = G.trova(casa, 'molo');
@@ -935,7 +1077,7 @@
       b.stato = 'ok';
       if (rz.t < C.razzetti.sosta) return;
       // carica solo quello che a Casa ha ancora posto, un po' di tutto
-      var posto = G.capienza(casa), porta = C.edifici.molo.carico[b.lvl - 1], pronto = 0, lista = [];
+      var posto = G.capienza(casa), porta = G.caricoRazzo(a, b), pronto = 0, lista = [];
       for (r in a.ris) {
         n = Math.floor(a.ris[r]);
         if (n >= 1 && (casa.ris[r] || 0) < posto) { lista.push(r); pronto += n; }

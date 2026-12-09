@@ -8,6 +8,7 @@
   function $(id) { return document.getElementById(id); }
 
   var sel = null;               // la cella selezionata { x, y }
+  var selRis = null;            // oppure la risorsa di cui si guarda il quadro (tocco sulla barra in alto)
   var ultimoPannello = null;
   var occupatoFino = 0;         // non ridisegnare il pannello mentre lo si tocca
   var confermaSmonta = 0, confermaReset = 0;
@@ -57,6 +58,80 @@
     var h = '<button class="btn' + (opz.classe ? ' ' + opz.classe : '') + (opz.spento ? ' off' : '') + '" data-act="' + act + '"';
     for (var k in (opz.dati || {})) h += ' data-' + k + '="' + opz.dati[k] + '"';
     return h + '>' + testo + (opz.sotto ? '<small>' + opz.sotto + '</small>' : '') + '</button>';
+  }
+
+  /* ------------------------------------------------------------
+     I FLUSSI: quanto entra e quanto esce al minuto, e perché qualcosa è fermo
+     ------------------------------------------------------------ */
+  function alMinuto(x) { var n = x * 60; return n >= 100 ? Z.corto(Math.round(n)) : Z.num(n); }
+  function motivo(x) {
+    switch (x.perche) {
+      case 'vuoto': return 'non ha lavoratori';
+      case 'cantiere': return 'è in cantiere';
+      case 'manca': return 'manca ' + nomeRis(x.manca).toLowerCase();
+      case 'piena': return 'il magazzino è pieno';
+      case 'basta': return 'ha già raggiunto il limite che le hai dato';
+      case 'ghiaccio': return 'il ghiaccio rimasto serve alle piante';
+      case 'aMano': return 'senza colono si raccoglie solo a mano';
+      case 'moloCasa': return 'manca il Molo a Casa';
+    }
+    return 'è ferma';
+  }
+  function fraseFermo(v, x) {
+    return v.nome + (x.n < v.n ? ' (' + x.n + ' su ' + v.n + ')' : '') + ': ' + motivo(x) + '.';
+  }
+  /* l'avviso semplice: perché una risorsa è ferma al tetto, o perché è finita */
+  function avvisoRisorsa(q) {
+    var nome = nomeRis(q.ris), fermiC = [], fermiP = [];
+    q.consuma.forEach(function (v) { v.fermi.forEach(function (x) { if (!(x.perche === 'manca' && x.manca === q.ris)) fermiC.push(fraseFermo(v, x)); }); });
+    q.produce.forEach(function (v) { v.fermi.forEach(function (x) { if (x.perche !== 'piena') fermiP.push(fraseFermo(v, x)); }); });
+    var numeri = 'entra +' + alMinuto(q.entra) + '/min, esce −' + alMinuto(q.esce) + '/min';
+    if (q.pieno) {
+      if (!q.consuma.length) return '<b>' + nome + ' al tetto:</b> ' + numeri + '. Nessuno la consuma di continuo: si spende costruendo e migliorando.';
+      if (fermiC.length) return '<b>' + nome + ' al tetto:</b> ' + numeri + '. ' + fermiC[0];
+      return '<b>' + nome + ' al tetto:</b> ' + numeri + '. Ne arriva più di quanta ne usi: chi la produce si ferma da solo. Per usarla di più servono più macchine (o più lavoratori) che la consumano.';
+    }
+    if (q.vuoto) {
+      if (fermiP.length) return '<b>' + nome + ' finita:</b> ' + numeri + '. ' + fermiP[0];
+      if (!q.produce.length) return '<b>' + nome + ' finita:</b> nessuno la sta producendo.';
+      return '<b>' + nome + ' finita:</b> ' + numeri + '. Ne serve più di quanta ne arriva: migliora chi la produce, o dagli più lavoratori.';
+    }
+    return '';
+  }
+  function righeFlusso(lista, segno) {
+    var h = '';
+    lista.forEach(function (v) {
+      var quanti = v.fermi.reduce(function (t, x) { return t + x.n; }, 0);
+      var fermi = v.fermi.map(function (x) { return (v.n > 1 ? x.n + ' su ' + v.n + ': ' : '') + motivo(x); }).join(' · ');
+      h += '<div class="riga flusso' + (quanti >= v.n ? ' chiusa' : '') + '"><div class="rtesto"><b>' + v.nome + (v.n > 1 ? ' <span class="cnt">×' + v.n + '</span>' : '') + '</b>' +
+        (fermi ? '<small class="blocco">' + fermi + '</small>' : '') + '</div><span class="quanto">' +
+        (v.quanto > 0 ? segno + alMinuto(v.quanto) + '<small>/min</small>' : 'ferma') + '</span></div>';
+    });
+    return h;
+  }
+  /* il quadro di una risorsa: si apre toccandola nella barra in alto */
+  function pannelloRisorsa(r) {
+    var q = G.flussi(r);
+    var h = testa(ic(r) + ' ' + nomeRis(r));
+    h += '<p class="pdesc">' + C.risorse[r].desc + '</p>';
+    h += '<div class="dati"><span>A Casa <b>' + Z.corto(q.ho) + '</b> su ' + Z.corto(q.spazio) + '</span>' +
+      '<span>Entra <b class="su">+' + alMinuto(q.entra) + '</b>/min</span><span>Esce <b class="giu">−' + alMinuto(q.esce) + '</b>/min</span></div>';
+    var av = avvisoRisorsa(q);
+    if (av) h += '<p class="nota avviso">' + av + '</p>';
+    if (r === 'cibo') h += '<p class="nota">' + testoBilancio(G.casa()) + '</p>';
+    h += '<div class="sez">Chi la produce</div>' + (q.produce.length ? righeFlusso(q.produce, '+') : '<p class="nota">Adesso nessuno.</p>');
+    h += '<div class="sez">Chi la consuma</div>' + (q.consuma.length ? righeFlusso(q.consuma, '−') : '<p class="nota">Nessuno di continuo: serve per costruire e migliorare.</p>');
+    h += '<p class="nota">I numeri sono "al minuto", con i lavoratori di adesso.</p>';
+    return h;
+  }
+  /* la riga "al minuto" dentro il pannello di un edificio */
+  function testoFlusso(a, b) {
+    var f = G.flussoEdificio(b, a), dentro = [], fuori = [], k;
+    for (k in f.usa) if (f.usa[k] > 0) dentro.push('<span class="giu">−' + alMinuto(f.usa[k]) + '</span>' + ic(k));
+    for (k in f.fa) if (f.fa[k] > 0) fuori.push('<span class="su">+' + alMinuto(f.fa[k]) + '</span>' + ic(k));
+    if (!dentro.length && !fuori.length) return '';
+    return '<div class="dati flussi"><span>Al minuto: ' + dentro.join(' ') + (dentro.length && fuori.length ? ' → ' : '') + fuori.join(' ') + '</span>' +
+      (f.fermo ? '<span class="blocco">Adesso ferma: ' + motivo({ perche: f.fermo, manca: f.manca }) + '</span>' : (f.aMano ? '<span>(raccogliendo a mano)</span>' : '')) + '</div>';
   }
 
   /* ------------------------------------------------------------
@@ -138,6 +213,7 @@
   var DISEGNO_VIA = '<svg viewBox="0 0 8 8"><path d="M1 0h2v1h2v2h2v2h-2v2h-2v1h-2z" fill="currentColor"/></svg>';
 
   var stivaNodo = null, stivaScritto = null, stivaEl = null;
+  var statiRis = {}, giriStato = 0;
   function barraRisorse() {
     var a = G.casa(), qui = G.A(), st = Z.state, cap = G.capienza(a), r;
     // 1. le risorse
@@ -151,10 +227,24 @@
       var l = $('res').children;
       for (var i = 0; i < l.length; i++) riquadri[l[i].dataset.r] = { el: l[i], testo: l[i].querySelector('b').firstChild, scritto: null, pieno: null };
     }
+    if (++giriStato % 5 === 1) statiRis = G.statoRisorse();           // una volta al secondo: chi è finito e blocca una macchina
     for (r in riquadri) {
-      var q = riquadri[r], n = quanto(a, r), scritto = Z.corto(n), pieno = n >= cap;
+      var q = riquadri[r], n = quanto(a, r), scritto = Z.corto(n), pieno = n >= cap, vuoto = statiRis[r] === 'vuoto';
       if (q.scritto !== scritto) { q.scritto = scritto; q.testo.nodeValue = scritto; }
-      if (q.pieno !== pieno) { q.pieno = pieno; q.el.classList.toggle('pieno', pieno); }
+      if (q.pieno !== pieno) {
+        q.pieno = pieno; q.el.classList.toggle('pieno', pieno);
+        if (pieno && !st.visti.tetto && r !== 'cibo' && st.tempo > 60) {        // la prima volta: si spiega che toccandola si vede perché
+          st.visti.tetto = true;
+          toast(ic(r) + '<b>' + nomeRis(r) + ' è al tetto</b> (bordo arancione). Toccala in alto: ti dice quanta ne entra, quanta ne esce e chi è fermo.', 'lungo');
+        }
+      }
+      if (q.vuoto !== vuoto) {
+        q.vuoto = vuoto; q.el.classList.toggle('vuoto', vuoto);
+        if (vuoto && !st.visti.finita && st.tempo > 60) {
+          st.visti.finita = true;
+          toast(ic(r) + '<b>' + nomeRis(r) + ' è finita</b> e una macchina la aspetta (bordo rosso). Toccala in alto per vedere chi la produce e chi la consuma.', 'lungo');
+        }
+      }
     }
     // 2. Nucleo e coloni: si riscrivono solo quando cambiano davvero
     var lvl = G.livelloNucleo(), letti = G.letti(a), lib = G.liberi(a), rob = G.robot(a);
@@ -283,7 +373,7 @@
     passa('Stiva', d.stiva); passa('Motore', d.motore, function (v) { return '×' + Z.num(v); });
     if (b.t === 'molo') {
       if (G.dove(b).id === 'casa') passa('Rotte', d.rotte);
-      else { passa('Carico del razzetto', d.carico); passa('Deposito', d.deposito); passa('Posti per i lavoratori', d.squadra); }
+      else { passa('Il razzetto porta', d.portata, function (v) { return Z.corto(v) + '/min'; }); passa('Deposito', d.deposito); passa('Posti per i lavoratori', d.squadra); }
     }
     passa('Velocità', d.velocita, function (v) { return '×' + Z.num(v); });
     passa(b.t === 'laboratorio' ? '1 dato ogni' : '1 pezzo ogni', d.ciclo, function (v) { return Z.num(v) + 's'; });
@@ -458,6 +548,7 @@
           bottone('Costruisci', 'nave', { spento: !G.ha(G.casa(), C.navicella.costo), sotto: C.navicella.tempo + 's' }) + '</div>';
         break;
     }
+    h += testoFlusso(a, b);
     h += rigaLavoratori(a, b, def);
     h += rigaMigliora(a, b, def);
     h += dopo;
@@ -489,18 +580,23 @@
         var m = id !== 'casa' ? G.trova(st.asteroidi[id], 'molo') : null;
         if (!m) continue;
         var rz = m.rz, cosa = !rz || m.lvl < 1 ? 'in costruzione' : (rz.f === 'carica' ? 'sta caricando' : (rz.f === 'andata' ? 'in arrivo' : 'sta tornando là'));
-        h += '<div class="riga">' + ic('razzo', 'grande') + '<div class="rtesto"><b>' + nomeAst(id) + '</b><small>Il razzetto ' + cosa + '. Porta ' + (m.lvl > 0 ? d.carico[m.lvl - 1] : 0) + ' pezzi a viaggio.</small></div>' +
+        var prc = G.portataRazzo(st.asteroidi[id]);
+        h += '<div class="riga">' + ic('razzo', 'grande') + '<div class="rtesto"><b>' + nomeAst(id) + '</b><small>Il razzetto ' + cosa + '. Porta ' + (m.lvl > 0 ? Z.corto(G.caricoRazzo(st.asteroidi[id], m)) : 0) + ' pezzi a viaggio: circa ' + alMinuto(Math.min(prc.trivelle, prc.razzo)) + ' al minuto.</small></div>' +
           bottone('Guarda', 'guarda', { classe: 'sec', dati: { id: id } }) + '</div>';
       }
       if (!usate) h += '<p class="nota">Ora vola su un altro asteroide e costruisci un Molo anche lì: il razzetto farà avanti e indietro da solo.</p>';
       return h;
     }
     var cap = G.capienza(a), rz2 = b.rz || { f: 'carica', t: 0, c: {} }, tratta = G.tempoRazzo(a);
-    h += '<div class="dati"><span>Razzetto <b>' + d.carico[b.lvl - 1] + '</b> pezzi a viaggio</span><span>Viaggio <b>' + secondi(tratta) + '</b></span></div>';
+    h += '<div class="dati"><span>Razzetto <b>' + Z.corto(G.caricoRazzo(a, b)) + '</b> pezzi a viaggio</span><span>Viaggio <b>' + secondi(tratta) + '</b></span></div>';
     var stato2 = !G.trova(G.casa(), 'molo') ? 'Fermo: manca il Molo a Casa.'
       : (rz2.f === 'carica' ? (b.stato === 'vuoto' ? 'Aspetta: non c\'è niente da portare (o a Casa è tutto pieno).' : 'Sta caricando...')
       : (rz2.f === 'andata' ? 'In volo verso Casa.' : 'Sta tornando qui.'));
     h += '<p class="nota' + (b.stato === 'vuoto' || b.stato === 'fermo' ? ' avviso' : '') + '">' + stato2 + '</p>' + barra('razzo:' + b.id);
+    var pr = G.portataRazzo(a);
+    h += '<div class="dati flussi"><span>Le Trivelle qui danno <b>' + alMinuto(pr.trivelle) + '</b>/min</span><span>Il razzetto ne porta fino a <b>' + alMinuto(pr.razzo) + '</b>/min</span></div>';
+    if (pr.trivelle > pr.razzo * 1.05) h += '<p class="nota avviso">Il razzetto è troppo piccolo per queste Trivelle: il deposito si riempie. Migliora questo Molo.</p>';
+    else if (pr.trivelle > 0 && pr.trivelle < pr.razzo * 0.5) h += '<p class="nota">Il razzetto viaggia mezzo vuoto: qui ci starebbero più Trivelle, più alte o con più lavoratori.</p>';
     h += '<div class="sez">Nel deposito <span class="cnt">spazio ' + Z.corto(cap) + ' per risorsa</span></div><div class="carico">';
     var niente = true;
     for (r in C.risorse) if (Math.floor(a.ris[r] || 0) > 0) { niente = false; h += '<span>' + ic(r) + Z.corto(a.ris[r]) + '</span>'; }
@@ -568,6 +664,7 @@
   }
 
   function htmlPannello() {
+    if (selRis) return C.risorse[selRis] ? pannelloRisorsa(selRis) : '';
     if (!sel) return '';
     var a = G.A();
     var cella = W.cella(a, sel.x, sel.y);
@@ -589,6 +686,7 @@
     var h = htmlPannello();
     if (!h) {
       if (sel) sel = null;
+      selRis = null;
       if (p.classList.contains('open')) { p.classList.remove('open'); misura(); }
       ultimoPannello = '';
       return;
@@ -649,8 +747,14 @@
   /* ------------------------------------------------------------
      SELEZIONE E TOCCHI SULLA SCENA
      ------------------------------------------------------------ */
+  function guardaRisorsa(r) {
+    sel = null; selRis = r; confermaSmonta = 0;
+    $('panel').scrollTop = 0;
+    aggiornaPannello(true);
+    suono('apri');
+  }
   function seleziona(c) {
-    sel = c;
+    sel = c; selRis = null;
     confermaSmonta = 0;
     $('panel').scrollTop = 0;
     aggiornaPannello(true);
@@ -823,7 +927,8 @@
       '<li><b>Moli e razzetti</b>: un Molo a Casa e uno su un altro asteroide, e i razzetti portano a Casa da soli quello che estraggono le Trivelle di laggiù. Dal Molo lontano mandi i lavoratori in trasferta.</li>' +
       '<li><b>Le risorse in alto</b> sono sempre quelle di Casa: con quelle si paga tutto, anche lontano.</li>' +
       '<li><b>Spazio</b>: ogni risorsa ha un tetto. Se un costo non ci sta, servono Magazzini più grandi.</li>' +
-      '<li><b>Macchine piene di roba grezza?</b> Sposta i coloni dalle Trivelle alle Fonderie con i tasti − e +.</li>' +
+      '<li><b>Tocca una risorsa</b> nella barra in alto: vedi quanta ne entra e quanta ne esce al minuto, chi la produce, chi la consuma, e perché è ferma. Bordo arancione = è al tetto; bordo rosso = è finita e una macchina la aspetta.</li>' +
+      '<li><b>Macchine piene di roba grezza?</b> Tocca quella risorsa in alto: ti dice chi è fermo. Poi sposta i coloni con i tasti − e +.</li>' +
       '<li><b>Muovi la vista</b>: trascina col dito o col mouse.</li>' +
       '<li><b>In alto a destra</b>: pausa, velocità ×1 ×2 ×3 e menu.</li>' +
       '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, Esc = chiudi.</li>' +
@@ -997,11 +1102,10 @@
       var a = G.casa(), r = el.dataset.r;
       suono('tocco');
       if (r === '_coloni') toast(ic('colono') + '<b>Coloni</b>: ' + a.pop + ' su ' + G.letti(a) + ' letti' + (G.robot(a) ? ', più ' + G.robot(a) + ' robot' : '') + '. Senza lavoro: ' + G.liberi(a) + '.' + (a.fame ? ' Hanno fame! ' : ' ') + testoBilancio(a), 'lungo');
-      else if (r === 'cibo') toast(ic(r) + '<b>Cibo</b>: ' + Z.corto(quanto(a, r)) + ' su ' + Z.corto(G.capienza(a)) + '. ' + testoBilancio(a), 'lungo');
+      else if (C.risorse[r]) guardaRisorsa(r);
       else if (r === '_nucleo') { var n = G.trova(G.casa(), 'nucleo'); seleziona({ x: n.x, y: n.y }); }
       else if (r === '_mappa') apriMappa();
       else if (r === '_stiva') seleziona({ x: C.asteroidi[G.A().id].colonnaNave, y: 0 });
-      else toast(ic(r) + '<b>' + nomeRis(r) + '</b>: ' + Z.corto(quanto(a, r)) + ' su ' + Z.corto(G.capienza(a)) + '. ' + C.risorse[r].desc, 'lungo');
     }
     alTocco($('stato'), '[data-r]', toccoBarra);
     alTocco($('res'), '[data-r]', toccoBarra);
@@ -1099,7 +1203,7 @@
     Z.on('arrivo', function (d) {
       var eraMappa = mappaAperta;
       if (eraMappa) chiudiFinestra();
-      sel = null; ultimoPannello = null;
+      sel = null; selRis = null; ultimoPannello = null;
       aggiornaPannello(true); barraRisorse(); misura();
       if (d.nuovo) {
         var cfg = C.asteroidi[d.dove];
@@ -1113,7 +1217,7 @@
       } else toast(ic('mappa') + 'La navicella è arrivata su <b>' + nomeAst(d.dove) + '</b>.');
     });
     Z.on('vista', function () {
-      sel = null; ultimoPannello = null;
+      sel = null; selRis = null; ultimoPannello = null;
       aggiornaPannello(true); barraRisorse(); misura();
     });
     Z.on('razzo', function (d) {
