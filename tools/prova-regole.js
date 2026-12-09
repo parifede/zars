@@ -124,5 +124,19 @@ const mq = G.trova(sc, 'molo');
 st.qui = 'scheggia'; G.smonta(tr); G.smonta(mq);
 controlla('smontato il Molo lontano, la squadra torna a Casa', sc.squadra === 0 && G.liberi(casa) === liberiPrima, G.liberi(casa) + ' liberi');
 
+console.log('8) Tizzone: solo robot. E il raccolto è sempre un numero intero');
+st.qui = 'casa';
+const tz = st.asteroidi.tizzone = W.genera('tizzone');
+tz.edifici.push({ id: st.prossimoId++, t: 'molo', x: 2, y: 0, lvl: 3, w: 0, cant: null, spesa: {} });
+controlla('senza robot su Tizzone non parte nessuno', G.robot(casa) === 0 && G.trasferta(tz, true).perche === 'soloRobot');
+casa.edifici.push({ id: st.prossimoId++, t: 'robot', x: 0, y: 1, lvl: 1, w: 0, cant: null, spesa: {} });
+controlla('con una Stazione robot (2 robot) ne partono 2', G.trasferta(tz, true).ok && G.trasferta(tz, true).ok && tz.squadra === 2);
+controlla('il terzo no: i robot sono finiti (i coloni lì non possono andare)', G.trasferta(tz, true).perche === 'soloRobot' && G.liberi(casa) > 0);
+G.smonta(casa.edifici[casa.edifici.length - 1]);
+controlla('smontata la Stazione, i robot rientrano', tz.squadra === 0);
+st.ricerche.semi = 3;
+const rese = Object.keys(C.colture).map(id => G.resa(id));
+controlla('con la ricerca "Semi scelti" il raccolto resta un numero intero', rese.every(n => n === Math.round(n)), rese.join(' '));
+
 console.log('\n' + (no ? no + ' controlli NON passati.' : 'Tutto bene (' + ok + ' controlli).'));
 process.exit(no ? 1 : 0);

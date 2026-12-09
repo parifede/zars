@@ -6,6 +6,49 @@ cosa devi sapere. La più recente è in alto.
 
 ---
 
+## 0.14.1 — Le conclusioni dalla tua partita finita
+
+**Da dove vengono:** hai finito i 50 obiettivi con la 0.11 e mi hai mandato quattro schermate (Nucleo 8, 9, 10 e fine).
+Quello che ci ho letto:
+- Dal Nucleo 8 alla fine sono passati circa 80 minuti di gioco: il finale era svelto.
+- Al Nucleo 8–9 la **regolite** era la più scarsa; alla fine invece i **grezzi** erano a zero (ferro 0, rame 26,
+  silicio 1) con migliaia di lingotti fermi: le fonderie alte fondono più di quello che danno trivelle lasciate basse.
+- Al Nucleo 10 il **ghiaccio** era arrivato a 1, e il gioco non avvisava.
+- A fine partita **37 lavoratori su 122 senza lavoro**, e i robot che non servivano.
+- Zarsite (quasi 6000) e Dati (più di 5000) fermi: non c'era più dove spenderli.
+- Un **bug**: raccogliendo a mano compariva un numero lunghissimo ("+7.199999...").
+
+**Cosa cambia**
+- **Bug del numero corretto:** il raccolto è sempre un numero intero (succedeva con la ricerca "Semi scelti").
+- **Avviso quando finisce il ghiaccio:** un messaggio dice che cupole e serre stanno seminando alghe.
+- **Regolite:** tolto il +40% della 0.12 dai costi in regolite (gli altri materiali restano +40%).
+- **Secondo blocco, acciaio:** nei costi dall'11 al 20 l'acciaio scende a quanto il titanio (era una volta e mezza),
+  altrimenti tornava a fare da tappo come nel primo blocco.
+- **I robot servono:** su Tizzone fa troppo caldo per i coloni, in trasferta ci vanno **solo i robot**.
+  (Su Scheggia e Brina va chi è libero, colono o robot.)
+- Per zarsite e Dati non serviva altro: nel secondo blocco la zarsite entra nelle celle e in tutti i costi,
+  e i Dati pagano le ricerche fino al livello 10.
+
+**Come l'ho provato** (un numero alla volta, giocatore automatico fino al Nucleo 20)
+
+| Passo | Partita | Attesa più lunga |
+|---|---|---|
+| 0.14 | 8h24 | 5:57 |
+| raccolto intero + avviso ghiaccio | 8h24 | 5:57 |
+| regolite senza il +40% | 8h11 | 8:27 (ultimo Nucleo, mancava l'acciaio) |
+| acciaio del secondo blocco = titanio | 7h38 | 3:45 |
+| Tizzone solo robot | 7h38 | 3:45 |
+
+- Prove delle regole: 49 controlli (5 nuovi su robot e raccolto). Prove nel browser: tutte passate.
+
+**Da sapere**
+- Il primo blocco (fino al Nucleo 10) per il giocatore automatico dura 2h48, con la Cintura dentro.
+- I lavoratori fermi dovrebbero sparire con le trasferte (fino a una trentina tra Scheggia e Brina, più i robot
+  su Tizzone), ma va visto giocando: se ne restano tanti, il passo dopo è dare lavoro anche ai Moli.
+- Non ancora provata su un telefono vero.
+
+---
+
 ## 0.14 — Il secondo blocco: Nucleo dall'11 al 20 (prima stesura)
 
 **Perché:** "ogni strumento sempre più alto di livello, a blocchi di 10". Il primo blocco (1–10) si fa

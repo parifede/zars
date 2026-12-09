@@ -188,7 +188,7 @@
   };
 
   G.haOrti = function (b) { return !!C.edifici[b.t].orti; };
-  G.resa = function (id) { return C.colture[id].resa * G.effetto('semi'); };
+  G.resa = function (id) { return Math.round(C.colture[id].resa * G.effetto('semi')); };       // sempre un numero intero
   G.ortoPronto = function (o) { return !!o.c && o.t >= C.colture[o.c].tempo; };
   G.ortiPronti = function (b) {
     var n = 0;
@@ -478,11 +478,25 @@
         if (id === 'casa') continue;
         while (l[id].squadra > 0 && G.occupati(a) > G.braccia(a)) { l[id].squadra--; sistemaLavoratori(l[id]); }
       }
+      // meno robot di quelli partiti (una Stazione smontata)? Rientrano quelli di troppo
+      for (var id2 in l) {
+        if (id2 === 'casa' || !C.asteroidi[id2].soloRobot) continue;
+        while (l[id2].squadra > 0 && G.robotFuori() > G.robot(a)) { l[id2].squadra--; sistemaLavoratori(l[id2]); }
+      }
     }
   }
 
   /* I lavoratori in trasferta: dal Molo di un asteroide lontano ne chiami (o rimandi a Casa) uno alla volta.
      Può partire chiunque sia libero a Casa, colono o robot.                                              */
+  /* i robot mandati sugli asteroidi dove i coloni non possono stare */
+  G.soloRobot = function (a) { return !!C.asteroidi[a.id].soloRobot; };
+  G.robotFuori = function () {
+    var n = 0, l = Z.state.asteroidi;
+    for (var id in l) if (id !== 'casa' && C.asteroidi[id].soloRobot) n += l[id].squadra || 0;
+    return n;
+  };
+  /* quanti robot potrebbero ancora partire */
+  G.robotPronti = function () { return Math.max(0, Math.min(G.liberi(G.casa()), G.robot(G.casa()) - G.robotFuori())); };
   G.squadraMax = function (a) {
     var m = G.trova(a, 'molo');
     return a.id !== 'casa' && m && m.lvl > 0 ? C.edifici.molo.squadra[m.lvl - 1] : 0;
@@ -493,6 +507,7 @@
     if (!max) return { ok: false, perche: 'moloQui' };
     if (su) {
       if ((a.squadra || 0) >= max) return { ok: false, perche: 'squadraPiena', max: max };
+      if (G.soloRobot(a) && G.robotFuori() >= G.robot(G.casa())) return { ok: false, perche: 'soloRobot' };
       if (G.liberi(G.casa()) <= 0) return { ok: false, perche: 'coloni' };
       a.squadra = (a.squadra || 0) + 1;
     } else if (a.squadra > 0) {
@@ -818,9 +833,11 @@
     var id = b.coltura || 'alga';
     if (!G.colturaPermessa(b, id)) { id = G.colturaMigliore(b); b.coltura = id; }      // partite vecchie: ripiego sulla migliore permessa
     var cr = C.colture[id];
+    var eraSecca = b.secca;
     b.secca = false;
     if (!G.ha(a, cr.costo)) {
       b.secca = true;            // manca il ghiaccio: ripiego sulle alghe
+      if (!eraSecca) Z.emit('secca', { ast: a.id });
       id = 'alga';
       cr = C.colture.alga;
       if (!G.ha(a, cr.costo)) return false;

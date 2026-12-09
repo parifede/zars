@@ -4,7 +4,7 @@ Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 9 dicembre 2026
 **Due rami:** su `main` (il gioco che si apre da https://parifede.github.io/zars/) c'è la **0.11**.
-Sul ramo di prova `claude/fase-2` ci sono le versioni dopo, fino alla **0.14**: l'elenco, con cosa cambia
+Sul ramo di prova `claude/fase-2` ci sono le versioni dopo, fino alla **0.14.1**: l'elenco, con cosa cambia
 e come è stato provato, è in `VERSIONI.md`. Passano su `main` solo quando lo dici tu.
 **Siamo qui (ramo di prova):** versione 0.14 — dopo la **Fase 2, la Cintura** (0.13: mappa, navicella che
 vola, asteroidi nuovi, stiva, moli, razzetti da carico, lavoratori in trasferta) è arrivato il
@@ -92,6 +92,14 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - **Taccuino degli obiettivi:** la striscia dell'obiettivo occupava troppo. Ora c'è un tasto col taccuino
   accanto alla pausa: la apre e la chiude (c'è anche una X sulla striscia). Da chiusa, quando un obiettivo
   è pronto il tasto prende il bordo giallo e un numerino. La scelta resta salvata nella partita.
+
+**Hai finito la 0.11 (9/12): cosa ha detto la tua partita, e la 0.14.1**
+- Finiti tutti i 50 obiettivi su `main`. Dal Nucleo 8 alla fine circa 80 minuti di gioco (a ×3).
+- Osservazioni tue: regolite la più scarsa al Nucleo 8–9; a fine partita grezzi a zero e lingotti a migliaia;
+  ghiaccio finito al Nucleo 10; 37 lavoratori su 122 fermi; robot inutili; un Laboratorio solo non basta alla fine.
+- Bug trovato da te: numero lunghissimo raccogliendo a mano (corretto nella 0.14.1).
+- 0.14.1: raccolto intero, avviso del ghiaccio, regolite senza il +40%, acciaio del secondo blocco abbassato,
+  su Tizzone solo robot.
 
 **Il secondo blocco, Nucleo 11–20 (versione 0.14, sul ramo di prova — prima stesura)**
 - Regola: il blocco 1–10 si fa con Casa; il blocco 11–20 chiede **oro** (dall'aurite) e **celle di energia**
@@ -231,7 +239,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
    Poi un terzo blocco (21–30) con asteroidi ancora più lontani, quando serve.
 3. Idee da valutare per la Cintura: lavoratori anche nei Moli (portuali), una ricerca per razzetti più
    veloci, scegliere cosa caricare per primo.
-4. **Gameplay: in attesa delle tue osservazioni** (stai giocando la partita vera, eri al Nucleo 8).
+4. **Gameplay: in attesa delle tue osservazioni** sulle versioni del ramo di prova (la partita vera, 0.11, è finita).
    Da sentire giocando dopo la 0.11: se la partita ora è troppo svelta; se il livello 6→7 è troppo corto.
    Cose che ho notato io e che restano da valutare:
    - i messaggi compaiono sotto la barra in alto e per qualche secondo coprono Nucleo e cupole
@@ -320,6 +328,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   con un trapano migliore, così ci si torna.
 - Prima a mano, poi in automatico: navicella con stiva, poi moli e razzetti.
 - In trasferta va chi è libero, colono o robot: niente cibo da spedire, restano a carico di Casa.
+  Su Tizzone (troppo caldo) vanno solo i robot: è il loro mestiere.
 - I livelli salgono "a blocchi di 10": ogni blocco chiede cose che si trovano solo più lontano del precedente
   (blocco 2: oro e celle di energia, da Brina e Tizzone).
 - Il lavoro nuovo si fa su un ramo di prova e passa su `main` solo dopo che l'hai visto.

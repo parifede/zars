@@ -271,7 +271,9 @@ function squadraVoluta(o) {
   var max = G.squadraMax(o), n = 0;
   if (!max) return 0;
   pronti(o, 'trivella').forEach(function (t) { if (serveACasa(W.cella(o, t.x, t.y).v)) n += G.postiLavoro(t); });
-  return Math.min(max, Math.max(n, squadraMinima));
+  n = Math.min(max, Math.max(n, squadraMinima));
+  if (G.soloRobot(o)) n = Math.min(n, Math.max(0, G.robot(G.casa()) - (G.robotFuori() - (o.squadra || 0))));      // lì vanno solo i robot
+  return n;
 }
 /* da Casa, senza muovere la navicella: una Trivella su ogni filone aperto dove c'è già il Molo */
 function gestisciLontani() {
@@ -463,6 +465,19 @@ function infrastruttura(a, costoObiettivo) {
     for (var r in o.ris) if (o.ris[r] >= dep * 0.9 && (a.ris[r] || 0) < G.capienza(a) * 0.5) stretto = m;
   });
   if (stretto) { vuoleMigliorare(a, stretto); return true; }
+  // 7. un asteroide dove lavorano solo i robot e i robot non bastano per le sue trivelle: più Stazioni robot
+  var servonoRobot = 0;
+  lontani().forEach(function (o) {
+    if (!G.soloRobot(o) || !G.squadraMax(o)) return;
+    var vuole = 0;
+    pronti(o, 'trivella').forEach(function (t) { if (serveACasa(W.cella(o, t.x, t.y).v)) vuole += G.postiLavoro(t); });
+    servonoRobot += Math.min(G.squadraMax(o), vuole);
+  });
+  if (servonoRobot > G.robot(a)) {
+    if (G.conta(a, 'robot') < G.massimo('robot', a) && posto(a, 'robot')) { vuoleEdificio(a, 'robot'); return true; }
+    b = migliorabili(a, 'robot')[0];
+    if (b) { vuoleMigliorare(a, b); return true; }
+  }
   return false;
 }
 

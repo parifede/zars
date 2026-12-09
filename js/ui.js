@@ -117,6 +117,7 @@
       case 'moloQui': toast('Prima serve un Molo su questo asteroide.', 'no'); break;
       case 'rotte': toast('Il Molo di Casa regge ' + r.max + (r.max === 1 ? ' rotta' : ' rotte') + '. Miglioralo per collegare un altro asteroide.', 'no'); break;
       case 'serveNave': toast('Per costruire il primo Molo qui deve esserci la navicella.', 'no'); break;
+      case 'soloRobot': toast(ic('robot') + 'Qui fa troppo caldo per i coloni: possono venire solo i robot, e sono già tutti partiti. Costruisci o migliora una Stazione robot.', 'no'); break;
       case 'squadraPiena': toast('Qui ci stanno al massimo ' + r.max + ' lavoratori. Migliora questo Molo.', 'no'); break;
       case 'squadraVuota': toast('Qui non c\'è nessuno libero: manda altri lavoratori dal Molo.', 'no'); break;
       case 'moloUsato': toast('Il Molo di Casa serve ai razzetti: prima smonta i Moli lontani.', 'no'); break;
@@ -503,8 +504,9 @@
     var niente = true;
     for (r in C.risorse) if (Math.floor(a.ris[r] || 0) > 0) { niente = false; h += '<span>' + ic(r) + Z.corto(a.ris[r]) + '</span>'; }
     h += (niente ? '<span class="nota">Vuoto. Le Trivelle di questo asteroide scaricano qui.</span>' : '') + '</div>';
-    var sq = a.squadra || 0, max = G.squadraMax(a), lib = G.liberi(G.casa());
-    h += '<div class="riga">' + ic('colono', 'grande' + (sq ? '' : ' spento')) + '<div class="rtesto"><b>In trasferta qui: ' + sq + ' su ' + max + '</b><small>Lavoratori di Casa mandati qui per le Trivelle. Liberi a Casa: ' + lib + '</small></div>' +
+    var sq = a.squadra || 0, max = G.squadraMax(a), robot = G.soloRobot(a), lib = robot ? G.robotPronti() : G.liberi(G.casa());
+    h += '<div class="riga">' + ic(robot ? 'robot' : 'colono', 'grande' + (sq ? '' : ' spento')) + '<div class="rtesto"><b>In trasferta qui: ' + sq + ' su ' + max + '</b><small>' +
+      (robot ? 'Troppo caldo per i coloni: qui lavorano solo i robot. Robot che possono partire: ' + lib : 'Lavoratori di Casa mandati qui per le Trivelle. Liberi a Casa: ' + lib) + '</small></div>' +
       '<div class="passi"><button class="btn sec' + (sq <= 0 ? ' off' : '') + '" data-act="trasferta" data-v="-1">−</button>' +
       '<button class="btn' + (sq >= max || lib <= 0 ? ' off' : '') + '" data-act="trasferta" data-v="1">+</button></div></div>';
     return h;
@@ -1062,6 +1064,12 @@
       ultimaFame = Z.state.tempo;
       toast(ic('cibo') + '<b>Il cibo è finito.</b> I coloni lavorano più piano finché non ce n\'è. Migliora cupole e serre.', 'no');
     });
+    var ultimaSecca = -999;
+    Z.on('secca', function () {
+      if (Z.state.tempo - ultimaSecca < 90) return;
+      ultimaSecca = Z.state.tempo;
+      toast(ic('ghiaccio') + '<b>È finito il ghiaccio.</b> Cupole e serre seminano alghe, che rendono poco. Migliora le Trivelle del ghiaccio o dai loro più lavoratori.', 'no');
+    });
     Z.on('costruito', function (d) {
       var nome = C.edifici[d.b.t].nome;
       toast(d.nuovo ? '<b>' + nome + '</b>: costruzione finita.' : '<b>' + nome + '</b> al livello ' + d.b.lvl + '.');
@@ -1096,6 +1104,7 @@
         var cfg = C.asteroidi[d.dove];
         finestra('<h2>' + cfg.nome + '</h2><p>' + (cfg.desc || '') + '</p>' +
           '<p>Briciola scende dalla navicella. Qui la roccia è più dura che a Casa: tocca i blocchi per scavare, come sempre.</p>' +
+          (cfg.soloRobot ? '<p>' + ic('robot') + ' <b>Solo robot:</b> per le Trivelle di questo asteroide servono i robot delle Stazioni robot. I coloni qui non resistono.</p>' : '') +
           '<p class="nota">Quello che trovi finisce nella <b>stiva</b> (in alto a sinistra). Quando è piena, torna a Casa dalla Mappa: si scarica da sola.</p>' +
           '<button class="btn largo" data-m="chiudi">Si scava!</button>');
       } else if (d.dove === 'casa') {

@@ -892,7 +892,7 @@
       var x = view.ox + Math.round(p.x), y = view.oy + Math.round(p.y);
       var ic = S.contorno('i-' + p.ris);
       if (ic) g.drawImage(ic, x - 1, y - 1);
-      S.scrivi(g, '+' + p.n, x + 10, y + 2, P.bianco);
+      S.scrivi(g, '+' + Math.max(1, Math.round(p.n)), x + 10, y + 2, P.bianco);      // mai numeri con la virgola
     }
   }
 
