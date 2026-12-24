@@ -15,7 +15,7 @@ console.log('1) partita vecchia (v2, Nucleo 6) portata alla versione nuova');
 const codice = require('fs').readFileSync(require('path').join(__dirname, 'salvataggio-v2.txt'), 'utf8');
 Z.state = Z.State.leggiCodice(codice);
 const st = Z.state, casa = G.casa();
-controlla('si apre ed è v3', st && st.v === 3);
+controlla('si apre ed è portata alla versione di adesso (v4)', st && st.v === 4);
 casa.edifici.forEach(b => { b.w = 0; });       // fermo la produzione di Casa, così i conti qui sotto sono esatti
 controlla('37 obiettivi vecchi restano fatti', Object.keys(st.fatte).length === 37 && st.fatte.m37 && !st.fatte.m38);
 let mis = G.missione();
@@ -118,7 +118,7 @@ controlla('se a Casa è pieno il razzetto non porta e il deposito si riempie', s
 
 console.log('7) salva e ricarica');
 const copia = Z.State.leggiCodice(Z.State.esporta());
-controlla('la partita nuova si rilegge uguale', copia.v === 3 && copia.asteroidi.scheggia.squadra === 2 && copia.asteroidi.scheggia.edifici.length === 2 && copia.stat.portati === st.stat.portati);
+controlla('la partita nuova si rilegge uguale', copia.v === 4 && copia.asteroidi.scheggia.squadra === 2 && copia.asteroidi.scheggia.edifici.length === 2 && copia.stat.portati === st.stat.portati);
 controlla('smontare il Molo di Casa con una rotta attiva non si può', G.smonta(G.trova(casa, 'molo')).perche === 'moloUsato');
 const mq = G.trova(sc, 'molo');
 st.qui = 'scheggia'; G.smonta(tr); G.smonta(mq);
@@ -173,6 +173,59 @@ q = G.flussi('ferroGrezzo');
 controlla('finita: la Fonderia aspetta il ferro grezzo, il quadro lo segna "vuoto"', q.vuoto && fondFe.stato === 'manca' && q.esce > 0 && G.statoRisorse().ferroGrezzo === 'vuoto');
 const fe = G.flussoEdificio(fondFe, casa);
 controlla('la riga dell\'edificio dice cosa usa, cosa fa e cosa gli manca', fe.usa.ferroGrezzo > 0 && fe.fa.ferro > 0 && fe.fermo === 'manca' && fe.manca === 'ferroGrezzo');
+
+console.log('10b) Carburante speciale: razzetti più veloci (al posto della ricerca di Briciola)');
+{
+  const molS = { lvl: 3 }, t0 = G.tempoRazzo(sc), p0 = G.portataMolo(molS), scavo0 = G.tempoLavoro(casa, { k: 'scava', x: 4, y: 1 });
+  st.ricerche.carburante = 2;
+  controlla('con due livelli il viaggio dura meno e ogni minuto arriva di più', G.tempoRazzo(sc) < t0 && Math.abs(G.portataMolo(molS) / p0 - (1 + 2 * C.ricerche.carburante.effetto)) < 1e-6, t0 + 's → ' + G.tempoRazzo(sc).toFixed(1) + 's');
+  controlla('Briciola non c\'entra più: scava come prima', G.tempoLavoro(casa, { k: 'scava', x: 4, y: 1 }) === scavo0);
+  st.ricerche.carburante = 0;
+  const conPunte = JSON.parse(JSON.stringify(st)); conPunte.ricerche = { punte: 3, cantieri: 1 };
+  Z.state = conPunte; const passata = Z.State.leggiCodice(Z.State.esporta()); Z.state = st;
+  controlla('chi aveva comprato la ricerca di Briciola ritrova gli stessi livelli nel Carburante', passata.ricerche.carburante === 3 && passata.ricerche.punte === undefined && passata.ricerche.cantieri === 1);
+}
+
+console.log('10c) Meno edifici, più grandi (versione 1.2): i limiti, i posti, e le partite vecchie adeguate');
+{
+  const E = C.edifici, ricF = C.ricette.fonderia.length, ricO = C.ricette.officina.length;
+  controlla('una Fonderia per ricetta e un\'Officina per ricetta, non di più', C.nucleo.slice(1).every(n => (n.massimi.fonderia || 0) <= ricF && (n.massimi.officina || 0) <= ricO) &&
+    C.nucleo[20].massimi.fonderia === ricF && C.nucleo[20].massimi.officina === ricO, 'ricette: ' + ricF + ' e ' + ricO);
+  controlla('a ogni livello una Fonderia ha il doppio dei posti di una Trivella (regge 4 filoni)', E.fonderia.lavoratori.every((p, i) => p === 2 * E.trivella.lavoratori[i]));
+  controlla('il numero di edifici di ogni tipo non scende mai salendo di Nucleo', ['alloggio', 'fonderia', 'magazzino', 'officina', 'laboratorio', 'serra', 'robot', 'cupola', 'trivella'].every(t => {
+    for (let n = 2; n <= 20; n++) if ((C.nucleo[n].massimi[t] || 0) < (C.nucleo[n - 1].massimi[t] || 0)) return false; return true; }));
+  controlla('ogni livello di un Alloggio o di un Magazzino dà qualcosa in più', E.alloggio.letti.every((v, i, l) => i === 0 || v > l[i - 1]) && E.magazzino.capienza.every((v, i, l) => i === 0 || v > l[i - 1]));
+  // la partita vecchia di partenza (Nucleo 6): com'era, e com'è dopo essere stata adeguata
+  const grezza = JSON.parse(Buffer.from(codice.trim().slice(6), 'base64').toString('utf8'));
+  const nuova = Z.State.leggiCodice(codice), prima = Z.state;
+  Z.state = nuova;
+  const cn = nuova.asteroidi.casa, max = C.nucleo[6].massimi, conta = t => cn.edifici.filter(b => b.t === t).length;
+  controlla('una partita vecchia viene adeguata: nessun tipo di edificio supera il nuovo limite', ['alloggio', 'fonderia', 'magazzino', 'officina', 'laboratorio', 'serra', 'robot'].every(t => conta(t) <= (max[t] || 0)),
+    JSON.stringify(nuova.adeguata && nuova.adeguata.tolti));
+  // quello che torna indietro: la somma di quanto erano costati gli edifici smontati (i più bassi di livello)
+  let atteso = 0;
+  ['alloggio', 'fonderia', 'magazzino', 'officina', 'laboratorio', 'serra', 'robot'].forEach(t => {
+    const l = grezza.asteroidi.casa.edifici.filter(b => b.t === t).sort((x, y) => y.lvl - x.lvl);
+    l.slice(max[t] || 0).forEach(b => { atteso += (b.spesa.regolite || 0); });
+  });
+  controlla('torna indietro tutta la regolite che erano costati', nuova.adeguata && nuova.adeguata.reso.regolite === atteso && atteso > 0, 'regolite ' + atteso);
+  controlla('restano gli edifici più alti di livello', Math.min.apply(null, cn.edifici.filter(b => b.t === 'alloggio').map(b => b.lvl)) === 5);
+  const ricUsate = cn.edifici.filter(b => b.t === 'fonderia').map(b => b.ric);
+  controlla('ogni Fonderia rimasta ha una ricetta diversa', new Set(ricUsate).size === ricUsate.length, ricUsate.join(' '));
+  controlla('i coloni non superano i letti, e nessuno lavora in due posti', cn.pop <= G.letti(cn) && G.occupati(cn) <= G.braccia(cn), cn.pop + '/' + G.letti(cn));
+  const ripetuta = Z.State.leggiCodice(Z.State.esporta());
+  controlla('l\'adeguamento si fa una volta sola', ripetuta.asteroidi.casa.edifici.length === cn.edifici.length);
+  // tutti i lavoratori (o nessuno) con un tocco
+  const f0 = cn.edifici.find(b => b.t === 'fonderia');
+  G.assegnaTutti(f0, false);
+  const liberi0 = G.liberi(cn);
+  const r1 = G.assegnaTutti(f0, true);
+  controlla('"Tutti quelli che ci stanno" riempie i posti finché ci sono lavoratori liberi', r1.ok && f0.w === Math.min(G.postiLavoro(f0), liberi0) && G.assegnaTutti(f0, false).ok && f0.w === 0, f0.w + ' di ' + G.postiLavoro(f0));
+  Z.state = prima;
+  const ids = C.missioni.map(m => m.id);
+  controlla('100 obiettivi, ognuno col suo nome', ids.length === 100 && new Set(ids).size === 100);
+  controlla('gli obiettivi "tutti a un certo livello" chiedono un numero che il Nucleo permette', C.missioni.filter(m => m.tipo === 'edificio' && m.n > 1).every(m => m.n <= (C.nucleo[20].massimi[m.edificio] || 0)));
+}
 
 console.log('11) Il Faro di Zars: l\'ultimo progetto');
 const nuc = G.trova(casa, 'nucleo');

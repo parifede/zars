@@ -4,7 +4,7 @@ Un gestionale rilassato in pixel art, da giocare nel browser un po' alla volta.
 
 Hai un avamposto su un asteroide nella Cintura del sole Zars: scavi la roccia col robot Briciola,
 coltivi sotto le cupole, arrivano coloni, costruisci macchine che lavorano da sole, colleghi gli asteroidi
-vicini con navicella e razzetti e fai crescere il Nucleo fino al livello 20. In cima a tutto c'è il finale:
+vicini con navicella e razzetti, fai ricerca e fai crescere il Nucleo fino al livello 20. In cima a tutto c'è il finale:
 il Faro di Zars. Niente nemici, niente soldi veri, niente attese lunghe.
 
 **Si gioca qui:** https://parifede.github.io/zars/

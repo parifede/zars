@@ -158,7 +158,7 @@
   /* Quanti secondi serve per finire un lavoro in coda */
   G.lentezza = function (ris) { return (C.filone.lentezza || {})[ris] || 1; };
   G.tempoLavoro = function (a, it) {
-    var vel = G.trapano().velocita * G.effetto('punte');      // 'punte' = ricerca che tornerà con gli altri asteroidi (per ora vale 1)
+    var vel = G.trapano().velocita;
     if (it.k === 'estrai') return C.filone.tempoManuale * G.lentezza((W.cella(a, it.x, it.y) || {}).v) / (C.asteroidi[a.id].resa || 1) / vel;
     return W.strato(a, it.y).tempoScavo / vel;
   };
@@ -554,6 +554,42 @@
     }
     sistemaLavoratori(a);
     return { ok: true };
+  };
+
+  /* (per le partite salvate prima della 1.2) Ora il gioco vuole meno edifici, più grandi. Smonta quelli di troppo
+     (i più bassi di livello) ridando tutto quello che erano costati, e mette una Fonderia e un'Officina su ogni ricetta.
+     Ritorna { quanti, tolti: { tipo: n }, reso: { risorsa: n } }                                                    */
+  G.adegua = function () {
+    var a = G.casa(), tolti = {}, reso = {}, quanti = 0, prima = {}, r;
+    for (r in a.ris) prima[r] = a.ris[r];
+    ['fonderia', 'officina', 'alloggio', 'magazzino', 'laboratorio', 'serra', 'robot'].forEach(function (t) {
+      var max = G.massimo(t, a);
+      var l = a.edifici.filter(function (b) { return b.t === t; }).sort(function (p, q) { return q.lvl - p.lvl; });
+      for (var i = max; i < l.length; i++) if (G.smonta(l[i]).ok) { tolti[t] = (tolti[t] || 0) + 1; quanti++; }
+    });
+    for (r in a.ris) if ((a.ris[r] || 0) > (prima[r] || 0) + 0.5) reso[r] = Math.round(a.ris[r] - (prima[r] || 0));
+    ['fonderia', 'officina'].forEach(function (t) {      // chi faceva un doppione passa a una ricetta rimasta scoperta
+      var ric = C.ricette[t].filter(G.ricettaSbloccata), usate = {}, doppi = [];
+      a.edifici.forEach(function (b) {
+        if (b.t !== t || b.lvl < 1) return;
+        if (!usate[b.ric]) usate[b.ric] = true; else doppi.push(b);
+      });
+      doppi.forEach(function (b) {
+        for (var i = 0; i < ric.length; i++) if (!usate[ric[i].id]) { usate[ric[i].id] = true; b.ric = ric[i].id; break; }
+      });
+    });
+    var letti = G.letti(a);
+    if (a.pop > letti) a.pop = letti;
+    sistemaLavoratori(a);
+    return { quanti: quanti, tolti: tolti, reso: reso };
+  };
+  /* tutti i lavoratori che ci stanno (o nessuno) in un edificio, con un tocco solo */
+  G.assegnaTutti = function (b, su) {
+    var prima = b ? (b.w || 0) : 0, r = G.assegna(b, su);
+    if (!r.ok) return r;
+    if (!su) { b.w = 0; return prima > 0 ? { ok: true, n: prima } : { ok: false, perche: 'niente' }; }
+    while (G.assegna(b, true).ok) { /* avanti finché ci sono posti e lavoratori liberi */ }
+    return { ok: true, n: b.w - prima };
   };
 
   G.assegna = function (b, su) {
@@ -1098,9 +1134,9 @@
   }
 
   /* --- il Molo di un asteroide lontano: il razzetto carica, vola a Casa, scarica e torna --- */
-  G.tempoRazzo = function (a) { return Math.max(5, (C.asteroidi[a.id].distanza || 0) / C.razzetti.velocita); };
+  G.tempoRazzo = function (a) { return Math.max(3, (C.asteroidi[a.id].distanza || 0) / C.razzetti.velocita / G.effetto('carburante')); };       // la ricerca "Carburante speciale" accorcia il viaggio
   /* quanti pezzi al secondo riesce a portare il razzetto di un Molo lontano (conta il bonus del Nucleo, come per le trivelle) */
-  G.portataMolo = function (b) { return b.lvl > 0 ? C.edifici.molo.portata[b.lvl - 1] / 60 * G.bonus() : 0; };
+  G.portataMolo = function (b) { return b.lvl > 0 ? C.edifici.molo.portata[b.lvl - 1] / 60 * G.bonus() * G.effetto('carburante') : 0; };
   /* e quindi quanti ne carica a ogni viaggio: più l'asteroide è lontano, più il razzetto è grande */
   G.caricoRazzo = function (a, b) { return Math.round(G.portataMolo(b) * (2 * G.tempoRazzo(a) + C.razzetti.sosta)); };
   function passoMolo(a, b, dt) {

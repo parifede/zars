@@ -9,9 +9,12 @@
 
   var sel = null;               // la cella selezionata { x, y }
   var selRis = null;            // oppure la risorsa di cui si guarda il quadro (tocco sulla barra in alto)
+  var selLista = null;          // oppure l'elenco di tutti gli edifici di un tipo: { t: 'fonderia' }
+  var PLURALE = { cupola: 'Cupole', alloggio: 'Alloggi', fonderia: 'Fonderie', magazzino: 'Magazzini', officina: 'Officine',
+    laboratorio: 'Laboratori', serra: 'Serre idroponiche', robot: 'Stazioni robot', trivella: 'Trivelle', molo: 'Moli' };
   var ultimoPannello = null;
   var occupatoFino = 0;         // non ridisegnare il pannello mentre lo si tocca
-  var confermaSmonta = 0, confermaReset = 0, confermaPorta = 0;
+  var confermaSmonta = 0, confermaReset = 0;
   var conto = 0, contoBarre = 0;
   var ultimoToast = '', ultimoToastQuando = 0, ultimaFame = -999;
   var laterale = false;
@@ -402,7 +405,9 @@
     return '<div class="riga">' + ic('colono', 'grande' + (w ? '' : ' spento')) + '<div class="rtesto"><b>Al lavoro qui: ' + w + ' su ' + posti + '</b><small>' +
       (w > 1 ? 'In ' + w + ' vanno ' + w + ' volte più in fretta.' : 'Ogni lavoratore in più = più velocità.') + ' ' + liberi + '</small></div>' +
       '<div class="passi"><button class="btn sec' + (w <= 0 ? ' off' : '') + '" data-act="togli">−</button>' +
-      '<button class="btn' + (w >= posti || lib <= 0 ? ' off' : '') + '" data-act="assegna">+</button></div></div>';
+      '<button class="btn' + (w >= posti || lib <= 0 ? ' off' : '') + '" data-act="assegna">+</button></div></div>' +
+      (posti >= 4 ? '<div class="due-tasti stretti">' + bottone('Nessuno', 'togli-tutti', { classe: 'sec sottile', spento: w <= 0 }) +
+        bottone('Tutti quelli che ci stanno', 'assegna-tutti', { classe: 'sec sottile', spento: w >= posti || lib <= 0 }) + '</div>' : '');
   }
 
   function rigaMigliora(a, b, def) {
@@ -516,6 +521,8 @@
         (b.lvl === 0 ? '<button class="link" data-act="smonta">' + (confermaSmonta > performance.now() ? 'Sicuro? Tocca ancora per annullare' : 'Annulla (ti torna tutto indietro)') + '</button>' : '');
     }
     h += '<p class="pdesc">' + def.desc + '</p>';
+    var gemelli = PLURALE[b.t] ? uguali(a, b.t).length : 0;
+    if (gemelli >= 2) h += bottone('Elenco: ' + PLURALE[b.t] + ' (' + gemelli + ')', 'lista', { classe: 'sec sottile largo' });
     var cella = W.cella(a, b.x, b.y), dopo = '';
     switch (b.t) {
       case 'nucleo':
@@ -689,8 +696,87 @@
     return h + listaCostruzioni(a, 'filone');
   }
 
+  /* ------------------------------------------------------------
+     L'ELENCO: tutti gli edifici di un tipo in una pagina sola, per migliorarli
+     e spostare i lavoratori senza andarli a toccare uno per uno
+     ------------------------------------------------------------ */
+  function uguali(a, t) {
+    return a.edifici.filter(function (e) { return e.t === t; }).sort(function (p, q) { return p.y - q.y || p.x - q.x; });      // nell'ordine in cui stanno sull'asteroide
+  }
+  function perId(a, id) {
+    for (var i = 0; i < a.edifici.length; i++) if (a.edifici[i].id === id) return a.edifici[i];
+    return null;
+  }
+  /* due parole su cosa fa quell'edificio lì */
+  function cosaFa(a, b) {
+    var def = C.edifici[b.t], l = Math.max(1, b.lvl) - 1;
+    switch (b.t) {
+      case 'fonderia':
+      case 'officina': var rc = b.lvl > 0 ? G.ricetta(b) : null; return rc ? rc.nome : def.nome;
+      case 'trivella': return nomeRis(W.cella(a, b.x, b.y).v);
+      case 'cupola':
+      case 'serra': return C.colture[b.coltura || 'alga'].nome;
+      case 'alloggio': return def.letti[l] + ' letti';
+      case 'magazzino': return '+' + Z.corto(def.capienza[l]) + ' di spazio';
+      case 'laboratorio': return 'Dati';
+      case 'robot': return def.robot[l] + ' robot';
+    }
+    return def.nome;
+  }
+  /* quanti se ne possono migliorare adesso, uno dopo l'altro, con quello che c'è in magazzino */
+  function migliorabiliOra(lista) {
+    var ho = {}, casa = G.casa(), n = 0, r;
+    for (r in casa.ris) ho[r] = casa.ris[r];
+    lista.slice().sort(function (p, q) { return p.lvl - q.lvl; }).forEach(function (b) {
+      var p = b.cant || b.lvl < 1 ? null : G.prossimoLivello(b);
+      if (!p || G.nucleoPer(b) > G.livelloNucleo() || G.spazioManca(casa, p.costo).length) return;
+      for (r in p.costo) if ((ho[r] || 0) < p.costo[r]) return;
+      for (r in p.costo) ho[r] -= p.costo[r];
+      n++;
+    });
+    return n;
+  }
+  function voceLista(a, b) {
+    var p = b.lvl > 0 ? G.prossimoLivello(b) : null, posti = b.lvl > 0 ? G.postiLavoro(b) : 0, w = b.w || 0, lib = G.liberi(a);
+    var alMax = !p || G.nucleoPer(b) > G.livelloNucleo();
+    var f = b.lvl > 0 && !b.cant ? G.flussoEdificio(b, a) : null, esce = '', k;
+    if (f) for (k in f.fa) if (f.fa[k] > 0) { esce = '+' + alMinuto(f.fa[k]) + ' al minuto'; break; }
+    var sotto = b.cant ? (b.lvl === 0 ? 'In costruzione...' : 'Miglioramento in corso...')
+      : (f && f.fermo && posti ? '<span class="blocco">Ferma: ' + motivo({ perche: f.fermo, manca: f.manca }) + '</span>' : esce);
+    var h = '<div class="voce' + (sel && sel.x === b.x && sel.y === b.y ? ' qui' : '') + '">' +
+      '<div class="vtesta" data-act="vai" data-bid="' + b.id + '"><span class="liv' + (alMax && !b.cant ? ' max' : '') + '">' + Math.max(b.lvl, 1) + '</span>' +
+      '<div class="rtesto"><b>' + cosaFa(a, b) + '</b>' + (sotto ? '<small>' + sotto + '</small>' : '') + '</div></div>';
+    if (posti && !b.cant) {
+      h += '<div class="passi"><button class="btn sec' + (w <= 0 ? ' off' : '') + '" data-act="togli" data-bid="' + b.id + '">−</button>' +
+        '<span class="quanti">' + w + '/' + posti + '</span>' +
+        '<button class="btn' + (w >= posti || lib <= 0 ? ' off' : '') + '" data-act="assegna" data-bid="' + b.id + '">+</button></div>';
+    } else h += '<span></span>';
+    if (b.cant) h += barra('cant:' + b.id);
+    else if (!alMax) {
+      h += '<div class="vsotto"><div class="rtesto">' + costo(a, p.costo) + '</div>' +
+        bottone('Migliora', 'migliora', { spento: !G.ha(G.casa(), p.costo), sotto: 'al ' + (b.lvl + 1), dati: { bid: b.id } }) + '</div>';
+    } else h += '<small class="vnota">' + (p ? 'Al massimo per ora: serve il Nucleo al livello ' + G.nucleoPer(b) + '.' : 'Livello massimo.') + '</small>';
+    return h + '</div>';
+  }
+  function pannelloLista(a, t) {
+    var l = uguali(a, t);
+    if (!l.length) return '';
+    var n = migliorabiliOra(l), casa = a.id === 'casa';
+    var h = testa(PLURALE[t] || C.edifici[t].nome, l.length + ' in tutto');
+    h += '<div class="due-tasti">' + bottone('‹ Indietro', 'lista-via', { classe: 'sec' }) +
+      bottone(n ? 'Migliora dove puoi · ' + n : 'Niente da migliorare ora', 'migliora-tutti', { spento: !n }) + '</div>';
+    if (C.edifici[t].lavoratori) h += '<p class="nota">' + (casa ? 'Lavoratori liberi: ' : 'In trasferta liberi: ') + '<b>' + G.liberi(a) + '</b>. Con − e + li sposti da qui.</p>';
+    for (var i = 0; i < l.length; i++) h += voceLista(a, l[i]);
+    return h + '<p class="nota">Tocca un nome per andare a quell\'edificio.</p>';
+  }
+
   function htmlPannello() {
     if (selRis) return C.risorse[selRis] ? pannelloRisorsa(selRis) : '';
+    if (selLista) {
+      var hl = pannelloLista(G.A(), selLista.t);
+      if (hl) return hl;
+      selLista = null;
+    }
     if (!sel) return '';
     var a = G.A();
     var cella = W.cella(a, sel.x, sel.y);
@@ -784,13 +870,13 @@
      SELEZIONE E TOCCHI SULLA SCENA
      ------------------------------------------------------------ */
   function guardaRisorsa(r) {
-    sel = null; selRis = r; confermaSmonta = 0;
+    sel = null; selRis = r; selLista = null; confermaSmonta = 0;
     $('panel').scrollTop = 0;
     aggiornaPannello(true);
     suono('apri');
   }
   function seleziona(c) {
-    sel = c; selRis = null;
+    sel = c; selRis = null; selLista = null;
     confermaSmonta = 0;
     $('panel').scrollTop = 0;
     aggiornaPannello(true);
@@ -834,10 +920,21 @@
 
   function azione(d) {
     var a = G.A();
-    var b = sel ? W.edificioIn(a, sel.x, sel.y) : null;
+    var b = d.bid ? perId(a, +d.bid) : (sel ? W.edificioIn(a, sel.x, sel.y) : null);      // dall'elenco arriva il numero dell'edificio
     var r = null;
     switch (d.act) {
       case 'chiudi': suono('tocco'); seleziona(null); return;
+      case 'lista': if (!b) return; suono('apri'); selLista = { t: b.t }; $('panel').scrollTop = 0; aggiornaPannello(true); return;
+      case 'lista-via': suono('tocco'); selLista = null; $('panel').scrollTop = 0; aggiornaPannello(true); return;
+      case 'vai': if (b) seleziona({ x: b.x, y: b.y }); return;
+      case 'migliora-tutti':
+        if (!selLista) return;
+        var fatti = 0;
+        uguali(a, selLista.t).sort(function (p, q) { return p.lvl - q.lvl; }).forEach(function (e) { if (e.lvl > 0 && !e.cant && G.migliora(e).ok) fatti++; });
+        suono(fatti ? 'costruisci' : 'no');
+        toast(fatti ? '<b>' + (PLURALE[selLista.t] || '') + '</b>: ' + (fatti === 1 ? '1 miglioramento avviato.' : fatti + ' miglioramenti avviati.') : 'Adesso non c\'è niente che puoi migliorare.', fatti ? '' : 'no');
+        aggiornaPannello(true); barraRisorse();
+        return;
       case 'info':
         suono('tocco');
         toast(ic(d.r) + '<b>' + nomeRis(d.r) + '</b>: a Casa ne hai ' + quanto(G.casa(), d.r) + '. ' + C.risorse[d.r].desc);
@@ -850,6 +947,8 @@
       case 'migliora': r = G.migliora(b); break;
       case 'assegna': r = G.assegna(b, true); break;
       case 'togli': r = G.assegna(b, false); break;
+      case 'assegna-tutti': r = G.assegnaTutti(b, true); break;
+      case 'togli-tutti': r = G.assegnaTutti(b, false); break;
       case 'coltura': r = G.scegliColtura(b, d.id); break;
       case 'raccogli': r = G.raccogli(b); break;
       case 'ricetta': r = G.scegliRicetta(b, d.id); break;
@@ -936,11 +1035,8 @@
   }
 
   function apriMenu() {
-    confermaReset = 0; confermaPorta = 0;
-    finestra('<h2>Zars <small>' + C.versione + (Z.State.prova ? ' · prova' : '') + '</small></h2>' +
-      (Z.State.prova ? '<p class="nota avviso">Versione di prova: questa partita è separata da quella vera, che non viene toccata.</p>' +
-        '<button class="btn largo sec" data-m="copiavera">Copia qui la mia partita vera</button>' : '') +
-      (provaDaPortare() ? '<button class="btn largo sec" data-m="portaprova">Porta qui la partita della prova</button>' : '') +
+    confermaReset = 0;
+    finestra('<h2>Zars <small>' + C.versione + ' · Mondo ' + Z.State.mondo() + '</small></h2>' +
       '<button class="btn largo" data-m="salva">Salva adesso</button>' +
       '<button class="btn largo sec" data-m="esporta">Esporta il salvataggio (codice)</button>' +
       '<button class="btn largo sec" data-m="importa">Importa un salvataggio</button>' +
@@ -948,45 +1044,11 @@
       (Z.Audio && Z.Audio.haMusica() ? '<button class="btn largo sec" data-m="musica">' + testoMusica() + '</button>' : '') +
       '<button class="btn largo sec" data-m="colonia">La tua colonia</button>' +
       '<button class="btn largo sec" data-m="aiuto">Come si gioca</button>' +
-      '<button class="btn largo sec pericolo" data-m="reset">Ricomincia da capo</button>' +
+      '<button class="btn largo sec" data-m="titolo">Schermata iniziale (cambia mondo)</button>' +
+      '<button class="btn largo sec pericolo" data-m="reset">Ricomincia questo mondo da capo</button>' +
       '<button class="btn largo" data-m="chiudi">Torna al gioco</button>' +
       '<p class="nota">Il gioco salva da solo ogni pochi secondi. Il tempo va avanti solo mentre giochi.</p>');
   }
-
-  /* la partita giocata nella vecchia versione di prova: c'è, ed è diversa da questa? */
-  function provaDaPortare() {
-    var p = Z.State.partitaProva && Z.State.partitaProva();
-    return p && Math.abs((p.tempo || 0) - (Z.state.tempo || 0)) > 1 ? p : null;
-  }
-
-  function nucleoDi(st) {
-    var e = st.asteroidi.casa.edifici;
-    for (var i = 0; i < e.length; i++) if (e[i].t === 'nucleo') return e[i].lvl;
-    return 1;
-  }
-
-  /* due righe per dire com'è messa una partita */
-  function ritratto(st) {
-    var ore = Math.floor(st.tempo / 3600), min = Math.floor(st.tempo % 3600 / 60);
-    return 'Nucleo al livello ' + nucleoDi(st) + ', ' + Object.keys(st.fatte || {}).length + ' obiettivi fatti, ' +
-      (ore ? ore + ' or' + (ore === 1 ? 'a' : 'e') + ' e ' : '') + min + ' minut' + (min === 1 ? 'o' : 'i') + ' di gioco';
-  }
-  /* la versione di prova è diventata il gioco vero: se in questo browser ci sono due partite, chiedo con quale si continua */
-  function apriScelta(dopo) {
-    var pp = provaDaPortare();
-    if (!pp || Z.State.provaChiesta()) return false;
-    Z.State.provaChiesta(true);
-    sceltaDopo = dopo || null;
-    finestra('<h2>Due partite</h2>' +
-      '<p>La versione di prova è diventata il gioco vero. In questo browser ho trovato due partite: con quale continui?</p>' +
-      '<p><b>Quella di qui:</b> ' + ritratto(Z.state) + '.</p>' +
-      '<button class="btn largo" data-m="restaqui">Continuo con questa</button>' +
-      '<p><b>Quella della prova:</b> ' + ritratto(pp) + '.</p>' +
-      '<button class="btn largo sec" data-m="portaprova" data-subito="1">Continuo con quella della prova</button>' +
-      '<p class="nota">Puoi cambiare idea più tardi: nel menu resta il tasto "Porta qui la partita della prova". La partita che lasci non viene cancellata.</p>');
-    return true;
-  }
-  var sceltaDopo = null;
 
   function durata(sec) {
     var ore = Math.floor(sec / 3600), min = Math.floor(sec % 3600 / 60);
@@ -1031,6 +1093,12 @@
       '<button class="btn largo" data-m="chiudi">Continua a giocare</button>');
   }
 
+  /* ricarica la pagina e rientra dritto in questo mondo, senza passare dalla schermata iniziale */
+  function rientra() {
+    try { sessionStorage.setItem('zars-entra', '1'); } catch (e) { /* pazienza: si passerà dalla schermata iniziale */ }
+    location.reload();
+  }
+
   function testoSuoni() { return 'Suoni: ' + ['spenti', 'bassi', 'medi', 'alti'][Z.Audio ? Z.Audio.opzioni().suoni : 0]; }
   function testoMusica() { return 'Musica: ' + ['spenta', 'bassa', 'media', 'alta'][Z.Audio ? Z.Audio.opzioni().musica : 0]; }
 
@@ -1041,20 +1109,39 @@
       '<li><b>Costruisci</b>: tocca un posto libero in superficie (il segno +) o una stanza scavata.</li>' +
       '<li><b>Coloni</b>: arrivano se ci sono letti e cibo. Assegnali agli edifici e lavorano da soli.</li>' +
       '<li><b>Nucleo</b>: fallo salire di livello per sbloccare cose nuove e andare più veloce. Fino al 10 basta Casa; dall\'11 al 20 servono oro e celle di energia, che si trovano solo sugli altri asteroidi.</li>' +
+      '<li><b>Ricerche</b>: sono quello che rende di più. Ogni livello fa andare più forte tutte le Fonderie, o le Officine, o le Trivelle, o i razzetti. Servono i Dati del Laboratorio, e un Laboratorio abbastanza alto.</li>' +
+      '<li><b>Pochi edifici, grandi</b>: c\'è una Fonderia per ogni cosa da fondere e un\'Officina per ogni cosa da montare. Salendo di livello ci stanno più lavoratori. I letti sono più o meno quanti i posti di lavoro: ogni colono conta.</li>' +
       '<li><b>Il Faro di Zars</b>: col Nucleo al livello 20 si costruisce, un pezzo alla volta, dal pannello del Nucleo. Quando si accende hai finito il gioco, e puoi continuare a giocare.</li>' +
       '<li><b>Mappa</b> (il tasto col pianeta, quando hai la navicella): la navicella porta Briciola sugli altri asteroidi. Lì si scava roccia più dura e tutto finisce nella stiva; tornando a Casa si scarica da solo.</li>' +
       '<li><b>Moli e razzetti</b>: un Molo a Casa e uno su un altro asteroide, e i razzetti portano a Casa da soli quello che estraggono le Trivelle di laggiù. Dal Molo lontano mandi i lavoratori in trasferta.</li>' +
       '<li><b>Le risorse in alto</b> sono sempre quelle di Casa: con quelle si paga tutto, anche lontano.</li>' +
       '<li><b>Spazio</b>: ogni risorsa ha un tetto. Se un costo non ci sta, servono Magazzini più grandi.</li>' +
       '<li><b>Tocca una risorsa</b> nella barra in alto: vedi quanta ne entra e quanta ne esce al minuto, chi la produce, chi la consuma, e perché è ferma. Bordo arancione = è al tetto; bordo rosso = è finita e una macchina la aspetta.</li>' +
+      '<li><b>Elenco</b>: nel pannello di un edificio, il tasto "Elenco" mostra tutti quelli dello stesso tipo in una pagina sola. Da lì li migliori (anche tutti insieme) e sposti i lavoratori con − e +.</li>' +
       '<li><b>Macchine piene di roba grezza?</b> Tocca quella risorsa in alto: ti dice chi è fermo. Poi sposta i coloni con i tasti − e +.</li>' +
       '<li><b>Muovi la vista</b>: trascina col dito o col mouse.</li>' +
       '<li><b>Zoom</b>: il tasto con la lente (sotto la barra, a destra) avvicina in tre passi; sul telefono puoi anche allargare e stringere due dita. Da vicino gli edifici si toccano meglio, e il disegno resta fine.</li>' +
       '<li><b>La targhetta col numero</b> su ogni edificio è il suo livello. Blu = si può ancora migliorare. Verde = è al massimo che il Nucleo permette adesso.</li>' +
       '<li><b>In alto a destra</b>: pausa, velocità ×1 ×2 ×3 e menu.</li>' +
       '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, + e − = zoom (o Ctrl e rotella), Esc = chiudi.</li>' +
+      '<li><b>Mondi</b>: hai tre partite separate. Dal menu, "Schermata iniziale" salva e ti riporta alla scelta del mondo.</li>' +
       '<li><b>Suoni e musica</b>: dal menu scegli il volume di ognuno (bassi, medi, alti) o li spegni. Su iPhone, col telefono in silenzioso tace tutto.</li></ul>' +
       '<button class="btn largo" data-m="chiudi">Ho capito</button>');
+  }
+
+  /* una partita di prima della 1.2 è stata adeguata: si dice una volta cosa è cambiato e cosa è tornato indietro */
+  function apriAdeguata() {
+    var e = Z.state.adeguata, righe = [], t, r, reso = '';
+    delete Z.state.adeguata;
+    for (t in e.tolti) righe.push('<li><b>' + (PLURALE[t] || t) + '</b>: ' + e.tolti[t] + ' in meno</li>');
+    for (r in e.reso) if (C.risorse[r]) reso += '<span class="c">' + ic(r) + Z.corto(e.reso[r]) + '</span> ';
+    finestra('<h2>Il gioco è cambiato</h2>' +
+      '<p>Ora ci sono <b>meno edifici, ma più grandi</b>: una Fonderia per ogni cosa da fondere, più posti di lavoro in ognuna, Alloggi con più letti, Magazzini più capienti. E le <b>ricerche</b> contano il doppio.</p>' +
+      '<p>Nel tuo mondo ho smontato gli edifici di troppo (i più bassi di livello):</p><ul class="elenco">' + righe.join('') + '</ul>' +
+      (reso ? '<p>Ti è tornato indietro tutto quello che erano costati:</p><p class="costo">' + reso + '</p>' : '') +
+      '<p class="nota">Guarda dove mettere i lavoratori: ogni Fonderia ora ne può avere di più. Dal pannello di un edificio, "Elenco" te li mostra tutti insieme.</p>' +
+      '<button class="btn largo" data-m="chiudi">Ho capito</button>');
+    Z.State.salva();
   }
 
   function apriIntro() {
@@ -1069,7 +1156,6 @@
     var ta;
     switch (m) {
       case 'chiudi': chiudiFinestra(); break;
-      case 'restaqui': chiudiFinestra(); if (sceltaDopo) { var poi = sceltaDopo; sceltaDopo = null; poi(); } break;
       case 'guarda': chiudiFinestra(); G.guarda(el.dataset.id); break;
       case 'vola':
         var rv = G.viaggia(el.dataset.id);
@@ -1079,24 +1165,10 @@
       case 'aiuto': apriAiuto(); break;
       case 'colonia': apriColonia(); break;
       case 'finale': apriFinale(); break;
-      case 'copiavera':
-        var vera = Z.State.copiaVera();
-        if (!vera) { toast('Non trovo la partita vera in questo browser. Puoi usare Esporta di là e Importa qui.', 'no'); break; }
-        Z.state = vera;
+      case 'titolo':                       // salva e torna alla schermata iniziale (ricaricando la pagina senza "?gioca")
         Z.State.salva();
         Z.State.bloccato = true;
-        location.reload();
-        break;
-      case 'portaprova':
-        var pp = provaDaPortare();
-        if (!pp) { toast('Non trovo una partita di prova in questo browser.', 'no'); break; }
-        if (el.dataset.subito || confermaPorta > performance.now()) {
-          if (Z.State.portaProva()) location.reload();
-          else toast('Non sono riuscito a portare qui la partita della prova.', 'no');
-        } else {
-          confermaPorta = performance.now() + 4000;
-          el.textContent = 'Sicuro? Sostituisce la partita di adesso (Nucleo ' + G.livelloNucleo() + ') con quella della prova (Nucleo ' + nucleoDi(pp) + '). Tocca ancora.';
-        }
+        location.href = location.pathname;
         break;
       case 'suoni': if (Z.Audio) { Z.Audio.cambia('suoni'); el.textContent = testoSuoni(); } break;
       case 'musica': if (Z.Audio) { Z.Audio.cambia('musica'); el.textContent = testoMusica(); } break;
@@ -1128,14 +1200,49 @@
         Z.state = st;
         Z.State.salva();
         Z.State.bloccato = true;
-        location.reload();
+        rientra();
         break;
       case 'reset':
-        if (confermaReset > performance.now()) { Z.State.cancella(); location.reload(); }
+        if (confermaReset > performance.now()) { Z.State.cancella(); rientra(); }
         else { confermaReset = performance.now() + 4000; el.textContent = 'Sicuro? Perdi tutto. Tocca ancora.'; }
         break;
     }
   }
+
+  /* --- i tasti: un "tocco" fatto in casa ---
+     Su iPhone il "click" normale a volte non arriva (Safari, se la pagina cambia
+     mentre tocchi, pensa che tu stia solo passando sopra). Qui il tasto scatta
+     quando il dito si alza, senza aspettare il click. Il click vero resta come
+     riserva (tastiera, casi strani) ma non vale due volte.                      */
+  var toccoFatto = -99999;
+  function firma(el) { return el.id + '|' + JSON.stringify(el.dataset); }
+  function alTocco(scatola, quali, fai, soloClick) {
+    var giu = null;
+    scatola.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button > 0) { giu = null; return; }
+      var el = e.target.closest ? e.target.closest(quali) : null;
+      giu = el && scatola.contains(el) ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), firma: firma(el) } : null;
+    });
+    scatola.addEventListener('pointercancel', function () { giu = null; });       // era uno scorrimento, non un tocco
+    scatola.addEventListener('pointerup', function (e) {
+      var g0 = giu; giu = null;
+      if (!g0 || e.pointerId !== g0.id) return;
+      if (Math.abs(e.clientX - g0.x) + Math.abs(e.clientY - g0.y) > 16 || performance.now() - g0.t > 900) return;
+      var sotto = document.elementFromPoint(e.clientX, e.clientY);
+      var el = sotto && sotto.closest ? sotto.closest(quali) : null;
+      if (!el || !scatola.contains(el) || firma(el) !== g0.firma) return;
+      if (soloClick && soloClick(el)) return;
+      toccoFatto = performance.now();
+      fai(el);
+    });
+    scatola.addEventListener('click', function (e) {
+      var el = e.target.closest ? e.target.closest(quali) : null;
+      if (!el || !scatola.contains(el)) return;
+      if (performance.now() - toccoFatto < 600 && !(soloClick && soloClick(el))) return;      // già scattato col tocco
+      fai(el);
+    });
+  }
+  UI.alTocco = alTocco;       // lo usa anche la schermata iniziale
 
   /* ------------------------------------------------------------
      AVVIO
@@ -1236,40 +1343,6 @@
       ultimoTap = ora;
     }, { passive: false });
     document.addEventListener('contextmenu', function (e) { if (!(e.target && e.target.tagName === 'TEXTAREA')) e.preventDefault(); });
-
-    /* --- i tasti: un "tocco" fatto in casa ---
-       Su iPhone il "click" normale a volte non arriva (Safari, se la pagina cambia
-       mentre tocchi, pensa che tu stia solo passando sopra). Qui il tasto scatta
-       quando il dito si alza, senza aspettare il click. Il click vero resta come
-       riserva (tastiera, casi strani) ma non vale due volte.                      */
-    var toccoFatto = -99999;
-    function firma(el) { return el.id + '|' + JSON.stringify(el.dataset); }
-    function alTocco(scatola, quali, fai, soloClick) {
-      var giu = null;
-      scatola.addEventListener('pointerdown', function (e) {
-        if (e.pointerType === 'mouse' && e.button > 0) { giu = null; return; }
-        var el = e.target.closest ? e.target.closest(quali) : null;
-        giu = el && scatola.contains(el) ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), firma: firma(el) } : null;
-      });
-      scatola.addEventListener('pointercancel', function () { giu = null; });       // era uno scorrimento, non un tocco
-      scatola.addEventListener('pointerup', function (e) {
-        var g0 = giu; giu = null;
-        if (!g0 || e.pointerId !== g0.id) return;
-        if (Math.abs(e.clientX - g0.x) + Math.abs(e.clientY - g0.y) > 16 || performance.now() - g0.t > 900) return;
-        var sotto = document.elementFromPoint(e.clientX, e.clientY);
-        var el = sotto && sotto.closest ? sotto.closest(quali) : null;
-        if (!el || !scatola.contains(el) || firma(el) !== g0.firma) return;
-        if (soloClick && soloClick(el)) return;
-        toccoFatto = performance.now();
-        fai(el);
-      });
-      scatola.addEventListener('click', function (e) {
-        var el = e.target.closest ? e.target.closest(quali) : null;
-        if (!el || !scatola.contains(el)) return;
-        if (performance.now() - toccoFatto < 600 && !(soloClick && soloClick(el))) return;      // già scattato col tocco
-        fai(el);
-      });
-    }
 
     /* --- pannello --- */
     var p = $('panel');
@@ -1405,7 +1478,7 @@
     Z.on('arrivo', function (d) {
       var eraMappa = mappaAperta;
       if (eraMappa) chiudiFinestra();
-      sel = null; selRis = null; ultimoPannello = null;
+      sel = null; selRis = null; selLista = null; ultimoPannello = null;
       aggiornaPannello(true); barraRisorse(); misura();
       if (d.nuovo) {
         var cfg = C.asteroidi[d.dove];
@@ -1419,7 +1492,7 @@
       } else toast(ic('mappa') + 'La navicella è arrivata su <b>' + nomeAst(d.dove) + '</b>.');
     });
     Z.on('vista', function () {
-      sel = null; selRis = null; ultimoPannello = null;
+      sel = null; selRis = null; selLista = null; ultimoPannello = null;
       aggiornaPannello(true); barraRisorse(); misura();
     });
     Z.on('razzo', function (d) {
@@ -1439,7 +1512,8 @@
 
     barraRisorse(); barraMissione(); misura();
     Z.Render.layout();
-    if (!apriScelta(nuovaPartita ? apriIntro : null) && nuovaPartita) apriIntro();
+    if (nuovaPartita) apriIntro();
+    else if (Z.state.adeguata) apriAdeguata();
   };
 
   /* chiamata a ogni fotogramma */

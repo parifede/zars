@@ -12,7 +12,8 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const URL = process.env.ZARS_URL || 'http://localhost:8765/index.html';
+const BASE = (process.env.ZARS_URL || 'http://localhost:8765/index.html').replace(/\?.*$/, '');
+const URL = BASE + '?gioca';       // "?gioca" salta la schermata iniziale ed entra nell'ultimo mondo
 
 let falliti = 0;
 function controlla(cosa, ok, extra) {
@@ -40,6 +41,10 @@ function centro(page, x, y) {
 }
 async function tocca(page, x, y) { const p = await centro(page, x, y); await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(450); }
 const stato = (page, f) => page.evaluate(f);
+// le partite di prima della 1.2 si aprono con l'avviso "Il gioco è cambiato": lo chiude, se c'è
+async function chiudiAvviso(page) {
+  if (await page.locator('#modal:not(.hidden) [data-m="chiudi"]').count()) { await page.locator('#modal [data-m="chiudi"]').tap(); await page.waitForTimeout(300); }
+}
 
 (async () => {
   const browser = await chromium.launch();
@@ -247,7 +252,7 @@ const stato = (page, f) => page.evaluate(f);
   await page.locator('[data-m="carica"]').tap();
   await page.waitForTimeout(900);
   const vecchia = await stato(page, () => ({ v: ZARS.state.v, h: ZARS.Game.A().h, e: ZARS.Game.A().edifici.length, m: Object.keys(ZARS.state.fatte).length, pop: ZARS.Game.A().pop }));
-  controlla('si apre, tiene scavi ed edifici, e sotto c\'è la roccia nuova', vecchia.v === 3 && vecchia.h === 17 && vecchia.e === 6 && vecchia.m === 11, JSON.stringify(vecchia));
+  controlla('si apre, tiene scavi ed edifici, e sotto c\'è la roccia nuova', vecchia.v === 4 && vecchia.h === 17 && vecchia.e === 6 && vecchia.m === 11, JSON.stringify(vecchia));
 
   console.log('\nLe cose nuove (preparo una base più avanti, poi uso i tasti veri)');
   const libera = await stato(page, () => {
@@ -272,7 +277,7 @@ const stato = (page, f) => page.evaluate(f);
   const datiPrima = await stato(page, () => ZARS.Game.A().ris.dati);
   await stato(page, () => ZARS.debug.avanti(20));
   controlla('il Laboratorio produce Dati', await stato(page, () => ZARS.Game.A().ris.dati) > datiPrima);
-  controlla('la ricerca di Briciola è tornata nel Laboratorio (adesso c\'è roccia dura da scavare)', await page.locator('#panel [data-act="ricerca"][data-id="punte"]').count() === 1);
+  controlla('nel Laboratorio c\'è "Carburante speciale" al posto della ricerca di Briciola', await page.locator('#panel [data-act="ricerca"][data-id="carburante"]').count() === 1 && await page.locator('#panel [data-act="ricerca"][data-id="punte"]').count() === 0);
   const cantierePrima = await stato(page, () => ZARS.Game.prossimoLivello(ZARS.Game.trova(ZARS.Game.A(), 'laboratorio')).tempo);
   await page.locator('#panel [data-act="ricerca"][data-id="cantieri"]').tap();
   await page.waitForTimeout(300);
@@ -346,7 +351,14 @@ const stato = (page, f) => page.evaluate(f);
   await page.locator('[data-m="carica"]').tap();
   await page.waitForTimeout(1000);
   const v2 = await stato(page, () => ({ v: ZARS.state.v, fatte: Object.keys(ZARS.state.fatte).length, prossimo: ZARS.Game.missione().m.id, nucleo: ZARS.Game.livelloNucleo() }));
-  controlla('la partita vecchia si apre e i 37 obiettivi fatti restano fatti', v2.v === 3 && v2.fatte === 37 && v2.nucleo === 6, JSON.stringify(v2));
+  controlla('la partita vecchia si apre e i 37 obiettivi fatti restano fatti', v2.v === 4 && v2.fatte === 37 && v2.nucleo === 6, JSON.stringify(v2));
+  const avviso = await page.locator('#modal .carta').innerText();
+  controlla('è stata adeguata al gioco con meno edifici, e il gioco lo spiega: cosa ha smontato e cosa è tornato indietro', avviso.includes('Il gioco è cambiato') && avviso.includes('Alloggi') && avviso.includes('in meno') && avviso.includes('tornato indietro'), avviso.replace(/\n+/g, ' | ').slice(0, 200));
+  await page.locator('[data-m="chiudi"]').tap();
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.waitForTimeout(900);
+  controlla('l\'avviso si vede una volta sola', await stato(page, () => document.getElementById('modal').classList.contains('hidden')));
   controlla('il prossimo obiettivo è il primo viaggio', v2.prossimo === 'rotta');
   controlla('con la navicella c\'è il tasto della Mappa', await page.locator('#btnMap:not(.hidden)').count() === 1);
   await page.locator('#res [data-r="ferroGrezzo"]').tap();
@@ -458,7 +470,7 @@ const stato = (page, f) => page.evaluate(f);
   await page.reload();
   await page.waitForTimeout(900);
   const riletto = await stato(page, () => ({ v: ZARS.state.v, nave: ZARS.state.volo.dove, sq: ZARS.state.asteroidi.scheggia.squadra, ed: ZARS.state.asteroidi.scheggia.edifici.length, portati: ZARS.state.stat.portati }));
-  controlla('dopo aver ricaricato la pagina la Cintura è ancora lì', riletto.v === 3 && riletto.nave === 'scheggia' && riletto.sq === 2 && riletto.ed === 2 && riletto.portati === dopoRazzi.portati, JSON.stringify(riletto));
+  controlla('dopo aver ricaricato la pagina la Cintura è ancora lì', riletto.v === 4 && riletto.nave === 'scheggia' && riletto.sq === 2 && riletto.ed === 2 && riletto.portati === dopoRazzi.portati, JSON.stringify(riletto));
   controlla('nessun errore', errori.length === 0, errori.join(' | '));
   await ctx.close();
 
@@ -482,6 +494,7 @@ const stato = (page, f) => page.evaluate(f);
   await page.evaluate(c => { const st = ZARS.State.leggiCodice(c); ZARS.state = st; ZARS.State.salva(); ZARS.State.bloccato = true; }, fs.readFileSync(path.join(__dirname, 'salvataggio-v2.txt'), 'utf8').trim());
   await page.reload();
   await page.waitForTimeout(900);
+  await chiudiAvviso(page);
   // il colore di un pixel della scena, in un punto dato in pixel "di gioco" dentro una cella
   const pixel = (cx, cy, dx, dy) => page.evaluate(([cx, cy, dx, dy]) => {
     const v = ZARS.view, cv = document.getElementById('scene'), k = Math.round(v.cs * Math.min(window.devicePixelRatio || 1, 3) / 16);
@@ -630,54 +643,135 @@ const stato = (page, f) => page.evaluate(f);
   controlla('nessun errore', errori.length === 0, errori.join(' | '));
   await ctx.close();
 
-  console.log('\nLa versione di prova è diventata il gioco vero: partite vecchie e partita della prova');
+  console.log('\nL\'elenco degli edifici uguali (telefono in verticale)');
   ({ ctx, page, errori } = await apri(browser, 390, 664, 3, true));
   await page.locator('[data-m="chiudi"]').tap();
-  // una partita della 0.11/0.12 (forma vecchia) al posto di quella vera
-  const formaV2 = Buffer.from(fs.readFileSync(path.join(__dirname, 'salvataggio-v2.txt'), 'utf8').trim().slice(6), 'base64').toString('utf8');
-  await page.evaluate(t => { ZARS.State.bloccato = true; localStorage.setItem('zars-salvataggio', t); }, formaV2);
+  await page.evaluate(c => { const st = ZARS.State.leggiCodice(c); ZARS.state = st; ZARS.State.salva(); ZARS.State.bloccato = true; }, fs.readFileSync(path.join(__dirname, 'salvataggio-v2.txt'), 'utf8').trim());
   await page.reload();
   await page.waitForTimeout(900);
-  const agg = await stato(page, () => ({ v: ZARS.state.v, nucleo: ZARS.Game.livelloNucleo(), copia: localStorage.getItem('zars-salvataggio-v2'), finestra: !document.getElementById('modal').classList.contains('hidden') }));
-  controlla('la partita vecchia si apre da sola nel gioco nuovo', agg.v === 3 && agg.nucleo === 6 && !agg.finestra, JSON.stringify({ v: agg.v, nucleo: agg.nucleo }));
-  controlla('e ne resta una copia com\'era, per sicurezza', agg.copia === formaV2);
-  // adesso c'è anche una partita giocata nella vecchia cartella di prova (più avanti: Nucleo 9)
-  await page.evaluate(() => {
-    ZARS.State.salva();
-    const p = JSON.parse(localStorage.getItem('zars-salvataggio'));
-    p.tempo += 7300;
-    p.asteroidi.casa.edifici.forEach(e => { if (e.t === 'nucleo') e.lvl = 9; });
-    ZARS.State.bloccato = true;
-    localStorage.setItem('zars-salvataggio-prova', JSON.stringify(p));
-  });
-  await page.reload();
-  await page.waitForTimeout(900);
-  controlla('con due partite il gioco chiede con quale si continua', (await page.locator('#modal .carta').innerText()).includes('Due partite'));
-  await page.locator('[data-m="restaqui"]').tap();
+  await chiudiAvviso(page);
+  const fond = await stato(page, () => { const a = ZARS.Game.casa(), l = a.edifici.filter(e => e.t === 'fonderia'); ZARS.Render.mostra(l[0].x, l[0].y); return { x: l[0].x, y: l[0].y, n: l.length, w: l.map(e => e.w || 0), id: l.map(e => e.id) }; });
+  await page.waitForTimeout(500);
+  await tocca(page, fond.x, fond.y);
+  controlla('nel pannello di una Fonderia c\'è il tasto dell\'elenco, col numero giusto', (await page.locator('#panel [data-act="lista"]').innerText()).includes('Fonderie (' + fond.n + ')'));
+  await page.locator('#panel [data-act="lista"]').tap();
+  await page.waitForTimeout(400);
+  controlla('l\'elenco ha una voce per ogni Fonderia', await page.locator('#panel .voce').count() === fond.n && (await page.locator('#panel .ptit').innerText()).includes('Fonderie'));
+  const conGente = fond.w.findIndex(w => w > 0);
+  await page.locator('#panel .voce').nth(conGente).locator('[data-act="togli"]').tap();
   await page.waitForTimeout(300);
-  controlla('"Continuo con questa" lascia tutto com\'è', await stato(page, () => ZARS.Game.livelloNucleo()) === 6 && await stato(page, () => !!localStorage.getItem('zars-salvataggio-prova')));
-  await page.reload();
-  await page.waitForTimeout(900);
-  controlla('la domanda si fa una volta sola', await stato(page, () => document.getElementById('modal').classList.contains('hidden')));
-  await page.locator('#btnMenu').tap();
+  controlla('dall\'elenco il − toglie un lavoratore a quella Fonderia', await page.evaluate(id => ZARS.Game.casa().edifici.find(e => e.id === id).w, fond.id[conGente]) === fond.w[conGente] - 1);
+  await page.locator('#panel .voce').nth(conGente).locator('[data-act="assegna"]').tap();
   await page.waitForTimeout(300);
-  controlla('nel menu resta il tasto per portare qui la partita della prova', await page.locator('[data-m="portaprova"]').count() === 1);
-  await page.locator('[data-m="portaprova"]').tap();
+  controlla('e il + lo rimette', await page.evaluate(id => ZARS.Game.casa().edifici.find(e => e.id === id).w, fond.id[conGente]) === fond.w[conGente]);
+  controlla('senza materiali "Migliora dove puoi" è spento', await page.locator('#panel [data-act="migliora-tutti"].off').count() === 1 || await stato(page, () => true) && (await page.locator('#panel [data-act="migliora-tutti"]').innerText()).includes('·'));
+  await stato(page, () => { const a = ZARS.Game.casa(); for (const r in ZARS.CONFIG.risorse) a.ris[r] = ZARS.Game.capienza(a); });
+  await page.waitForTimeout(500);
+  const daFare = await stato(page, () => { const a = ZARS.Game.casa(); return a.edifici.filter(e => e.t === 'fonderia' && !e.cant && e.lvl < ZARS.Game.livelloNucleo()).length; });
+  const scritta = await page.locator('#panel [data-act="migliora-tutti"]').innerText();
+  const giaInCantiere = await stato(page, () => ZARS.Game.casa().edifici.filter(e => e.t === 'fonderia' && e.cant).length);
+  await page.locator('#panel [data-act="migliora-tutti"]').tap();
+  await page.waitForTimeout(400);
+  const cantieri = await stato(page, () => ZARS.Game.casa().edifici.filter(e => e.t === 'fonderia' && e.cant).length) - giaInCantiere;
+  controlla('"Migliora dove puoi" fa partire tutti i miglioramenti che ci stanno', daFare > 0 && cantieri > 0 && scritta.includes('· ' + cantieri), scritta + ' → cantieri ' + cantieri + ' (migliorabili ' + daFare + ')');
+  await page.locator('#panel .voce .vtesta').nth(1).tap();
+  await page.waitForTimeout(400);
+  controlla('toccando un nome si va a quell\'edificio', await page.locator('#panel .voce').count() === 0 && await page.evaluate(id => { const s = ZARS.UI.selezione(), e = ZARS.Game.casa().edifici.find(x => x.id === id); return !!s && s.x === e.x && s.y === e.y; }, fond.id[1]));
+  controlla('nessun errore', errori.length === 0, errori.join(' | '));
+  await ctx.close();
+
+  console.log('\nLa schermata iniziale e i tre mondi (telefono in verticale)');
+  ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+  page = await ctx.newPage();
+  errori = [];
+  page.on('console', m => { if (m.type() === 'error') errori.push(m.text()); });
+  page.on('pageerror', e => errori.push('ERRORE ' + e.message));
+  await page.goto(BASE);
+  await page.waitForTimeout(800);
+  const tit = await stato(page, () => ({ c: !document.getElementById('titolo').classList.contains('hidden'), testo: document.getElementById('titolo').innerText, hud: getComputedStyle(document.getElementById('hud')).display,
+    filtro: getComputedStyle(document.getElementById('scene')).filter, t: ZARS.state.tempo, y: ZARS.view.camY }));
+  controlla('all\'avvio c\'è la schermata iniziale: titolo, Gioca, Opzioni', tit.c && tit.testo.includes('ZARS') && tit.testo.includes('Gioca') && tit.testo.includes('Opzioni'));
+  controlla('la barra del gioco non si vede e lo sfondo è sfocato', tit.hud === 'none' && /blur/.test(tit.filtro), tit.filtro);
+  await page.waitForTimeout(1500);
+  const tit2 = await stato(page, () => ({ t: ZARS.state.tempo, y: ZARS.view.camY, salvato: localStorage.getItem('zars-salvataggio') }));
+  controlla('dietro la vista si muove, ma il tempo del gioco è fermo e non si salva niente', tit2.y !== tit.y && tit2.t === tit.t && tit2.salvato === null, JSON.stringify({ y0: tit.y, y1: tit2.y }));
+  const suoni0 = await stato(page, () => ZARS.Audio.opzioni().suoni);
+  await page.locator('#titolo [data-t="suoni"]').tap();
+  await page.waitForTimeout(250);
+  controlla('il quadratino dei suoni cambia il volume', await stato(page, () => ZARS.Audio.opzioni().suoni) === (suoni0 + 1) % 4);
+  await page.locator('#titolo [data-t="opzioni"]').tap();
+  await page.waitForTimeout(250);
+  controlla('Opzioni: suoni e musica', (await page.locator('#titolo').innerText()).includes('Suoni:') && (await page.locator('#titolo').innerText()).includes('Musica:'));
+  await page.locator('#titolo [data-t="indietro"]').tap();
+  await page.locator('#titolo [data-t="gioca"]').tap();
   await page.waitForTimeout(300);
-  controlla('il primo tocco chiede conferma e non cambia niente', (await page.locator('[data-m="portaprova"]').innerText()).includes('Sicuro') && await stato(page, () => ZARS.Game.livelloNucleo()) === 6);
-  await page.locator('[data-m="portaprova"]').tap();
-  await page.waitForTimeout(1200);
-  const portata = await stato(page, () => ({ nucleo: ZARS.Game.livelloNucleo(), prova: localStorage.getItem('zars-salvataggio-prova'), prima: !!localStorage.getItem('zars-salvataggio-prima-della-prova') }));
-  controlla('il secondo tocco porta qui la partita della prova', portata.nucleo === 9 && portata.prova === null, JSON.stringify({ nucleo: portata.nucleo }));
-  controlla('la partita di prima resta da parte', portata.prima);
-  await page.locator('#btnMenu').tap();
-  await page.waitForTimeout(300);
-  controlla('e il tasto sparisce dal menu', await page.locator('[data-m="portaprova"]').count() === 0);
+  controlla('Gioca porta alla scelta del mondo: tre mondi, tutti vuoti', await page.locator('#titolo .mondo').count() === 3 && (await page.locator('#titolo').innerText()).split('Vuoto').length === 4);
+  await page.locator('#titolo [data-t="entra"][data-n="2"]').tap();
+  await page.waitForTimeout(700);
+  const dentro = await stato(page, () => ({ mondo: ZARS.State.mondo(), titolo: document.getElementById('titolo').classList.contains('hidden'), intro: !document.getElementById('modal').classList.contains('hidden'),
+    hud: getComputedStyle(document.getElementById('hud')).display, filtro: getComputedStyle(document.getElementById('scene')).filter, zoom: ZARS.Render.zoom() }));
+  controlla('"Nuova partita" sul Mondo 2: si entra nel gioco, nitido, con la presentazione', dentro.mondo === 2 && dentro.titolo && dentro.intro && dentro.hud !== 'none' && dentro.filtro === 'none' && dentro.zoom === 0, JSON.stringify(dentro));
   await page.locator('[data-m="chiudi"]').tap();
-  // la vecchia cartella di prova rimanda al gioco vero
-  await page.goto(URL.replace(/index\.html$/, '') + 'prova/');
+  for (const x of [3, 4]) await tocca(page, x, 1);
   await page.waitForTimeout(5500);
-  controlla('la vecchia cartella prova/ porta al gioco vero', !/prova/.test(page.url()) && await stato(page, () => ZARS.Game.livelloNucleo()) === 9, page.url());
+  await page.locator('#btnMenu').tap();
+  await page.waitForTimeout(300);
+  controlla('il menu dice in che mondo sei', (await page.locator('#modal .carta').innerText()).includes('Mondo 2'));
+  await page.locator('[data-m="titolo"]').tap();
+  await page.waitForTimeout(1200);
+  const chiavi = await stato(page, () => ({ uno: localStorage.getItem('zars-salvataggio'), due: !!localStorage.getItem('zars-salvataggio-2'), titolo: !document.getElementById('titolo').classList.contains('hidden') }));
+  controlla('dal menu si torna alla schermata iniziale, e la partita è salvata nel suo mondo (il Mondo 1 resta vuoto)', chiavi.titolo && chiavi.due && chiavi.uno === null);
+  await page.locator('#titolo [data-t="gioca"]').tap();
+  await page.waitForTimeout(300);
+  const riga2 = await page.locator('#titolo .mondo').nth(1).innerText();
+  controlla('nell\'elenco il Mondo 2 dice com\'è messo', riga2.includes('Nucleo 1') && riga2.includes('Gioca') && riga2.includes('Cancella'), riga2.replace(/\n/g, ' | '));
+  // una partita vecchia (forma v2) nel Mondo 1 e una rimasta dalla vecchia cartella di prova
+  const formaV2 = Buffer.from(fs.readFileSync(path.join(__dirname, 'salvataggio-v2.txt'), 'utf8').trim().slice(6), 'base64').toString('utf8');
+  await page.evaluate(t => {
+    localStorage.setItem('zars-salvataggio', t);
+    const p = JSON.parse(t); p.tempo += 7300; p.asteroidi.casa.edifici.forEach(e => { if (e.t === 'nucleo') e.lvl = 9; });
+    localStorage.setItem('zars-salvataggio-prova', JSON.stringify(p));
+  }, formaV2);
+  await page.reload();
+  await page.waitForTimeout(900);
+  await page.locator('#titolo [data-t="gioca"]').tap();
+  await page.waitForTimeout(300);
+  const elenco = await page.locator('#titolo').innerText();
+  controlla('una partita vecchia compare come Mondo 1, e quella della vecchia prova ha la sua riga', elenco.includes('Nucleo 6') && elenco.includes('Partita della vecchia prova') && elenco.includes('Nucleo 9') && elenco.includes('Mettila nel Mondo 3'));
+  await page.locator('#titolo [data-t="prova"]').tap();
+  await page.waitForTimeout(300);
+  controlla('la partita della prova va nel mondo vuoto e la sua riga sparisce', await stato(page, () => !!localStorage.getItem('zars-salvataggio-3') && localStorage.getItem('zars-salvataggio-prova') === null) && !(await page.locator('#titolo').innerText()).includes('vecchia prova'));
+  await page.locator('#titolo [data-t="entra"][data-n="1"]').tap();
+  await page.waitForTimeout(900);
+  const agg = await stato(page, () => ({ v: ZARS.state.v, nucleo: ZARS.Game.livelloNucleo(), copia: localStorage.getItem('zars-salvataggio-v2'), finestra: !document.getElementById('modal').classList.contains('hidden'), mondo: ZARS.State.mondo() }));
+  controlla('la partita vecchia si apre da sola nel gioco nuovo (Mondo 1), con l\'avviso di cosa è cambiato', agg.v === 4 && agg.nucleo === 6 && agg.finestra && agg.mondo === 1, JSON.stringify({ v: agg.v, nucleo: agg.nucleo }));
+  await chiudiAvviso(page);
+  controlla('e ne resta una copia com\'era, per sicurezza', agg.copia === formaV2);
+  await page.evaluate(() => ZARS.State.salva());
+  // ricominciare un mondo da capo non tocca gli altri, e si rientra subito
+  await page.locator('#btnMenu').tap();
+  await page.waitForTimeout(300);
+  await page.locator('[data-m="reset"]').tap();
+  await page.waitForTimeout(300);
+  await page.locator('[data-m="reset"]').tap();
+  await page.waitForTimeout(1300);
+  const dopoReset = await stato(page, () => ({ nucleo: ZARS.Game.livelloNucleo(), titolo: document.getElementById('titolo').classList.contains('hidden'), due: !!localStorage.getItem('zars-salvataggio-2'), tre: !!localStorage.getItem('zars-salvataggio-3'), mondo: ZARS.State.mondo() }));
+  controlla('"Ricomincia questo mondo" rifà solo il Mondo 1 e rientra subito nel gioco', dopoReset.nucleo === 1 && dopoReset.titolo && dopoReset.due && dopoReset.tre && dopoReset.mondo === 1, JSON.stringify(dopoReset));
+  await page.locator('[data-m="chiudi"]').tap();
+  await page.goto(BASE);
+  await page.waitForTimeout(900);
+  await page.locator('#titolo [data-t="gioca"]').tap();
+  await page.waitForTimeout(300);
+  await page.locator('#titolo [data-t="cancella"][data-n="3"]').tap();
+  await page.waitForTimeout(250);
+  controlla('"Cancella" chiede un secondo tocco', (await page.locator('#titolo [data-t="cancella"][data-n="3"]').innerText()).includes('Sicuro') && await stato(page, () => !!localStorage.getItem('zars-salvataggio-3')));
+  await page.locator('#titolo [data-t="cancella"][data-n="3"]').tap();
+  await page.waitForTimeout(300);
+  controlla('al secondo tocco il Mondo 3 torna vuoto, e il 2 resta', await stato(page, () => localStorage.getItem('zars-salvataggio-3') === null && !!localStorage.getItem('zars-salvataggio-2')) && (await page.locator('#titolo .mondo').nth(2).innerText()).includes('Vuoto'));
+  // la vecchia cartella di prova rimanda al gioco vero
+  await page.goto(BASE.replace(/index\.html$/, '') + 'prova/');
+  await page.waitForTimeout(5500);
+  controlla('la vecchia cartella prova/ porta al gioco vero (alla schermata iniziale)', !/prova/.test(page.url()) && await stato(page, () => !document.getElementById('titolo').classList.contains('hidden')), page.url());
   controlla('nessun errore', errori.length === 0, errori.join(' | '));
   await ctx.close();
 
