@@ -48,7 +48,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   position: absolute; left: 0; right: 0; top: 0;
   padding: calc(6px + var(--su)) calc(8px + var(--dx)) 0 calc(8px + var(--sx));
   display: flex; flex-direction: column; gap: 5px;
-  pointer-events: none;
+  /* una fascia piena: con lo zoom la scena passa sempre sotto la barra, e non deve spuntare tra un tasto e l'altro */
+  background: var(--notte); padding-bottom: 5px; border-bottom: 2px solid var(--bordo);
 }
 #hud .chip, #hud .ctl, #hud .mis { pointer-events: auto; }
 #riga1 { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "stato ctl" "mis mis"; gap: 5px; align-items: start; }
@@ -72,6 +73,9 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   #stato .chip.nuc { padding-left: 6px; }
   #stato .chip.nuc b { font-size: 21px; }
 }
+
+/* il tasto dello zoom: da solo, sotto la barra in alto, a destra */
+#zoomBox { position: absolute; right: 0; top: calc(var(--hudh) + 6px); padding-right: calc(8px + var(--dx)); z-index: 4; }
 
 /* i tasti: una faccia piena, il bordo scuro, uno "scalino" sotto */
 .ctl {
@@ -154,6 +158,15 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .toast.via { display: none; }
 .toast .ic { margin-right: 5px; }
 @keyframes entra { from { transform: translateY(-8px); } to { transform: none; } }
+#toasts:not(.basso) { padding-right: 56px; }           /* in alto lasciano libero il tasto dello zoom */
+/* col pannello chiuso i messaggi stanno in basso: così non coprono il Nucleo e le cupole */
+#toasts.basso { top: auto; bottom: calc(10px + var(--giu)); }
+#toasts.basso .toast { animation-name: entra-giu; }
+@keyframes entra-giu { from { transform: translateY(8px); } to { transform: none; } }
+/* il finale */
+.scenetta { text-align: center; margin: 2px 0 6px; }
+.scenetta .ic { margin: 0 5px; }
+.mis.finita { cursor: pointer; }
 
 /* ---------- pannello (in basso in verticale, a destra in orizzontale) ---------- */
 #panel {

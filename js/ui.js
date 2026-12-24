@@ -305,8 +305,8 @@
       var h = '', x = '<button class="mis-x" data-act="chiudi-mis" aria-label="Chiudi">&#10005;</button>';
       if (aperto) {
         if (!info) {
-          h = '<div class="mis finita"><div class="mis-t"><b>Hai finito tutti gli obiettivi!</b>' + x + '</div>' +
-            '<div class="mis-d">Per ora è tutto. Puoi ancora portare ogni edificio al massimo e collegare tutti gli asteroidi: altri livelli arrivano con la prossima fase.</div></div>';
+          h = '<div class="mis finita" data-act="finale"><div class="mis-t"><b>Il Faro di Zars è acceso</b>' + x + '</div>' +
+            '<div class="mis-d">Hai finito Zars! La colonia resta tua: puoi farla crescere quanto vuoi. Tocca qui per rivedere il finale.</div></div>';
         } else if (pronto) {
           h = '<div class="mis fatto" data-act="ritira"><div class="mis-t"><span class="mis-n">' + (info.indice + 1) + '/' + info.totale + '</span><b>' + info.m.titolo + '</b>' + x + '</div>' +
             '<div class="mis-d">Fatto! Tocca qui per il premio ' + soloIcone(info.m.premio) + '</div></div>';
@@ -356,6 +356,7 @@
     for (var tm in C.ricette) C.ricette[tm].forEach(function (r) { if (r.nucleo === lvl) ric.push(r.nome); });
     if (ric.length) righe.push('Ricette nuove: <b>' + ric.join(', ') + '</b>');
     C.trapani.forEach(function (tr) { if (tr && tr.nucleo === lvl) righe.push('Si può costruire il <b>' + tr.nome + '</b>'); });
+    if (lvl === C.faro.nucleo) righe.push('Si può cominciare il <b>Faro di Zars</b>, l\'ultimo progetto (tocca il Nucleo)');
     if (piu.length) righe.push('Ne puoi avere di più: ' + piu.join(', '));
     righe.push('Gli edifici possono salire al livello ' + lvl);
     righe.push('Spazio per ogni risorsa: ' + Z.corto(prima.capienza || 0) + ' → ' + Z.corto(n.capienza));
@@ -403,7 +404,7 @@
   function rigaMigliora(a, b, def) {
     var p = G.prossimoLivello(b);
     if (b.t === 'nucleo') {
-      if (!p) return '<p class="nota">Il Nucleo è al livello più alto di questa fase. Ne arriveranno altri!</p>';
+      if (!p) return '<p class="nota">Il Nucleo è al livello più alto.' + (G.faro().acceso ? '' : ' Resta l\'ultimo progetto: il Faro di Zars, qui sopra.') + '</p>';
       return '<div class="sez">Livello ' + (b.lvl + 1) + '</div><ul class="elenco"><li>' + sbloccaTesto(b.lvl + 1).join('</li><li>') + '</li></ul>' +
         '<div class="riga su"><div class="rtesto">' + costo(a, p.costo) + '</div>' +
         bottone('Migliora', 'migliora', { spento: !G.ha(G.casa(), p.costo), sotto: p.tempo + 's' }) + '</div>';
@@ -413,6 +414,26 @@
     if (G.nucleoPer(b) > G.livelloNucleo()) return '<p class="nota">Per migliorarlo ancora serve il Nucleo al livello ' + G.nucleoPer(b) + '.</p>';
     return '<div class="riga su"><div class="rtesto"><b>Migliora al livello ' + (b.lvl + 1) + '</b><small>' + effetto(b) + '</small>' + costo(a, p.costo) + '</div>' +
       bottone('Migliora', 'migliora', { spento: !G.ha(G.casa(), p.costo), sotto: p.tempo + 's' }) + '</div>';
+  }
+
+  /* il Faro di Zars: se ne parla dal secondo blocco, si costruisce col Nucleo al 20 */
+  function rigaFaro(a) {
+    var f = G.faro(), n = f.tappe;
+    if (G.livelloNucleo() < 11 && !f.fatte) return '';
+    var h = '<div class="sez">Il Faro di Zars' + (f.fatte && !f.acceso ? ' · ' + f.fatte + ' pezzi su ' + n : '') + '</div>';
+    if (f.acceso) {
+      return h + '<div class="riga">' + ic('faro', 'grande') + '<div class="rtesto"><b>Il Faro è acceso</b><small>Da tutta la Cintura si vede che qui c\'è casa.</small></div>' +
+        bottone('Rivedi', 'finale', { classe: 'sec' }) + '</div>';
+    }
+    if (f.chiuso) {
+      return h + '<div class="riga chiusa">' + ic('faro', 'grande') + '<div class="rtesto"><b>L\'ultimo progetto</b><small>Una luce che si vede da tutta la Cintura. Si comincia col Nucleo al livello ' + C.faro.nucleo + '.</small></div></div>';
+    }
+    var p = f.prossima;
+    if (f.cant) {
+      return h + '<div class="riga">' + ic('faro', 'grande') + '<div class="rtesto"><b>' + p.nome + '</b><small>In costruzione...</small>' + barra('faro') + '</div></div>';
+    }
+    return h + '<div class="riga su">' + ic('faro', 'grande') + '<div class="rtesto"><b>' + (f.fatte + 1) + '. ' + p.nome + '</b><small>' + p.testo + '</small>' + costo(a, p.costo) + '</div>' +
+      bottone(f.fatte === n - 1 ? 'Accendi' : 'Costruisci', 'faro', { spento: !G.ha(G.casa(), p.costo), sotto: G.tempoCantiere(p.tempo) + 's' }) + '</div>';
   }
 
   function testoBilancio(a) {
@@ -507,6 +528,7 @@
         } else {
           h += '<div class="riga">' + ic('trapano', 'grande') + '<div class="rtesto"><b>' + tr.nome + '</b><small>Il migliore che c\'è: buca tutto, fino al Cuore.</small></div></div>';
         }
+        dopo = rigaFaro(a);
         break;
       case 'cupola':
       case 'serra': h += corpoCupola(a, b); break;
@@ -703,6 +725,7 @@
   }
 
   function valoreBarra(chiave) {
+    if (chiave === 'faro') { var fc = Z.state.faro.cant; return fc ? fc.t / fc.tot : 0; }
     var a = G.A(), p = chiave.split(':'), id = +p[1], b = null;
     for (var i = 0; i < a.edifici.length; i++) if (a.edifici[i].id === id) b = a.edifici[i];
     if (!b) return 0;
@@ -731,6 +754,13 @@
   /* ------------------------------------------------------------
      MISURE: quanto spazio copre l'interfaccia
      ------------------------------------------------------------ */
+  /* il tasto dello zoom: la lente col più finché ci si può avvicinare, col meno quando si è al massimo */
+  function tastoZoom() {
+    var b = $('btnZoom'), z = Z.Render.zoom(), max = Z.Render.zoomMax;
+    b.querySelector('img').src = Z.Icons.url(z >= max ? 'lente-meno' : 'lente-piu');
+    b.classList.toggle('on', z > 0);
+    b.setAttribute('aria-label', z >= max ? 'Allontana' : 'Avvicina');
+  }
   function misura() {
     var v = Z.view;
     var top = Math.round($('hud').getBoundingClientRect().bottom);
@@ -741,6 +771,8 @@
     if (riserva !== v.riservaLato) { v.riservaLato = riserva; Z.Render.layout(); }
     v.right = laterale && aperto ? riserva : 0;
     v.bottom = !laterale && aperto ? Math.round(r.height) : 0;
+    $('toasts').classList.toggle('basso', laterale || !aperto);
+    $('zoomBox').style.right = v.right + 'px';
   }
   UI.misura = misura;
 
@@ -822,13 +854,15 @@
       case 'trapano': r = G.miglioraTrapano(); break;
       case 'ricerca': r = G.compraRicerca(d.id); break;
       case 'nave': r = G.costruisciNave(b); break;
+      case 'faro': r = G.costruisciFaro(); break;
+      case 'finale': suono('apri'); apriFinale(); return;
       case 'estrai': r = G.scava(sel.x, sel.y); break;
       case 'smonta':
         if (confermaSmonta > performance.now()) { confermaSmonta = 0; r = G.smonta(b); if (r.ok) toast('Smontato. Ti è tornato tutto indietro.'); }
         else confermaSmonta = performance.now() + 3500;
         break;
     }
-    if (r && r.ok) suono({ costruisci: 'costruisci', migliora: 'costruisci', nave: 'costruisci', raccogli: 'raccolto', estrai: 'segna' }[d.act] || 'tocco');
+    if (r && r.ok) suono({ costruisci: 'costruisci', migliora: 'costruisci', nave: 'costruisci', faro: 'costruisci', raccogli: 'raccolto', estrai: 'segna' }[d.act] || 'tocco');
     spiega(r);
     aggiornaPannello(true);
     barraRisorse();
@@ -908,6 +942,7 @@
       '<button class="btn largo sec" data-m="importa">Importa un salvataggio</button>' +
       '<button class="btn largo sec" data-m="suoni">' + testoSuoni() + '</button>' +
       (Z.Audio && Z.Audio.haMusica() ? '<button class="btn largo sec" data-m="musica">' + testoMusica() + '</button>' : '') +
+      '<button class="btn largo sec" data-m="colonia">La tua colonia</button>' +
       '<button class="btn largo sec" data-m="aiuto">Come si gioca</button>' +
       '<button class="btn largo sec pericolo" data-m="reset">Ricomincia da capo</button>' +
       '<button class="btn largo" data-m="chiudi">Torna al gioco</button>' +
@@ -949,6 +984,49 @@
   }
   var sceltaDopo = null;
 
+  function durata(sec) {
+    var ore = Math.floor(sec / 3600), min = Math.floor(sec % 3600 / 60);
+    return (ore ? ore + ' or' + (ore === 1 ? 'a' : 'e') + ' e ' : '') + min + ' minut' + (min === 1 ? 'o' : 'i');
+  }
+  /* i numeri della partita, come righe di una lista */
+  function numeriColonia() {
+    var st = Z.state, casa = G.casa(), edifici = 0, moli = 0, id;
+    for (id in st.asteroidi) {
+      edifici += st.asteroidi[id].edifici.length;
+      if (id !== 'casa' && G.trova(st.asteroidi[id], 'molo')) moli++;
+    }
+    var righe = [
+      'Tempo di gioco: <b>' + durata(st.tempo) + '</b>',
+      'Nucleo al livello <b>' + G.livelloNucleo() + '</b>, obiettivi fatti <b>' + Object.keys(st.fatte).length + ' su ' + C.missioni.length + '</b>',
+      'Coloni <b>' + casa.pop + '</b>' + (G.robot(casa) ? ', robot <b>' + G.robot(casa) + '</b>' : ''),
+      'Edifici costruiti: <b>' + edifici + '</b>',
+      'Rocce scavate: <b>' + Z.num(st.stat.scavate) + '</b>'
+    ];
+    if (st.nave) {
+      righe.push('Asteroidi visitati: <b>' + (Object.keys(st.asteroidi).length - 1) + '</b>, collegati con un Molo: <b>' + moli + '</b>');
+      righe.push('Viaggi della navicella: <b>' + Z.num(st.stat.viaggi) + '</b>');
+      righe.push('Pezzi portati a Casa da navicella e razzetti: <b>' + Z.corto(st.stat.portati) + '</b>');
+    }
+    if (G.totaleRicerche()) righe.push('Livelli di ricerca: <b>' + G.totaleRicerche() + '</b>');
+    if (st.tot.cibo) righe.push('Cibo raccolto in tutto: <b>' + Z.corto(st.tot.cibo) + '</b>');
+    if (st.fine != null) righe.push('Faro di Zars acceso dopo <b>' + durata(st.fine) + '</b> di gioco');
+    return '<ul class="elenco">' + righe.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul>';
+  }
+  function apriColonia() {
+    finestra('<h2>La tua colonia</h2>' + numeriColonia() +
+      (Z.state.fine != null ? '<button class="btn largo sec" data-m="finale">Rivedi il finale</button>' : '') +
+      '<button class="btn largo" data-m="chiudi">Chiudi</button>');
+  }
+  function apriFinale() {
+    finestra('<h2>Il Faro di Zars è acceso</h2>' +
+      '<p class="scenetta">' + ['faro', 'colono', 'robot', 'cibo', 'zarsite'].map(function (i) { return ic(i, 'grande'); }).join('') + '</p>' +
+      '<p>La luce gira piano sopra il Nucleo. Da ogni sasso della Cintura, adesso, si vede che qui c\'è casa.</p>' +
+      '<p>Eri partito con un sasso, una torretta e un robottino di nome Briciola. Guarda cos\'è diventato:</p>' +
+      numeriColonia() +
+      '<p class="nota">Hai finito Zars. La colonia resta tua: puoi continuare a farla crescere quanto vuoi. Questi numeri li ritrovi nel menu, in "La tua colonia".</p>' +
+      '<button class="btn largo" data-m="chiudi">Continua a giocare</button>');
+  }
+
   function testoSuoni() { return 'Suoni: ' + ['spenti', 'bassi', 'medi', 'alti'][Z.Audio ? Z.Audio.opzioni().suoni : 0]; }
   function testoMusica() { return 'Musica: ' + ['spenta', 'bassa', 'media', 'alta'][Z.Audio ? Z.Audio.opzioni().musica : 0]; }
 
@@ -959,6 +1037,7 @@
       '<li><b>Costruisci</b>: tocca un posto libero in superficie (il segno +) o una stanza scavata.</li>' +
       '<li><b>Coloni</b>: arrivano se ci sono letti e cibo. Assegnali agli edifici e lavorano da soli.</li>' +
       '<li><b>Nucleo</b>: fallo salire di livello per sbloccare cose nuove e andare più veloce. Fino al 10 basta Casa; dall\'11 al 20 servono oro e celle di energia, che si trovano solo sugli altri asteroidi.</li>' +
+      '<li><b>Il Faro di Zars</b>: col Nucleo al livello 20 si costruisce, un pezzo alla volta, dal pannello del Nucleo. Quando si accende hai finito il gioco, e puoi continuare a giocare.</li>' +
       '<li><b>Mappa</b> (il tasto col pianeta, quando hai la navicella): la navicella porta Briciola sugli altri asteroidi. Lì si scava roccia più dura e tutto finisce nella stiva; tornando a Casa si scarica da solo.</li>' +
       '<li><b>Moli e razzetti</b>: un Molo a Casa e uno su un altro asteroide, e i razzetti portano a Casa da soli quello che estraggono le Trivelle di laggiù. Dal Molo lontano mandi i lavoratori in trasferta.</li>' +
       '<li><b>Le risorse in alto</b> sono sempre quelle di Casa: con quelle si paga tutto, anche lontano.</li>' +
@@ -966,8 +1045,10 @@
       '<li><b>Tocca una risorsa</b> nella barra in alto: vedi quanta ne entra e quanta ne esce al minuto, chi la produce, chi la consuma, e perché è ferma. Bordo arancione = è al tetto; bordo rosso = è finita e una macchina la aspetta.</li>' +
       '<li><b>Macchine piene di roba grezza?</b> Tocca quella risorsa in alto: ti dice chi è fermo. Poi sposta i coloni con i tasti − e +.</li>' +
       '<li><b>Muovi la vista</b>: trascina col dito o col mouse.</li>' +
+      '<li><b>Zoom</b>: il tasto con la lente (sotto la barra, a destra) avvicina in tre passi; sul telefono puoi anche allargare e stringere due dita. Da vicino gli edifici si toccano meglio.</li>' +
+      '<li><b>La targhetta col numero</b> su ogni edificio è il suo livello. Blu = si può ancora migliorare. Verde = è al massimo che il Nucleo permette adesso.</li>' +
       '<li><b>In alto a destra</b>: pausa, velocità ×1 ×2 ×3 e menu.</li>' +
-      '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, Esc = chiudi.</li>' +
+      '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, + e − = zoom (o Ctrl e rotella), Esc = chiudi.</li>' +
       '<li><b>Suoni e musica</b>: dal menu scegli il volume di ognuno (bassi, medi, alti) o li spegni. Su iPhone, col telefono in silenzioso tace tutto.</li></ul>' +
       '<button class="btn largo" data-m="chiudi">Ho capito</button>');
   }
@@ -992,6 +1073,8 @@
         break;
       case 'salva': toast(Z.State.salva() ? 'Partita salvata.' : 'Non riesco a salvare in questo browser. Usa "Esporta".', ''); chiudiFinestra(); break;
       case 'aiuto': apriAiuto(); break;
+      case 'colonia': apriColonia(); break;
+      case 'finale': apriFinale(); break;
       case 'copiavera':
         var vera = Z.State.copiaVera();
         if (!vera) { toast('Non trovo la partita vera in questo browser. Puoi usare Esporta di là e Importa qui.', 'no'); break; }
@@ -1058,7 +1141,29 @@
 
     /* --- tocchi e trascinamento sulla scena --- */
     var dito = null;
+    /* due dita che si allargano o si stringono = zoom, un passo alla volta */
+    var dita = {}, pizzico = null;
+    function quante() { return Object.keys(dita).length; }
+    function traLeDita() {
+      var k = Object.keys(dita), p = dita[k[0]], q = dita[k[1]];
+      return { d: Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)), x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    }
+    function zoomma(z, x, y) {
+      if (!Z.Render.cambiaZoom(z, x, y)) return false;
+      suono('tocco'); tastoZoom(); misura();
+      return true;
+    }
+    UI.zoomma = zoomma;
     cv.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch') {
+        dita[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (quante() === 2) {                          // il secondo dito: da qui è un pizzico, non un tocco né un trascinamento
+          dito = null; v.trascina = false;
+          pizzico = { d: traLeDita().d };
+          return;
+        }
+        if (quante() > 2) return;
+      }
       if (dito && !e.isPrimary) return;                // un secondo dito appoggiato: lo ignoro
       dito = {
         id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: v.camX, cy: v.camY,
@@ -1068,6 +1173,16 @@
       try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
     });
     cv.addEventListener('pointermove', function (e) {
+      if (dita[e.pointerId]) { dita[e.pointerId].x = e.clientX; dita[e.pointerId].y = e.clientY; }
+      if (pizzico) {
+        if (quante() < 2) return;
+        var tra = traLeDita(), rap = pizzico.d > 0 ? tra.d / pizzico.d : 1;
+        if (rap > 1.28 || rap < 0.78) {                // abbastanza per un passo di zoom; poi si riparte da qui
+          zoomma(Z.Render.zoom() + (rap > 1 ? 1 : -1), tra.x, tra.y);
+          pizzico.d = tra.d;
+        }
+        return;
+      }
       if (!dito) {
         if (e.pointerType === 'mouse') v.hover = Z.Render.cellaDaPunto(e.clientX, e.clientY);
         return;
@@ -1081,6 +1196,8 @@
       if (dito.mosso) { v.camX = dito.cx + dx - dito.ox; v.camY = dito.cy + dy - dito.oy; }
     });
     function su(e) {
+      delete dita[e.pointerId];
+      if (pizzico) { if (quante() === 0) pizzico = null; return; }      // finito il pizzico: nessun tocco, nessun trascinamento
       if (!dito || e.pointerId !== dito.id) return;
       var era = dito;
       dito = null; v.trascina = false;
@@ -1094,14 +1211,24 @@
     cv.addEventListener('pointercancel', su);
     cv.addEventListener('lostpointercapture', function (e) { if (dito && e.pointerId === dito.id && dito.mosso) { dito = null; v.trascina = false; } });
     cv.addEventListener('pointerleave', function () { v.hover = null; });
-    cv.addEventListener('wheel', function (e) { e.preventDefault(); v.vaiY = null; v.camY -= e.deltaY * 0.6; v.camX -= e.deltaX * 0.6; }, { passive: false });
+    var ultimaRotella = 0;
+    cv.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {                    // Ctrl + rotella (o il pizzico sul trackpad) = zoom, verso il puntatore
+        if (performance.now() - ultimaRotella < 180 || Math.abs(e.deltaY) < 1) return;
+        ultimaRotella = performance.now();
+        zoomma(Z.Render.zoom() + (e.deltaY < 0 ? 1 : -1), e.clientX, e.clientY);
+        return;
+      }
+      v.vaiY = null; v.vaiX = null; v.camY -= e.deltaY * 0.6; v.camX -= e.deltaX * 0.6;
+    }, { passive: false });
     // niente zoom della pagina con due dita o doppio tocco (Safari)
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }); });
     var ultimoTap = 0;
     document.addEventListener('touchend', function (e) {
       var ora = Date.now();
       // ...ma mai sui tasti: due tocchi veloci su un tasto devono valere due volte
-      if (ora - ultimoTap < 320 && !(e.target && e.target.closest && e.target.closest('textarea, button, [data-act], [data-m], [data-r]'))) e.preventDefault();
+      if (ora - ultimoTap < 320 && e.cancelable && !(e.target && e.target.closest && e.target.closest('textarea, button, [data-act], [data-m], [data-r]'))) e.preventDefault();
       ultimoTap = ora;
     }, { passive: false });
     document.addEventListener('contextmenu', function (e) { if (!(e.target && e.target.tagName === 'TEXTAREA')) e.preventDefault(); });
@@ -1160,8 +1287,14 @@
     alTocco($('mission'), '[data-act]', function (el) {
       if (el.dataset.act === 'chiudi-mis') { suono('tocco'); Z.state.taccuino = false; }
       else if (el.dataset.act === 'ritira') G.ritira();
+      else if (el.dataset.act === 'finale') { suono('apri'); apriFinale(); }
       barraMissione(); barraRisorse();
     });
+    alTocco($('zoomBox'), 'button', function () {
+      var z = Z.Render.zoom();
+      zoomma(z >= Z.Render.zoomMax ? 0 : z + 1);
+    });
+    tastoZoom();
     $('btnTask').querySelector('img').src = Z.Icons.url('taccuino');
     $('btnMap').querySelector('img').src = Z.Icons.url('mappa');
     alTocco($('controls'), 'button', function (el) {
@@ -1191,6 +1324,8 @@
       if (e.key === ' ') { e.preventDefault(); Z.state.pausa = !Z.state.pausa; barraRisorse(); }
       else if (e.key === '1' || e.key === '2' || e.key === '3') { Z.state.velocita = +e.key; barraRisorse(); }
       else if (e.key === 'Escape') { if (!$('modal').classList.contains('hidden')) chiudiFinestra(); else seleziona(null); }
+      else if (e.key === '+' || e.key === '=') zoomma(Z.Render.zoom() + 1);
+      else if (e.key === '-' || e.key === '_') zoomma(Z.Render.zoom() - 1);
     });
 
     /* --- cose che succedono nel gioco -> messaggi --- */
@@ -1235,6 +1370,21 @@
       finestra('<h2>Nucleo al livello ' + d.lvl + '!</h2><ul class="elenco"><li>' + sbloccaTesto(d.lvl).join('</li><li>') + '</li></ul>' +
         '<button class="btn largo" data-m="chiudi">Avanti</button>');
       ultimoPannello = null;
+    });
+    Z.on('faro', function (d) {
+      ultimoPannello = null;
+      if (d.acceso) {
+        suono('finale');
+        if (Z.state.qui !== 'casa') G.guarda('casa');
+        seleziona(null);
+        var nu = G.trova(G.casa(), 'nucleo');
+        if (nu) Z.Render.mostra(nu.x, 0);
+        apriFinale();
+      } else {
+        suono('faro');
+        var resta = C.faro.tappe.length - d.tappa;
+        toast(ic('faro') + '<b>' + C.faro.tappe[d.tappa - 1].nome + '</b> del Faro: fatto. ' + (resta === 1 ? 'Manca solo l\'accensione.' : 'Mancano ' + resta + ' pezzi.'), 'lungo');
+      }
     });
     Z.on('nave', function () {
       finestra('<h2>La navicella è pronta!</h2>' +

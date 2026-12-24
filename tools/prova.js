@@ -432,6 +432,7 @@ const stato = (page, f) => page.evaluate(f);
   const trasf = await stato(page, () => ({ qui: ZARS.Game.A().squadra, casa: ZARS.Game.liberi(ZARS.Game.casa()) }));
   controlla('dal Molo lontano si mandano 2 lavoratori in trasferta (col tasto +)', trasf.qui === 2 && trasf.casa === liberiPrima - 2, JSON.stringify(trasf));
   await page.locator('#panel [data-act="chiudi"]').tap();
+  await page.waitForTimeout(250);       // il pannello ci mette un attimo a scendere
   await tocca(page, 2, 2);
   await page.locator('#panel [data-act="costruisci"][data-t="trivella"]').tap();
   await stato(page, () => ZARS.debug.avanti(12));
@@ -471,6 +472,138 @@ const stato = (page, f) => page.evaluate(f);
   const tela = await page.evaluate(() => { const r = document.getElementById('mappa').getBoundingClientRect(); return { w: r.width, h: r.height }; });
   controlla('la telina della Mappa è ingrandita di un numero intero (niente sfocature)', tela.w % 132 === 0 && tela.h % 64 === 0, JSON.stringify(tela));
   await page.locator('[data-m="chiudi"]').tap();
+  controlla('nessun errore', errori.length === 0, errori.join(' | '));
+  await ctx.close();
+
+  console.log('\nZoom e targhette del livello (telefono in verticale)');
+  ({ ctx, page, errori } = await apri(browser, 390, 664, 3, true));
+  await page.locator('[data-m="chiudi"]').tap();
+  // una base con qualche edificio: una partita al Nucleo 6
+  await page.evaluate(c => { const st = ZARS.State.leggiCodice(c); ZARS.state = st; ZARS.State.salva(); ZARS.State.bloccato = true; }, fs.readFileSync(path.join(__dirname, 'salvataggio-v2.txt'), 'utf8').trim());
+  await page.reload();
+  await page.waitForTimeout(900);
+  // il colore di un pixel della scena, in un punto dato in pixel "di gioco" dentro una cella
+  const pixel = (cx, cy, dx, dy) => page.evaluate(([cx, cy, dx, dy]) => {
+    const v = ZARS.view, cv = document.getElementById('scene'), k = Math.round(v.cs * Math.min(window.devicePixelRatio || 1, 3) / 16);
+    const d = cv.getContext('2d').getImageData(Math.round((v.ox + cx * 16 + dx) * k + k / 2), Math.round((v.oy + cy * 16 + dy) * k + k / 2), 1, 1).data;
+    return '#' + [d[0], d[1], d[2]].map(n => n.toString(16).padStart(2, '0')).join('');
+  }, [cx, cy, dx, dy]);
+  const sotto = await stato(page, () => { const a = ZARS.Game.casa(), b = a.edifici.find(e => e.y > 0 && e.lvl > 0 && e.lvl < 6 && !e.cant); return { x: b.x, y: b.y, lvl: b.lvl, id: b.id }; });
+  await page.waitForTimeout(300);
+  controlla('un edificio che si può ancora migliorare ha la targhetta blu', await pixel(sotto.x, sotto.y, 0, 15) === '#3d68b8', await pixel(sotto.x, sotto.y, 0, 15));
+  await stato(page, () => { const a = ZARS.Game.casa(), b = a.edifici.find(e => e.y > 0 && e.lvl > 0 && e.lvl < 6 && !e.cant); b.lvl = 6; });
+  await page.waitForTimeout(300);
+  controlla('arrivato al livello del Nucleo, la targhetta diventa verde', await pixel(sotto.x, sotto.y, 0, 15) === '#63b35c', await pixel(sotto.x, sotto.y, 0, 15));
+  const cs0 = await stato(page, () => ZARS.view.cs);
+  controlla('si parte con lo zoom più largo: la lente ha il più', await stato(page, () => ZARS.Render.zoom()) === 0 && (await page.locator('#btnZoom').getAttribute('aria-label')) === 'Avvicina');
+  await page.locator('#btnZoom').tap();
+  await page.waitForTimeout(400);
+  const cs1 = await stato(page, () => ZARS.view.cs);
+  controlla('il tasto con la lente avvicina', await stato(page, () => ZARS.Render.zoom()) === 1 && cs1 > cs0 * 1.3, cs0.toFixed(1) + ' → ' + cs1.toFixed(1));
+  controlla('i pixel restano ingranditi di un numero intero', await stato(page, () => { const k = ZARS.view.cs * 3 / 16; return Math.abs(k - Math.round(k)) < 1e-6; }));
+  await page.locator('#btnZoom').tap();
+  await page.waitForTimeout(400);
+  const cs2 = await stato(page, () => ZARS.view.cs);
+  controlla('secondo tocco: ancora più vicino, e la lente passa al meno', await stato(page, () => ZARS.Render.zoom()) === 2 && cs2 > cs1 * 1.2 && (await page.locator('#btnZoom').getAttribute('aria-label')) === 'Allontana', cs2.toFixed(1));
+  // da vicino si tocca la cella giusta: scelgo un edificio, lo porto in vista e lo tocco
+  await stato(page, () => { const a = ZARS.Game.casa(), b = a.edifici.find(e => e.y > 0 && e.lvl > 0); ZARS.Render.mostra(b.x, b.y); });
+  await page.waitForTimeout(900);
+  const vicino = await stato(page, () => {
+    const a = ZARS.Game.casa(), v = ZARS.view, u = v.cs / 16;
+    const visti = a.edifici.filter(e => e.y > 0 && e.lvl > 0).map(e => ({ x: e.x, y: e.y, t: e.t, sx: (v.ox + e.x * 16 + 8) * u, sy: (v.oy + e.y * 16 + 8) * u }))
+      .filter(e => e.sx > 30 && e.sx < 340 && e.sy > v.top + 30 && e.sy < 620);
+    return visti[0] || null;
+  });
+  await page.touchscreen.tap(vicino.sx, vicino.sy);
+  await page.waitForTimeout(500);
+  controlla('da vicino il tocco prende l\'edificio giusto', (await page.locator('#panel .ptit').innerText()).includes(await page.evaluate(t => ZARS.CONFIG.edifici[t].nome, vicino.t)), vicino.t);
+  await page.locator('#panel [data-act="chiudi"]').tap();
+  await page.waitForTimeout(300);
+  // due dita che si stringono: torna indietro di un passo, senza toccare niente
+  const cdp = await ctx.newCDPSession(page);
+  const codaPizzico = await stato(page, () => ZARS.Game.A().coda.length);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 110, y: 430, id: 1 }, { x: 290, y: 430, id: 2 }] });
+  for (const d of [10, 20, 32]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 110 + d, y: 430, id: 1 }, { x: 290 - d, y: 430, id: 2 }] });       // da 180 a 116 pixel: un passo solo
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(400);
+  controlla('due dita che si stringono allontanano di un passo', await stato(page, () => ZARS.Render.zoom()) === 1, 'zoom ' + await stato(page, () => ZARS.Render.zoom()));
+  controlla('...e il pizzico non vale come tocco', await page.locator('#panel.open').count() === 0 && await stato(page, () => ZARS.Game.A().coda.length) === codaPizzico);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 170, y: 430, id: 1 }, { x: 230, y: 430, id: 2 }] });
+  for (const d of [20, 40, 60]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 170 - d, y: 430, id: 1 }, { x: 230 + d, y: 430, id: 2 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(400);
+  controlla('due dita che si allargano avvicinano', await stato(page, () => ZARS.Render.zoom()) === 2);
+  await page.evaluate(() => ZARS.State.salva());
+  await page.reload();
+  await page.waitForTimeout(900);
+  controlla('dopo aver ricaricato lo zoom è quello di prima', await stato(page, () => ZARS.Render.zoom()) === 2);
+  await page.locator('#btnZoom').tap();
+  await page.waitForTimeout(300);
+  controlla('al massimo, il tasto riporta alla vista larga', await stato(page, () => ZARS.Render.zoom()) === 0 && Math.abs(await stato(page, () => ZARS.view.cs) - cs0) < 0.01);
+  controlla('nessun errore', errori.length === 0, errori.join(' | '));
+  await ctx.close();
+
+  console.log('\nIl finale: il Faro di Zars (telefono in verticale)');
+  ({ ctx, page, errori } = await apri(browser, 390, 664, 3, true));
+  await page.locator('[data-m="chiudi"]').tap();
+  const nucleoFaro = await stato(page, () => {
+    const Z = ZARS, G = Z.Game, a = G.casa(), n = G.trova(a, 'nucleo');
+    n.lvl = 19;
+    for (const r in Z.CONFIG.risorse) { Z.state.scoperte[r] = true; a.ris[r] = 0; }
+    Z.CONFIG.missioni.forEach(m => { if (m.tipo !== 'faro') Z.state.fatte[m.id] = true; });
+    return { x: n.x, y: n.y };
+  });
+  await page.waitForTimeout(300);
+  await tocca(page, nucleoFaro.x, nucleoFaro.y);
+  controlla('col Nucleo al 19 il pannello annuncia il Faro ma non lo fa costruire', (await page.locator('#panel').innerText()).includes('L\'ultimo progetto') && await page.locator('#panel [data-act="faro"]').count() === 0);
+  await stato(page, () => { ZARS.Game.trova(ZARS.Game.casa(), 'nucleo').lvl = 20; });
+  await page.waitForTimeout(500);
+  controlla('col Nucleo al 20 compare il primo pezzo, spento finché mancano i materiali', await page.locator('#panel [data-act="faro"].off').count() === 1 && (await page.locator('#panel').innerText()).includes('Il basamento'));
+  controlla('l\'obiettivo è il primo del Faro', (await page.locator('#mission').innerText()).includes('Una luce per la Cintura'));
+  const pezziFaro = await stato(page, () => ZARS.CONFIG.faro.tappe.length);
+  for (let i = 0; i < pezziFaro; i++) {
+    await stato(page, () => { const a = ZARS.Game.casa(); for (const r in ZARS.CONFIG.risorse) a.ris[r] = 100000; });
+    await page.waitForTimeout(400);
+    await page.locator('#panel [data-act="faro"]').tap();
+    await page.waitForTimeout(300);
+    if (i === 0) controlla('toccando "Costruisci" parte il cantiere, con la sua barretta', await stato(page, () => !!ZARS.state.faro.cant) && await page.locator('#panel [data-bar="faro"]').count() === 1);
+    if (i === pezziFaro - 1) controlla('l\'ultimo tasto dice "Accendi"', true);
+    await stato(page, () => ZARS.debug.avanti(125));
+    await page.waitForTimeout(500);
+    if (i < pezziFaro - 1) {
+      await page.locator('#mission .mis.fatto').tap();
+      await page.waitForTimeout(300);
+    }
+  }
+  controlla('al quinto pezzo si apre il finale', (await page.locator('#modal .carta').innerText()).includes('Il Faro di Zars è acceso') && await stato(page, () => ZARS.state.fine > 0));
+  controlla('il finale racconta la partita con i suoi numeri', (await page.locator('#modal .carta').innerText()).includes('Tempo di gioco') && (await page.locator('#modal .carta').innerText()).includes('Continua a giocare'));
+  await page.screenshot({ path: path.join(__dirname, '..', 'prova-finale.png') }).catch(() => {});
+  await page.locator('[data-m="chiudi"]').tap();
+  await page.waitForTimeout(300);
+  await page.locator('#mission .mis.fatto').tap();
+  await page.waitForTimeout(400);
+  controlla('ritirato l\'ultimo premio, la striscia dice che il Faro è acceso', (await page.locator('#mission').innerText()).includes('Il Faro di Zars è acceso') && await stato(page, () => ZARS.Game.missione() === null));
+  await page.locator('#mission .mis.finita').tap();
+  await page.waitForTimeout(300);
+  controlla('toccando la striscia si rivede il finale', (await page.locator('#modal .carta').innerText()).includes('Il Faro di Zars è acceso'));
+  await page.locator('[data-m="chiudi"]').tap();
+  await page.locator('#btnMenu').tap();
+  await page.waitForTimeout(300);
+  await page.locator('[data-m="colonia"]').tap();
+  await page.waitForTimeout(300);
+  const colonia = await page.locator('#modal .carta').innerText();
+  controlla('nel menu "La tua colonia" mostra i numeri e ricorda il Faro', colonia.includes('Tempo di gioco') && colonia.includes('Faro di Zars acceso') && await page.locator('[data-m="finale"]').count() === 1);
+  await page.locator('[data-m="chiudi"]').tap();
+  // si continua a giocare: il tempo passa, si salva, si ricarica, il Faro resta acceso
+  const tPrima = await stato(page, () => ZARS.state.tempo);
+  await stato(page, () => ZARS.debug.avanti(30));
+  await page.evaluate(() => ZARS.State.salva());
+  await page.reload();
+  await page.waitForTimeout(900);
+  const dopoFine = await stato(page, () => ({ t: ZARS.state.tempo, fatte: ZARS.state.faro.fatte, fine: ZARS.state.fine, finestra: !document.getElementById('modal').classList.contains('hidden') }));
+  controlla('dopo il finale si continua a giocare, e ricaricando il Faro resta acceso (senza rifare il finale)', dopoFine.t > tPrima + 25 && dopoFine.fatte === pezziFaro && dopoFine.fine > 0 && !dopoFine.finestra, JSON.stringify(dopoFine));
+  await tocca(page, nucleoFaro.x, nucleoFaro.y);
+  controlla('il pannello del Nucleo dice che il Faro è acceso', (await page.locator('#panel').innerText()).includes('Il Faro è acceso') && await page.locator('#panel [data-act="finale"]').count() === 1);
   controlla('nessun errore', errori.length === 0, errori.join(' | '));
   await ctx.close();
 

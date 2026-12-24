@@ -30,6 +30,8 @@
       nave: false,            // la navicella è stata costruita?
       volo: { dove: 'casa', da: null, verso: null, t: 0, tot: 0 },   // dove si trova (con Briciola) e, se è in volo, dove va
       stiva: {},              // quello che la navicella sta portando
+      faro: { fatte: 0, cant: null },   // il Faro di Zars: quanti pezzi sono fatti, e quello in costruzione
+      fine: null,             // a che punto della partita (secondi) si è acceso il Faro
       ricerche: {},           // livello di ogni ricerca comprata
       visti: {},              // consigli già mostrati
       prossimoId: 1,
@@ -99,6 +101,8 @@
     if (!st.fatte) st.fatte = {};
     if (!st.volo) st.volo = { dove: 'casa', da: null, verso: null, t: 0, tot: 0 };
     if (!st.stiva) st.stiva = {};
+    if (!st.faro) st.faro = { fatte: 0, cant: null };
+    if (st.fine === undefined) st.fine = null;
     if (!st.velocita) st.velocita = 1;
     for (var id in st.asteroidi) {
       if (!Z.CONFIG.asteroidi[id]) { delete st.asteroidi[id]; continue; }        // un asteroide che non esiste più

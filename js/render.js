@@ -13,6 +13,7 @@
   var SU = 14;                // a che altezza della riga 0 c'è il terreno
   var MX = 12, MY = 14;       // bordo di roccia intorno alle celle (lati, fondo)
   var CIELO = 1.6;            // celle di cielo tra la barra in alto e il terreno
+  var ZOOM = [1, 1.5, 2.1];   // i tre passi dello zoom: tutto l'asteroide, più vicino, vicinissimo
 
   var cv, ctx;                // la tela vera
   var buf, g;                 // la tela piccola e il suo pennello
@@ -159,7 +160,7 @@
 
   /* si è cambiato asteroide: la vista riparte da capo */
   R.vista = function () {
-    view.camX = 0; view.camY = 0; view.vaiY = null; view.hover = null;
+    view.camX = 0; view.camY = 0; view.vaiY = null; view.vaiX = null; view.hover = null;
     fx.briciole = []; fx.numerini = []; fx.scintille = []; fx.voli = []; fx.naveGiu = 0;
     R.layout();
   };
@@ -180,12 +181,37 @@
     var a = G.A();
     var dispW = vw - view.riservaLato;
     var voluta = Z.clamp(Math.min(dispW / (a.w + 1.4), vh / 7.4), 30, 76);   // lato di una cella, in pixel dello schermo
+    voluta *= ZOOM[R.zoom()];
     k = Math.max(2, Math.floor(voluta * dpr / T));
     view.cs = T * k / dpr;
     bw = Math.ceil(cv.width / k);
     bh = Math.ceil(cv.height / k);
     if (buf.width !== bw || buf.height !== bh) { buf.width = bw; buf.height = bh; }
     view.baseX = null;
+  };
+
+  /* --- lo zoom: 0 = si vede tutto l'asteroide in larghezza, 1 e 2 = più vicino ---
+     I pixel restano sempre ingranditi di un numero intero (niente sfocature). */
+  R.zoomMax = ZOOM.length - 1;
+  R.zoom = function () { return Z.clamp((Z.state && Z.state.zoom) || 0, 0, ZOOM.length - 1); };
+  /* sx, sy: il punto dello schermo che deve restare fermo (se mancano: il centro della scena) */
+  R.cambiaZoom = function (z, sx, sy) {
+    z = Z.clamp(Math.round(z), 0, ZOOM.length - 1);
+    if (z === R.zoom() || !cv) return false;
+    var a = G.A(), cs0 = view.cs, dispW = vw - view.right;
+    if (sx == null) { sx = dispW / 2; sy = view.top + (vh - view.bottom - view.top) / 2; }
+    var bx0 = view.baseX == null ? (dispW - a.w * cs0) / 2 : view.baseX;
+    var wx = (sx - bx0 - view.camX) / cs0, wy = (sy - view.baseY - view.camY) / cs0;      // la cella (con la virgola) sotto quel punto
+    Z.state.zoom = z;
+    R.layout();
+    var cs = view.cs;
+    view.baseX = (dispW - a.w * cs) / 2;
+    view.baseY = view.top + cs * (CIELO + cieloInPiu(a));
+    var l = limiti(a);
+    view.camX = Z.clamp(sx - view.baseX - wx * cs, -l.x, l.x);
+    view.camY = Z.clamp(sy - view.baseY - wy * cs, l.minY, l.maxY);
+    view.vaiY = null; view.vaiX = null;
+    return true;
   };
 
   function limiti(a) {
@@ -201,15 +227,19 @@
     var dispW = vw - view.right;
     var bx = (dispW - a.w * cs) / 2;
     view.baseX = view.baseX == null ? bx : view.baseX + (bx - view.baseX) * Math.min(1, dt * 10);
-    view.baseY = view.top + cs * CIELO;
+    view.baseY = view.top + cs * (CIELO + cieloInPiu(a));
     var l = limiti(a);
     view.minY = l.minY; view.maxY = l.maxY;
     if (view.vaiY != null && !view.trascina) {
       view.camY += (view.vaiY - view.camY) * Math.min(1, dt * 10);
       if (Math.abs(view.vaiY - view.camY) < 0.6) { view.camY = view.vaiY; view.vaiY = null; }
     }
+    if (view.vaiX != null && !view.trascina) {
+      view.camX += (view.vaiX - view.camX) * Math.min(1, dt * 10);
+      if (Math.abs(view.vaiX - view.camX) < 0.6) { view.camX = view.vaiX; view.vaiX = null; }
+    }
     if (view.trascina) {
-      view.vaiY = null;
+      view.vaiY = null; view.vaiX = null;
       view.camX = Z.clamp(view.camX, -l.x - cs * 0.6, l.x + cs * 0.6);
       view.camY = Z.clamp(view.camY, l.minY - cs * 0.6, l.maxY + cs * 0.6);
     } else {
@@ -231,9 +261,14 @@
     var d = 0;
     if (py + cs > basso) d = basso - (py + cs);
     else if (py < alto) d = alto - py;
-    if (!d) return;
     var l = limiti(a);
-    view.vaiY = Z.clamp(view.camY + d, l.minY, l.maxY);
+    if (d) view.vaiY = Z.clamp(view.camY + d, l.minY, l.maxY);
+    // di lato: serve solo quando l'asteroide è più largo dello schermo (con lo zoom)
+    if (view.baseX == null) return;
+    var px = view.baseX + view.camX + x * cs, sin = cs * 0.2, des = (vw - view.right) - cs * 0.2, dx = 0;
+    if (px + cs > des) dx = des - (px + cs);
+    else if (px < sin) dx = sin - px;
+    if (dx) view.vaiX = Z.clamp(view.camX + dx, -l.x, l.x);
   };
 
   /* Quale cella c'è sotto un punto dello schermo */
@@ -320,6 +355,12 @@
     for (i = 0; i < fx.luci.length; i++) {
       s = fx.luci[i];
       if (Math.sin(fx.t * s.v + s.f) > 0.55) sp('stella', s.x - 1, s.y - 1);
+    }
+    // dagli altri asteroidi il Faro di Casa si vede: una stella gialla che lampeggia col suo giro
+    if (Z.state.fine != null && G.A().id !== 'casa') {
+      var gf = Math.floor(fx.t / 0.8) % 4, fxx = Math.round(bw * 0.2), fyy = Math.round(view.top * dpr / k) + 9;
+      if (gf === 1) { r(fxx - 2, fyy, 5, 1, 'giallo'); r(fxx, fyy - 2, 1, 5, 'giallo'); r(fxx, fyy, 1, 1, 'bianco'); }
+      else if (gf !== 3) r(fxx, fyy, 1, 1, 'giallo');
     }
     // sassi lontani che passano piano
     for (i = 0; i < fx.sassi.length; i++) {
@@ -615,8 +656,64 @@
   /* ------------------------------------------------------------
      EDIFICI
      ------------------------------------------------------------ */
+  /* Il Faro di Zars sta in cima al Nucleo al posto dell'antenna.
+     FARO_ALTO: quanti pixel è alto dopo ogni pezzo (basamento 3, torre 7, lanterna 8). */
+  var FARO_ALTO = [0, 3, 10, 18, 18, 18];
+  function faroFatte() { return (Z.state.faro || {}).fatte || 0; }
+  function faroInCorso() { return !!(Z.state.faro || {}).cant; }
+  /* quanto cielo in più serve a Casa perché il Faro non finisca sotto la barra in alto (in celle) */
+  function cieloInPiu(a) {
+    if (a.id !== 'casa') return 0;
+    var f = faroFatte();
+    return f || faroInCorso() ? (FARO_ALTO[f] + 3) / T : 0;
+  }
   function anelliNucleo(lvl) { return Math.min(5, 1 + Math.floor(lvl / 2)); }
-  function altezzaNucleo(lvl) { return 10 + anelliNucleo(lvl) * 4 + 7; }
+  function altezzaNucleo(lvl) { var f = faroFatte(); return 10 + anelliNucleo(lvl) * 4 + (f ? 4 + FARO_ALTO[f] : 7); }
+
+  /* il fascio di luce: puntini gialli sempre più radi (niente trasparenze) */
+  function fascio(x0, cy, verso) {
+    for (var d = 1; d <= 58; d++) {
+      var mezzo = Math.floor(d / 9), rado = d < 16 ? 2 : (d < 38 ? 3 : 4);
+      for (var dy = -mezzo; dy <= mezzo; dy++) {
+        if ((d + dy * 2 + 400) % rado) continue;
+        r(x0 + verso * d, cy + dy, 1, 1, 'giallo');
+      }
+    }
+  }
+  /* la lanterna accesa: la luce gira (sinistra, davanti, destra, dietro) */
+  function luceFaro(px, vy, t) {
+    var fase = Math.floor(t / 0.8) % 4, vx = px + 6, cy = vy + 1;
+    if (fase === 3) { r(vx, vy, 4, 3, 'blu'); r(vx + 1, vy + 1, 2, 1, 'viola'); return; }
+    r(vx, vy, 4, 3, 'cielo');
+    if (fase === 0) { r(vx, vy, 2, 3, 'giallo'); r(vx, cy, 1, 1, 'bianco'); fascio(vx - 1, cy, -1); }
+    else if (fase === 2) { r(vx + 2, vy, 2, 3, 'giallo'); r(vx + 3, cy, 1, 1, 'bianco'); fascio(vx + 4, cy, 1); }
+    else {                                            // davanti: la luce guarda te
+      r(vx, vy, 4, 3, 'giallo'); r(vx + 1, vy, 2, 3, 'bianco');
+      r(vx - 4, cy, 3, 1, 'giallo'); r(vx + 5, cy, 3, 1, 'giallo');
+      r(vx - 3, vy - 1, 1, 1, 'giallo'); r(vx + 6, vy - 1, 1, 1, 'giallo');
+      r(vx - 3, vy + 3, 1, 1, 'giallo'); r(vx + 6, vy + 3, 1, 1, 'giallo');
+    }
+  }
+  /* y = la riga in cima al cupolino; f = quanti pezzi del Faro sono fatti */
+  function dFaro(px, y, t, f) {
+    var alto = 0;
+    if (f >= 1) { y -= 3; sp('faro-base', px, y); }
+    if (f >= 2) { y -= 7; sp('faro-torre', px, y); }
+    if (f >= 3) {
+      y -= 8; sp('faro-lanterna', px, y);
+      var vy = y + 4;                                  // il vetro: 4 pixel per 3
+      if (f === 4) { r(px + 7, vy, 2, 3, 'viola'); if (lampo(t, 1.4)) r(px + 7, vy, 1, 1, 'bianco'); }
+      if (f >= 5) luceFaro(px, vy, t);
+      alto = 8;
+    }
+    var cant = Z.state.faro.cant;
+    if (cant) {                                        // il pezzo in costruzione: cornice che cammina e barretta
+      var nh = FARO_ALTO[f + 1] - FARO_ALTO[f];
+      if (nh > 0) { tratteggio(px + 3, y - nh, 10, nh, 'giallo', Math.floor(t * 6)); y -= nh; }
+      else tratteggio(px + 3, y, 10, alto || 4, 'giallo', Math.floor(t * 6));
+      barra(px + 2, y - 5, T - 4, cant.t / cant.tot, 'giallo');
+    }
+  }
 
   function dNucleo(b, px, gy, t) {
     var lvl = Math.max(1, b.lvl), n = anelliNucleo(lvl);
@@ -629,15 +726,21 @@
     if (lvl >= 6) {                 // un secondo paio, più in basso
       sp('pannello-sole', px - 4, y + 8); sp('pannello-sole', px + 13, y + 8);
     }
-    y -= 7;
-    sp('nucleo-cima', px, y);
-    r(px + 7, y, 1, 1, lampo(t, 1.6) ? 'rosso' : 'bruno');        // la lucina in cima all'antenna
+    var faro = faroFatte();
+    if (faro) { y -= 4; sp('nucleo-cupolino', px, y); }            // col Faro l'antenna non c'è più
+    else {
+      y -= 7;
+      sp('nucleo-cima', px, y);
+      r(px + 7, y, 1, 1, lampo(t, 1.6) ? 'rosso' : 'bruno');      // la lucina in cima all'antenna
+    }
     if (lvl >= 2) sp('parabola', px + 12, gy - 16);
+    if (lvl >= 13) { sp('pannello-sole', px - 4, gy - 14); sp('pannello-sole', px + 13, gy - 14); }      // secondo blocco: terzo paio di pannelli
+    if (lvl >= 17) sp('parabola-sx', px - 1, gy - 22);                                                      // e una seconda parabola
     if (lvl >= 8) {                 // le luci di posizione ai lati della base
       var acc = lampo(t, 2.2);
       r(px, gy - 3, 1, 1, acc ? 'giallo' : 'bruno'); r(px + 15, gy - 3, 1, 1, acc ? 'bruno' : 'giallo');
     }
-    if (lvl >= 10) {                // la bandierina del Nucleo al massimo
+    if (lvl >= 10 && !faro) {       // la bandierina del Nucleo al massimo
       var onda = lampo(t, 3) ? 0 : 1;
       r(px + 8, y, 3, 1, 'giallo'); r(px + 8, y + 1, 3 - onda, 1, 'arancio');
     }
@@ -645,8 +748,9 @@
       var larga = Math.min(12, 4 + Math.floor((lvl - 11) * 0.9));
       r(px + 8 - Math.floor(larga / 2), gy - 6, larga, 1, 'giallo');
       if (lvl >= 15) r(px + 8 - Math.floor(larga / 2), gy - 8, larga, 1, lampo(t, 1.1) ? 'giallo' : 'arancio');
-      if (lvl >= 20) sp('stella', px + 6, y - 4);
+      if (lvl >= 20 && !faro && !faroInCorso()) sp('stella', px + 6, y - 4);
     }
+    if (faro || faroInCorso()) dFaro(px, y, t, faro);
   }
 
   function pianta(x, y, cresc, colore) {
@@ -731,16 +835,21 @@
   }
 
   /* le tacche del livello: una lunga vale 5, una corta vale 1 */
-  function tacche(x, y, lvl) {
-    if (lvl > 10) { S.scrivi(g, String(lvl), x + 1, y - 5, P.giallo); return; }       // oltre il 10 le tacche non ci stanno: si scrive il numero
-    var n5 = Math.floor(lvl / 5), n1 = lvl % 5, i;
-    for (i = 0; i < n5; i++) { r(x, y, 3, 1, 'giallo'); x += 4; }
-    for (i = 0; i < n1; i++) { r(x, y, 1, 1, 'giallo'); x += 2; }
+  /* La targhetta col livello, nell'angolo in basso a sinistra dell'edificio (x = bordo sinistro, y = riga sotto).
+     Blu con le cifre bianche = si può ancora migliorare.
+     Verde con le cifre scure = è al livello più alto che il Nucleo permette adesso.
+     Ritorna quanto è larga.                                                          */
+  function targa(x, y, lvl, alMassimo) {
+    var t = String(lvl), w = t.length * 4 + 1;
+    r(x, y - 8, w + 1, 8, 'notte');                       // un filo scuro sopra e a destra, per staccarla dal disegno
+    r(x, y - 7, w, 7, alMassimo ? 'verde' : 'blu');
+    S.scrivi(g, t, x + 1, y - 6, alMassimo ? P.notte : P.bianco, true);
+    return w + 1;
   }
 
   function edifici(a, t, tg) {
     var liberi = G.liberi(a);
-    var gy = view.oy + SU;
+    var gy = view.oy + SU, nuc = G.livelloNucleo();
     for (var i = 0; i < a.edifici.length; i++) {
       var b = a.edifici[i];
       var px = view.ox + b.x * T, py = view.oy + b.y * T;
@@ -770,7 +879,7 @@
         barra(px + 2, (superficie ? gy : py + T) - 5, T - 4, cant.t / cant.tot, 'giallo');
         continue;
       }
-      if (b.t !== 'nucleo' && b.lvl > 1) tacche(px + 1, superficie ? gy - 1 : py + T - 1, b.lvl);
+      var largaTarga = b.t !== 'nucleo' ? targa(px, superficie ? gy : py + T, b.lvl, b.lvl >= def.costi.length || G.nucleoPer(b) > nuc) : 0;
 
       // caschetti: i coloni al lavoro qui (quello giallo che lampeggia = manca qualcuno)
       if (def.lavoratori) {
@@ -781,9 +890,9 @@
       // avanzamento delle macchine
       if ((b.t === 'fonderia' || b.t === 'officina') && b.on) {
         var rc = C.ricette[b.t].filter(function (x) { return x.id === b.rid; })[0] || C.ricette[b.t][0];
-        var n = Math.round(12 * Z.clamp(b.p / rc.tempo, 0, 1));
-        r(px + 2, py + T - 2, 12, 1, 'notte');
-        if (n > 0) r(px + 2, py + T - 2, n, 1, 'arancio');
+        var lungaB = 14 - largaTarga - 1, n = Math.round(lungaB * Z.clamp(b.p / rc.tempo, 0, 1));      // la barretta parte dopo la targhetta
+        r(px + largaTarga + 1, py + T - 2, lungaB, 1, 'notte');
+        if (n > 0) r(px + largaTarga + 1, py + T - 2, n, 1, 'arancio');
       }
       // segnali
       if (b.orti && !b.w && G.ortiPronti(b) > 0) {
@@ -951,6 +1060,13 @@
       var noto = !!st.asteroidi[id] || G.raggiungibile(id).ok;
       var s = S.get(noto ? 'm-' + id : 'm-ignoto') || S.get('m-ignoto');
       c.drawImage(s, p.x - Math.floor(s.width / 2), p.y - Math.floor(s.height / 2));
+      if (id === 'casa' && st.fine != null) {          // il Faro acceso: una lucina che gira sopra Casa
+        var gf = Math.floor(fx.t / 0.8) % 4;
+        q(c, p.x, p.y - 6, 1, 2, gf === 3 ? 'ardesia' : 'giallo');
+        if (gf === 0) q(c, p.x - 4, p.y - 6, 3, 1, 'giallo');
+        else if (gf === 2) q(c, p.x + 2, p.y - 6, 3, 1, 'giallo');
+        else if (gf === 1) { q(c, p.x - 1, p.y - 6, 3, 1, 'bianco'); q(c, p.x, p.y - 7, 1, 1, 'bianco'); }
+      }
       if (id === st.qui) {                 // quello che stai guardando: quattro angolini gialli
         var w2 = s.width + 4, h2 = s.height + 4, x0 = p.x - Math.floor(w2 / 2), y0 = p.y - Math.floor(h2 / 2);
         [[0, 0], [w2 - 2, 0], [0, h2 - 1], [w2 - 2, h2 - 1]].forEach(function (k2) { q(c, x0 + k2[0], y0 + k2[1], 2, 1, 'giallo'); });

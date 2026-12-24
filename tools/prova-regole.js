@@ -174,5 +174,45 @@ controlla('finita: la Fonderia aspetta il ferro grezzo, il quadro lo segna "vuot
 const fe = G.flussoEdificio(fondFe, casa);
 controlla('la riga dell\'edificio dice cosa usa, cosa fa e cosa gli manca', fe.usa.ferroGrezzo > 0 && fe.fa.ferro > 0 && fe.fermo === 'manca' && fe.manca === 'ferroGrezzo');
 
+console.log('11) Il Faro di Zars: l\'ultimo progetto');
+const nuc = G.trova(casa, 'nucleo');
+nuc.lvl = 19; nuc.cant = null;
+controlla('col Nucleo al 19 il Faro è ancora chiuso', G.faro().chiuso && G.costruisciFaro().perche === 'nucleo');
+nuc.lvl = 20;
+for (const k in C.risorse) casa.ris[k] = 0;
+let rf = G.costruisciFaro();
+controlla('senza materiali non parte, e dice cosa manca', !rf.ok && rf.perche === 'costo');
+const pezzi = C.faro.tappe.length;
+const spazioFaro = G.capienza(casa);
+controlla('ogni pezzo del Faro costa meno dello spazio in magazzino e dura al massimo 2 minuti',
+  C.faro.tappe.every(p => p.tempo <= 120 && Object.keys(p.costo).every(k => C.risorse[k] && p.costo[k] <= C.nucleo[20].capienza + 13 * C.edifici.magazzino.capienza[9])));
+st.fatte = {}; C.missioni.forEach(m => { if (m.tipo !== 'faro') st.fatte[m.id] = true; });       // tutti gli altri obiettivi sono fatti
+let finali = 0;
+Z.on('faro', d => { if (d.acceso) finali++; });
+for (let i = 0; i < pezzi; i++) {
+  const p = C.faro.tappe[i];
+  for (const k in p.costo) casa.ris[k] = p.costo[k];
+  rf = G.costruisciFaro();
+  const pagato = Object.keys(p.costo).every(k => casa.ris[k] === 0);
+  const doppio = G.costruisciFaro();
+  avanti(G.tempoCantiere(p.tempo) - 1);
+  const ancora = !!st.faro.cant && st.faro.fatte === i;
+  avanti(1.5);
+  const mi = G.missione();
+  controlla('pezzo ' + (i + 1) + ' (' + p.nome + '): si paga, si costruisce uno alla volta, e l\'obiettivo si chiude',
+    rf.ok && pagato && !doppio.ok && ancora && st.faro.fatte === i + 1 && !st.faro.cant && mi && mi.m.tipo === 'faro' && mi.fatto, JSON.stringify(st.faro));
+  if (i < pezzi - 1) controlla('   ...e la partita non è ancora finita', st.fine === null && !G.faro().acceso);
+  G.ritira();
+}
+controlla('acceso: la partita segna quando è finita, una volta sola', G.faro().acceso && st.fine > 0 && finali === 1 && G.missione() === null, 'fine a ' + Math.round(st.fine) + 's');
+controlla('dopo il finale non c\'è un sesto pezzo, e il gioco va avanti', G.costruisciFaro().perche === 'massimo' && (avanti(5), true));
+const riletta = Z.State.leggiCodice(Z.State.esporta());
+controlla('salvando e riaprendo il Faro resta acceso', riletta.faro.fatte === pezzi && riletta.fine === st.fine);
+const vecchiaSenza = JSON.parse(JSON.stringify(st)); delete vecchiaSenza.faro; delete vecchiaSenza.fine;
+Z.state = vecchiaSenza;
+const daVecchia = Z.State.leggiCodice(Z.State.esporta());
+Z.state = st;
+controlla('una partita salvata prima del Faro si apre col Faro da cominciare', daVecchia.faro.fatte === 0 && daVecchia.fine === null);
+
 console.log('\n' + (no ? no + ' controlli NON passati.' : 'Tutto bene (' + ok + ' controlli).'));
 process.exit(no ? 1 : 0);

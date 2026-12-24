@@ -579,6 +579,7 @@ function costoObiettivo(a, m) {
     case 'nucleo': b = G.trova(a, 'nucleo'); return b.cant ? null : (G.prossimoLivello(b) || {}).costo;
     case 'trapano': return (C.trapani[Z.state.trapano + 1] || {}).costo;
     case 'nave': return C.navicella.costo;
+    case 'faro': return G.faro().cant ? null : (G.faro().prossima || {}).costo;
   }
   return null;
 }
@@ -616,6 +617,10 @@ function obiettivo(a, m) {
     case 'nave':
       b = G.trova(a, 'hangar');
       if (b && !b.cant && !b.nv && serve(a, C.navicella.costo, 'navicella') && G.costruisciNave(b).ok) segna('navicella');
+      break;
+    case 'faro':                 // l'ultimo progetto: un pezzo alla volta
+      var fp = G.faro();
+      if (!fp.cant && fp.prossima && serve(a, fp.prossima.costo, 'Faro: ' + fp.prossima.nome) && G.costruisciFaro().ok) segna('Faro: ' + fp.prossima.nome);
       break;
     case 'ricerche':
       // la ricerca meno cara tra quelle che posso fare; se nessuna, alzo il Laboratorio
@@ -688,6 +693,14 @@ function agisci() {
     });
     (d.tempi || []).forEach(function (s) { if (s > 120) console.log('ATTENZIONE: ' + t + ' ha un tempo di costruzione più lungo di 2 minuti'); });
   }
+  // il Faro: ogni pezzo deve stare nei magazzini dell'ultimo livello, e non durare più di 2 minuti
+  C.faro.tappe.forEach(function (p) {
+    for (k in p.costo) {
+      if (!C.risorse[k]) console.log('ATTENZIONE: il Faro usa una risorsa che non esiste: ' + k);
+      if (p.costo[k] > spazio(C.faro.nucleo)) console.log('ATTENZIONE: il Faro (' + p.nome + ') chiede ' + p.costo[k] + ' ' + k + ' ma lo spazio massimo è ' + spazio(C.faro.nucleo));
+    }
+    if (p.tempo > 120) console.log('ATTENZIONE: il Faro (' + p.nome + ') ha un tempo di costruzione più lungo di 2 minuti');
+  });
 })();
 
 /* ---------- la partita ---------- */
@@ -734,13 +747,14 @@ if (process.argv.indexOf('--json') >= 0) {
   for (var k2 in vista) { var v2 = vista[k2] - (vista1[k2] || 0); if (v2 > 0) pieno2J[k2] = Math.round(100 * ((pieno[k2] || 0) - (pieno1[k2] || 0)) / v2); }
   var finaleJ = {};
   for (var fj in a.ris) finaleJ[fj] = Math.floor(a.ris[fj]);
-  console.log('JSON ' + JSON.stringify({ finita: !vivo && !fermo, fermo: fermo, totale: Math.round(Z.state.tempo), durate: durate, attese: buchiJ.slice(0, 3), fame: Math.round(secondiFame),
+  console.log('JSON ' + JSON.stringify({ finita: !vivo && !fermo, fermo: fermo, totale: Math.round(Z.state.tempo), nucleo20: livelli[20] != null ? Math.round(livelli[20]) : null, faro: Z.state.fine != null ? Math.round(Z.state.fine) : null, durate: durate, attese: buchiJ.slice(0, 3), fame: Math.round(secondiFame),
     acquisti: acquisti.length, pieno: pienoJ, pieno1: pieno1J, pieno2: pieno2J, finale: finaleJ, spazio: G.capienza(a) }));
 }
 console.log('');
 if (fermo) console.log('BLOCCATO a ' + mmss(Z.state.tempo) + ': ' + fermo);
 else if (vivo) console.log('NON FINITA dopo ' + mmss(Z.state.tempo) + ' — ferma su: ' + G.missione().m.titolo);
-else console.log('Partita finita in ' + mmss(Z.state.tempo) + ' (a velocità ×1, giocando senza pause)');
+else console.log('Partita finita in ' + mmss(Z.state.tempo) + ' (a velocità ×1, giocando senza pause)' +
+  (livelli[20] != null ? ' — Nucleo 20 a ' + mmss(livelli[20]) : '') + (Z.state.fine != null ? ', Faro acceso a ' + mmss(Z.state.fine) : ''));
 
 console.log('\nLivelli del Nucleo:');
 var primaT = 0;
