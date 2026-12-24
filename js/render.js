@@ -13,7 +13,8 @@
   var SU = 14;                // a che altezza della riga 0 c'è il terreno
   var MX = 12, MY = 14;       // bordo di roccia intorno alle celle (lati, fondo)
   var CIELO = 1.6;            // celle di cielo tra la barra in alto e il terreno
-  var ZOOM = [1, 1.5, 2.1];   // i tre passi dello zoom: tutto l'asteroide, più vicino, vicinissimo
+  var ZOOM = [1, 2, 3];       // i tre passi dello zoom: tutto l'asteroide, il doppio, il triplo
+  var fine = 1;               // quante volte è più fitto il disegno (= il passo di zoom): da vicino i pixel NON diventano più grossi
 
   var cv, ctx;                // la tela vera
   var buf, g;                 // la tela piccola e il suo pennello
@@ -61,7 +62,56 @@
      ------------------------------------------------------------ */
   function q(c, x, y, w, h, nome) { c.fillStyle = P[nome] || nome; c.fillRect(x, y, w, h); }
   function r(x, y, w, h, nome) { g.fillStyle = P[nome] || nome; g.fillRect(x, y, w, h); }
-  function sp(nome, x, y) { var s = S.get(nome); if (s) g.drawImage(s, x, y); return s; }
+  /* Ingrandisce un disegno di 2 o 3 volte "rifinendolo": gli scalini delle linee oblique e delle curve
+     diventano più fitti. Non sfoca e non inventa colori: ogni puntino nuovo prende il colore di un vicino
+     (è il metodo Scale2x / Scale3x dei vecchi emulatori).                                              */
+  function rifinisci(src, f) {
+    var w = src.width, h = src.height, W2 = w * f;
+    var a = new Uint32Array(src.getContext('2d').getImageData(0, 0, w, h).data.buffer);
+    var out = document.createElement('canvas');
+    out.width = W2; out.height = h * f;
+    var oc = out.getContext('2d'), od = oc.createImageData(W2, h * f), o = new Uint32Array(od.data.buffer);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var i = y * w + x, E = a[i];
+        var B = y > 0 ? a[i - w] : E, H = y < h - 1 ? a[i + w] : E, D = x > 0 ? a[i - 1] : E, F = x < w - 1 ? a[i + 1] : E;
+        var j = y * f * W2 + x * f, diverso = B !== H && D !== F;
+        if (f === 2) {
+          o[j] = diverso && D === B ? D : E;
+          o[j + 1] = diverso && B === F ? F : E;
+          o[j + W2] = diverso && D === H ? D : E;
+          o[j + W2 + 1] = diverso && H === F ? F : E;
+        } else {
+          var A = x > 0 && y > 0 ? a[i - w - 1] : E, Cc = x < w - 1 && y > 0 ? a[i - w + 1] : E;
+          var Gg = x > 0 && y < h - 1 ? a[i + w - 1] : E, I = x < w - 1 && y < h - 1 ? a[i + w + 1] : E;
+          o[j] = diverso && D === B ? D : E;
+          o[j + 1] = diverso && ((D === B && E !== Cc) || (B === F && E !== A)) ? B : E;
+          o[j + 2] = diverso && B === F ? F : E;
+          o[j + W2] = diverso && ((D === B && E !== Gg) || (D === H && E !== A)) ? D : E;
+          o[j + W2 + 1] = E;
+          o[j + W2 + 2] = diverso && ((B === F && E !== I) || (H === F && E !== Cc)) ? F : E;
+          o[j + 2 * W2] = diverso && D === H ? D : E;
+          o[j + 2 * W2 + 1] = diverso && ((D === H && E !== I) || (H === F && E !== Gg)) ? H : E;
+          o[j + 2 * W2 + 2] = diverso && H === F ? F : E;
+        }
+      }
+    }
+    oc.putImageData(od, 0, 0);
+    return out;
+  }
+  R.rifinisci = rifinisci;       // per le prove
+  R.fine = function () { return fine; };
+  /* la versione "fine" di una tela (uno sprite, lo sfondo, la roccia), tenuta da parte finché la tela non cambia.
+     Una tela che viene ridisegnata deve alzare il suo _v.                                                       */
+  function fino(tela) {
+    if (fine === 1) return tela;
+    var c = tela._fini || (tela._fini = {}), e = c[fine], v = tela._v || 0;
+    if (!e || e.v !== v) e = c[fine] = { v: v, t: rifinisci(tela, fine) };
+    return e.t;
+  }
+  /* disegna una tela nel punto (x, y), in pixel di disegno: da vicino usa la sua versione fine */
+  function im(tela, x, y) { g.drawImage(fino(tela), x, y, tela.width, tela.height); }
+  function sp(nome, x, y) { var s = S.get(nome); if (s) im(s, x, y); return s; }
   function lampo(t, ogni, fase) { return Math.floor(t * ogni + (fase || 0)) % 2 === 0; }
   function barra(x, y, w, quanto, nome) {
     r(x - 1, y - 1, w + 2, 4, 'notte');
@@ -181,12 +231,14 @@
     var a = G.A();
     var dispW = vw - view.riservaLato;
     var voluta = Z.clamp(Math.min(dispW / (a.w + 1.4), vh / 7.4), 30, 76);   // lato di una cella, in pixel dello schermo
-    voluta *= ZOOM[R.zoom()];
-    k = Math.max(2, Math.floor(voluta * dpr / T));
+    /* Lo zoom non ingrossa i pixel: il disegno diventa 2 o 3 volte più fitto ("fine") e ogni puntino resta
+       grande come nella vista larga. bw e bh restano in pixel "di disegno" (16 per cella).               */
+    fine = ZOOM[R.zoom()];
+    k = Math.max(2, Math.floor(voluta * dpr / T)) * fine;
     view.cs = T * k / dpr;
     bw = Math.ceil(cv.width / k);
     bh = Math.ceil(cv.height / k);
-    if (buf.width !== bw || buf.height !== bh) { buf.width = bw; buf.height = bh; }
+    if (buf.width !== bw * fine || buf.height !== bh * fine) { buf.width = bw * fine; buf.height = bh * fine; }
     view.baseX = null;
   };
 
@@ -331,6 +383,7 @@
     // il sole Zars: un dischetto e basta
     var sole = S.get('sole');
     c.drawImage(sole, Math.round(bw * 0.84), alto + 5);
+    sfondo._v = (sfondo._v || 0) + 1;       // ridisegnato: la sua versione fine va rifatta
     sfondoChiave = chiave;
   }
   function anello(c, cx, cy, pr, dietro) {
@@ -350,7 +403,7 @@
 
   function cielo(dt) {
     var i, s;
-    g.drawImage(sfondo, 0, 0);
+    im(sfondo, 0, 0);
     // qualche stella brilla: diventa una crocetta e torna puntino
     for (i = 0; i < fx.luci.length; i++) {
       s = fx.luci[i];
@@ -616,6 +669,7 @@
         else grotta(c, a, x, y);
       }
     }
+    strato._v = (strato._v || 0) + 1;       // ridisegnato: la sua versione fine va rifatta
     stratoChiave = chiave;
   }
 
@@ -623,7 +677,7 @@
     var chiave = a.id + ':' + G.trapano().potenza + ':';
     for (var i = a.w; i < a.celle.length; i++) chiave += a.celle[i] ? a.celle[i].st : '-';
     if (chiave !== stratoChiave) faiStrato(a, chiave);
-    g.drawImage(strato, view.ox - MX, view.oy);
+    im(strato, view.ox - MX, view.oy);
 
     var sel = Z.UI && Z.UI.selezione ? Z.UI.selezione() : null;
     for (var y = 1; y < a.h; y++) {
@@ -782,7 +836,7 @@
     var quanta = b.nv === 2 ? 1 : Z.clamp(b.np / C.navicella.tempo, 0.08, 1);
     var righe = Math.max(1, Math.round(nave.height * quanta));
     var nx = px + 6, ny = gy - 2 - nave.height;
-    g.drawImage(nave, 0, nave.height - righe, nave.width, righe, nx, ny + nave.height - righe, nave.width, righe);
+    g.drawImage(fino(nave), 0, (nave.height - righe) * fine, nave.width * fine, righe * fine, nx, ny + nave.height - righe, nave.width, righe);
     if (b.nv === 1) {            // si costruisce dal basso: una scintilla dove si salda
       if (lampo(t, 9)) r(nx + 1 + Math.floor(Z.hash(Math.floor(t * 9), 1, 3) * 6), ny + nave.height - righe, 1, 1, 'giallo');
       tratteggio(nx - 1, ny - 1, nave.width + 2, nave.height + 1, 'ardesia', 0);
@@ -840,11 +894,46 @@
      Verde con le cifre scure = è al livello più alto che il Nucleo permette adesso.
      Ritorna quanto è larga.                                                          */
   function targa(x, y, lvl, alMassimo) {
-    var t = String(lvl), w = t.length * 4 + 1;
-    r(x, y - 8, w + 1, 8, 'notte');                       // un filo scuro sopra e a destra, per staccarla dal disegno
-    r(x, y - 7, w, 7, alMassimo ? 'verde' : 'blu');
-    S.scrivi(g, t, x + 1, y - 6, alMassimo ? P.notte : P.bianco, true);
-    return w + 1;
+    var t = String(lvl), w;
+    if (fine === 1) {
+      w = t.length * 4 + 1;
+      r(x, y - 8, w + 1, 8, 'notte');                     // un filo scuro sopra e a destra, per staccarla dal disegno
+      r(x, y - 7, w, 7, alMassimo ? 'verde' : 'blu');
+      S.scrivi(g, t, x + 1, y - 6, alMassimo ? P.notte : P.bianco, true);
+      return w + 1;
+    }
+    /* Da vicino la targhetta cresce un po' meno del resto (circa il 70%), così non copre mezzo edificio. */
+    var m = misuraFini(t), p = m.p, h = m.h + 2 * p, X = x * fine, Y = y * fine;       // un puntino di margine tutto intorno
+    w = m.w + 2 * p;
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = P.notte; g.fillRect(X, Y - h - p, w + p, h + p);
+    g.fillStyle = alMassimo ? P.verde : P.blu; g.fillRect(X, Y - h, w, h);
+    cifreFini(t, X + p, Y - h + p, alMassimo ? P.notte : P.bianco, false);
+    g.restore();
+    return Math.ceil((w + p) / fine);
+  }
+  /* Le cifre "fini", per quando si guarda da vicino: si scrivono direttamente nei puntini fitti della tela,
+     cifre 5x7 al doppio zoom e cifre 3x5 raddoppiate al triplo. Così un numero cresce meno del disegno.
+     misuraFini dice quanto è grande la scritta: p = il lato di un puntino della cifra, w e h in puntini della tela. */
+  function misuraFini(testo) {
+    var grandi = fine === 2, p = grandi ? 1 : 2, lc = grandi ? 5 : 3, ac = grandi ? 7 : 5;
+    return { grandi: grandi, p: p, lc: lc, ac: ac, w: (testo.length * (lc + 1) - 1) * p, h: ac * p };
+  }
+  /* X, Y in puntini della tela (la trasformazione deve essere quella "nuda"); bordo = col bordino scuro */
+  function cifreFini(testo, X, Y, colore, bordo) {
+    var m = misuraFini(testo), p = m.p, giro, i, gl, ry, rx;
+    for (giro = bordo ? 0 : 1; giro < 2; giro++) {
+      g.fillStyle = giro ? colore : P.notte;
+      for (i = 0; i < testo.length; i++) {
+        gl = S.cifra(testo.charAt(i), m.grandi);
+        for (ry = 0; gl && ry < m.ac; ry++) for (rx = 0; rx < m.lc; rx++) {
+          if (gl[ry].charAt(rx) === '.') continue;
+          if (giro) g.fillRect(X + (i * (m.lc + 1) + rx) * p, Y + ry * p, p, p);
+          else g.fillRect(X + (i * (m.lc + 1) + rx) * p - p, Y + ry * p - p, 3 * p, 3 * p);
+        }
+      }
+    }
   }
 
   function edifici(a, t, tg) {
@@ -897,7 +986,7 @@
       // segnali
       if (b.orti && !b.w && G.ortiPronti(b) > 0) {
         var salto = [0, 1, 2, 1][Math.floor(t * 5) % 4];
-        g.drawImage(S.contorno('i-cibo'), px + 3, (superficie ? y0 - 9 : y0 - 4) - salto);
+        im(S.contorno('i-cibo'), px + 3, (superficie ? y0 - 9 : y0 - 4) - salto);
       }
       if (b.t === 'hangar' && b.nv === 1) barra(px + 2, gy + 3, T - 4, b.np / C.navicella.tempo, 'cielo');
       if ((b.stato === 'manca' || b.stato === 'piena' || b.stato === 'ghiaccio') && b.w > 0 && lampo(t, 2)) sp('avviso', px + 10, y0 + 1);
@@ -1000,8 +1089,15 @@
       if (p.vita < 0.25 && lampo(p.vita, 16)) continue;        // prima di sparire lampeggia
       var x = view.ox + Math.round(p.x), y = view.oy + Math.round(p.y);
       var ic = S.contorno('i-' + p.ris);
-      if (ic) g.drawImage(ic, x - 1, y - 1);
-      S.scrivi(g, '+' + Math.max(1, Math.round(p.n)), x + 10, y + 2, P.bianco);      // mai numeri con la virgola
+      if (ic) im(ic, x - 1, y - 1);
+      var quanti = '+' + Math.max(1, Math.round(p.n));                                 // mai numeri con la virgola
+      if (fine === 1) S.scrivi(g, quanti, x + 10, y + 2, P.bianco);
+      else {                                                                           // da vicino: cifre fini, a metà altezza dell'icona
+        var mf = misuraFini(quanti);
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+        cifreFini(quanti, (x + 10) * fine, y * fine + Math.round((8 * fine - mf.h) / 2), P.bianco, true);
+        g.restore();
+      }
     }
   }
 
@@ -1100,7 +1196,7 @@
     camera(a, dt);
     var chiave = bw + 'x' + bh + ':' + Math.round(view.top) + ':' + view.riservaLato;
     if (chiave !== sfondoChiave) faiSfondo(chiave);
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(fine, 0, 0, fine, 0, 0);       // tutto si disegna in pixel "di disegno"; da vicino la tela è più fitta
     g.imageSmoothingEnabled = false;
     cielo(dt);
     var tg = Z.state.tempo;       // il tempo di gioco: le macchine si fermano in pausa
@@ -1114,7 +1210,7 @@
     // ingrandisce la tela piccola su quella vera, senza sfocare
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(buf, 0, 0, bw * k, bh * k);
+    ctx.drawImage(buf, 0, 0, bw * k, bh * k);       // k / fine è un numero intero: niente sfocature
   };
 
 })(window.ZARS = window.ZARS || {});
