@@ -3,17 +3,16 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 24 dicembre 2026
-**Dove si gioca:** https://parifede.github.io/zars/ — un posto solo, versione **1.0.1**.
-**Siamo qui: il gioco è finito.** Ha un inizio, 92 obiettivi, un finale vero (il **Faro di Zars**) e dopo il finale
-si continua a giocare. Il 24/12 hai chiesto di spostare la prova sulla versione ufficiale, di migliorare e chiudere
-il gioco, e di mettere da parte il suo "carattere" per i giochi che verranno.
+**Dove si gioca:** https://parifede.github.io/zars/ — un posto solo, versione **1.2**.
+**Siamo qui:** il gioco è completo (100 obiettivi, finale col **Faro di Zars**) e il 24/12, dopo la tua prova
+della 1.0, è stato **ribilanciato**: meno edifici ma più grandi, la ricerca come leva principale, cibo e coloni tarati.
+In più: schermata iniziale con tre mondi, elenco degli edifici uguali, dieci stili di gioco per misurare.
 - **Il carattere di Zars** (pixel, colori, interfaccia, parole, suoni, metodo) è in `IDENTITA.md`.
 - **L'elenco delle versioni**, con cosa cambia e come è stata provata ognuna, è in `VERSIONI.md`.
-- **Resta una cosa sola, e la puoi fare solo tu:** giocarlo su un telefono vero. Le novità della 1.0 (Faro e
-  finale, zoom, targhette del livello, messaggi in basso) sono state provate solo col giocatore automatico e con
-  le prove nel browser; e dall'inizio alla fine, dalla 0.16 in poi, non l'ha ancora giocato nessuno.
-- La tua partita vecchia (0.11) si apre da sola; una copia com'era resta nel browser. Se in quel browser c'è anche
-  la partita giocata nella vecchia versione di prova, il gioco chiede una volta con quale continui.
+- **Le partite di prima della 1.2 vengono adeguate da sole**: gli edifici di troppo vengono smontati e torna
+  indietro tutto quello che erano costati; al primo avvio il gioco lo spiega. Una copia com'era resta nel browser.
+- **Resta da fare, e lo puoi fare solo tu:** giocarla. Il ribilanciamento è misurato col giocatore automatico
+  (dieci stili) e con le prove nel browser; su un dispositivo vero hai confermato lo zoom (1.0.1), il resto no.
 
 ---
 
@@ -41,30 +40,36 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 3. Cosa è fatto
 
-**Il gioco com'è adesso (versione 1.0)**
+**Il gioco com'è adesso (versione 1.2)**
+- **Schermata iniziale**: titolo, "Gioca", "Opzioni", due quadratini per musica e suoni; dietro, il gioco sfocato
+  che si muove. "Gioca" porta alla scelta tra **tre mondi**, ognuno col suo salvataggio.
 - **Quattro asteroidi**: Casa (il centro, con tutti i macchinari) e tre miniere che la riforniscono: Scheggia
   (ferro), Brina (ghiaccio, silicio, titanio, aurite), Tizzone (rame, aurite, tizzonite; ci lavorano solo i robot).
-- **20 risorse**, **12 edifici** fino al **livello 20**, **Nucleo dall'1 al 20** in due blocchi: fino al 10 basta
-  Casa, dall'11 al 20 servono oro e celle di energia, che vengono dagli altri asteroidi.
-- **Scavo** col robot Briciola e trapani dal Mk1 al Mk7; **navicella** con la stiva per i primi viaggi; poi
-  **Moli e razzetti** che portano tutto a Casa da soli, e **lavoratori in trasferta**.
-- **9 colture**, **9 ricette**, **9 ricerche** (sette fino al livello 10), coloni e robot.
-- **92 obiettivi** con premio. Gli ultimi cinque sono i pezzi del **Faro di Zars**.
-- **Il finale**: col Nucleo al 20, dal suo pannello si costruisce il Faro un pezzo alla volta (basamento, torre,
-  lanterna, cuore di zarsite, accensione). Si vede crescere sopra il Nucleo; acceso, il fascio di luce gira,
-  si vede sulla Mappa e come stella dagli altri asteroidi. Si apre il finale con i numeri della partita.
-  Poi si continua a giocare. Nel menu, "La tua colonia" mostra quei numeri in ogni momento.
+- **20 risorse**, **12 tipi di edificio** fino al **livello 20**, **Nucleo dall'1 al 20** in due blocchi.
+- **Pochi edifici, grandi** (dalla 1.2): una Fonderia per ogni cosa da fondere (6), un'Officina per ogni cosa da
+  montare (3), 6 Alloggi, 6 Magazzini, 2 Laboratori, 2 Serre, 1 Stazione robot, 6 Cupole, una Trivella per filone.
+  Una colonia al Nucleo 20 ha 49 edifici a Casa (prima 84). Salendo di livello ogni edificio dà di più:
+  una Fonderia arriva a 10 posti di lavoro, un Alloggio a 42 letti, un Magazzino a 425 mila pezzi di spazio.
+- **La ricerca è la leva principale**: ogni livello vale +20% (prima +10%) per Fonderie, Officine, Trivelle,
+  razzetti, Laboratori e spazio. 9 ricerche; "Carburante speciale" (razzetti più veloci) ha preso il posto di
+  quella di Briciola.
+- **Coloni e letti**: i letti sono più o meno quanti i posti di lavoro (da 1,00 a 1,28 volte), quindi ogni
+  colono serve. Prima a fine partita c'erano quasi il doppio dei lavoratori che servivano.
+- **Cibo**: con cupole e serre al passo col Nucleo si produce 1,25–1,55 volte quello che si mangia; le due ricerche
+  sul cibo danno al massimo un altro 35% (prima più del doppio).
+- **Scavo** col robot Briciola e trapani dal Mk1 al Mk7; **navicella** con la stiva; **Moli e razzetti**;
+  **lavoratori in trasferta**; 9 colture; 9 ricette.
+- **100 obiettivi** con premio. Otto chiedono "tutti a un certo livello" o tanta ricerca; gli ultimi cinque sono
+  i pezzi del **Faro di Zars**, il finale. Dopo si continua a giocare; nel menu "La tua colonia" mostra i numeri.
+- **Per non fare tutto a mano**: dal pannello di un edificio il tasto **"Elenco"** mostra tutti quelli dello stesso
+  tipo; da lì si migliorano (anche tutti insieme) e si spostano i lavoratori. Con tanti posti ci sono i tasti
+  "Nessuno" e "Tutti quelli che ci stanno".
 - **"Quanto entra, quanto esce"**: toccando una risorsa in alto si vede chi la produce, chi la consuma e perché è ferma.
-- **Zoom** in tre passi, ×1 ×2 ×3 (tasto con la lente, due dita, Ctrl+rotella, tasti + e −): da vicino gli
-  edifici si riconoscono e si toccano meglio. **Non sgrana** (dalla 1.0.1): la scena viene ridisegnata più fitta
-  e rifinita, i puntini restano grandi come nella vista normale. Da vicino la targhetta del livello cresce meno del resto.
-- **Il livello di ogni edificio è una targhetta** col numero: blu = si può migliorare, verde = è al massimo che
-  il Nucleo permette adesso. (Prima erano tacche e numeri gialli, che si confondevano con le luci.)
-- La barra in alto ha uno sfondo pieno; i messaggi stanno in basso quando il pannello è chiuso, così non coprono
-  il Nucleo e le cupole.
-- **Misure della 1.0** (giocatore automatico, cinque modi di giocare un po' diversi): Nucleo 20 tra **8h05 e 9h34**,
-  Faro acceso tra **8h42 e 9h50**, attesa più lunga tra un acquisto e l'altro **3:46**, mai senza cibo,
-  ammucchiato oltre il 15% del tempo solo il cibo (22–27%).
+- **Zoom** ×1 ×2 ×3 che non sgrana; **targhette del livello** blu (si può migliorare) e verdi (al massimo per ora).
+- **Misure della 1.2** (dieci stili di gioco, `node tools/stili.js`): tutti finiscono. Il giocatore "normale":
+  Nucleo 10 in 2h30, Nucleo 20 in **9h16**, Faro in **9h55**, attesa più lunga **2:55**, mai fame, 12% di lavoratori
+  fermi in media, niente ammucchiato. In cinque varianti del "normale": Nucleo 20 tra 9h16 e 9h24.
+  Il "completista" (porta tutto al massimo prima di ogni Nucleo, come giochi tu): 20h20.
 
 *Da qui in giù c'è la storia: come ci si è arrivati, una fase alla volta (la più vecchia è questa qui sotto).*
 
@@ -283,28 +288,27 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 4. Cosa manca
 
-**Niente che serva per dire "finito".** Restano due cose:
-
-1. **Provarlo tu su un telefono vero** (è l'unica cosa che da qui non si può fare). Da guardare soprattutto:
-   il Faro e il finale, lo zoom con due dita, le targhette blu e verdi, i messaggi in basso, il ritmo dal Nucleo 11 in su.
-2. **Se giocando qualcosa non torna**, si ritocca: i numeri stanno tutti in `js/config.js` e il giocatore
-   automatico dice subito se la partita resta dentro le regole.
-
-**Idee lasciate fuori apposta** (il gioco è completo senza; potrebbero servire a un seguito):
-- un terzo blocco di livelli (21–30) con asteroidi più lontani;
-- lavoratori anche nei Moli, una ricerca per razzetti più veloci, scegliere cosa caricare per primo;
-- un tasto "fai quello che manca di più" per le macchine (ora c'è il quadro "quanto entra, quanto esce", che
-  dice chi è fermo e perché);
-- un uso in più per il cibo: resta ammucchiato per circa un quarto del tempo, ed è la scorta di sicurezza.
+1. **Giocarla tu.** Da guardare soprattutto: se con meno edifici il gioco annoia meno andando avanti; se il cibo
+   ora va seguito; se i coloni servono tutti; se la ricerca "si sente"; la schermata iniziale e i mondi sul tablet.
+2. **Se qualcosa non torna** si ritocca: i numeri stanno in `js/config.js`, e `node tools/stili.js` dice subito
+   come cambia la partita per dieci modi di giocare diversi.
 
 **Cose che ho deciso io e che puoi farmi cambiare:**
-- il Faro costa circa come un livello del Nucleo per pezzo (20 minuti in tutto per il giocatore automatico);
-- le targhette del livello si vedono su tutti gli edifici, anche al livello 1;
-- lo zoom riparte da dove l'avevi lasciato; il tasto sta sotto la barra in alto, a destra;
-- i passi dello zoom sono ×2 e ×3 (non più ×1,5 e ×2,1): è il prezzo per non sgranare.
+- lo sfondo della schermata iniziale è **sfocato**, come avevi chiesto: è l'unico punto del gioco con una sfocatura;
+- sul tastone c'è scritto "Gioca" (non "Giocatore singolo");
+- nelle partite adeguate restano gli edifici **più alti di livello**; le Cupole non vengono toccate;
+- gli otto obiettivi nuovi ("tutte e sei le Fonderie al 10", "48 livelli di ricerca"...) servono ad allungare
+  la partita con tanti acquisti medi invece di pochi grossi;
+- il Faro costa circa come un livello del Nucleo per pezzo.
 
-**Da parlarne (detto da te il 24/12 dopo la 1.0, per ora non toccato):** andando avanti il gioco diventa un po'
-noioso; restano poche risorse che non si ammucchiano; sarebbe bello fare delle combinazioni per andare sempre più veloci.
+**Sa di non essere perfetto:**
+- quattro stili "estremi" hanno ancora attese sopra i 4 minuti (chi vuole solo letti, chi trascura il cibo,
+  chi migliora solo le macchine, e il completista una volta, all'inizio). Il giocatore normale no;
+- chi resta fermo a un livello del Nucleo senza comprare niente vede ancora il cibo salire, più piano di prima;
+- la zarsite resta la risorsa più lenta: negli ultimi livelli del Nucleo ne serve il 25% in meno di prima.
+
+**Idee lasciate fuori** (potrebbero servire a un seguito): un terzo blocco di livelli (21–30); altre ricerche
+(letti a castello, robot migliori); lavoratori nei Moli; un uso continuo per il cibo ("i cantieri mangiano").
 
 ## 5. Decisioni prese
 
@@ -398,31 +402,44 @@ noioso; restano poche risorse che non si ammucchiano; sarebbe bello fare delle c
   il disegno si rifà più fitto e si rifinisce da solo (deciso dopo la tua prova della 1.0: "si sgrana").
 - Da vicino i numeri (targhette, numerini) crescono meno del disegno, per non coprirlo.
 
-**Le quattro regole dei rapporti (si controllano con `node tools/rapporti.js`)**
-1. A parità di livello, **2 trivelle = 1 fonderia** (tabella 1).
-2. **1 fonderia di lingotti regge le macchine che vengono dopo** (tabella 2).
-3. **Le Fonderie che il Nucleo permette fondono quello che danno tutti i filoni collegati**, a ogni asteroide
-   che si aggiunge (tabella 3: il numero deve stare tra 0,8 e 1,2).
+**Le cinque regole dei rapporti (si controllano con `node tools/rapporti.js`; rifatte il 24/12 per la 1.2)**
+1. **Una Fonderia ha il doppio dei posti di una Trivella**: piena, fonde quello che danno 4 trivelle normali
+   (tabella 1). A parità di livello, 1 lavoratore di Fonderia vale 2 lavoratori di Trivella.
+2. **1 Fonderia di lingotti regge le macchine che vengono dopo** (tabella 2).
+3. **C'è una Fonderia per ogni ricetta, e ognuna, piena, fonde tutto quello che danno i filoni collegati di quel
+   minerale**, a ogni asteroide che si aggiunge (tabella 3: il numero più alto deve stare sotto 1,2).
 4. **Il razzetto di un asteroide porta via quello che estraggono le sue trivelle**, a parità di livello (tabella 3).
-Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
+5. **I letti sono più o meno quanti i posti di lavoro** (tabella 4: tra 0,85 e 1,30 a ogni livello del Nucleo).
+Quando si aggiunge un asteroide, un filone, una ricetta o si cambiano i posti, le tabelle si rifanno.
+
+**Meno edifici, più ricerca (deciso il 24/12, dopo la tua prova della 1.0)**
+- Tu: "sono full di cibo", "ho 24 coloni liberi e non me ne faccio niente", "10 fornaci per 6 ricette",
+  "piuttosto che tanti edifici, più potenziamenti", "la ricerca è la parte fondamentale".
+- Una Fonderia per ricetta, 3 Officine, meno Alloggi e Magazzini ma più grandi. Niente "scorte che spingono"
+  e niente bonus di vicinanza (non ti piacevano): la leva per andare più forte è la ricerca.
+- Quando il gioco cambia così, **le partite vecchie si adeguano** (l'hai chiesto tu: "non ha senso che io testi
+  un gioco che non è come è in realtà"). Si smonta il di più ridando tutto quello che era costato.
+- Via la ricerca di Briciola (non scava quasi mai): al suo posto "Carburante speciale".
+
+**Dieci stili di gioco (deciso il 24/12)**
+- Il giocatore automatico gioca in dieci modi: normale, completista, corridore, pochi coloni, tanti coloni,
+  poca ricerca, cibo trascurato, solo trivelle, solo macchine, lento. `node tools/stili.js` li mette in tabella.
+- Servono a vedere dove qualcosa è inutile (lavoratori fermi, cibo che avanza), cosa si ammucchia e cosa manca.
 
 **Il giocatore si bilancia da solo (deciso il 9/12)**
 - Ogni risorsa e ogni edificio dicono quanto entra e quanto esce al minuto e perché qualcosa è fermo.
   Gli avvisi sono frasi semplici, mai tabelle.
 
-**La regola della durata (fissa dal 9/12, dal tuo assistente)**
-- La partita del giocatore automatico **fino al Nucleo 20 deve durare tra 8 e 10 ore**.
+**La regola della durata (dal 9/12; chiarita da te il 24/12: è un minimo)**
+- La partita del giocatore automatico "normale" **fino al Nucleo 20 deve durare almeno 8–10 ore**. È un minimo,
+  non un tetto: se dura di più, o se un completista ci mette 20 o 30 ore, va bene.
 - Quando si toglie un tappo e la partita si accorcia, il tempo si recupera con **più cose da comprare o costi
-  un po' più alti**, mai con attese: **nessuna attesa sopra i 4 minuti** tra un acquisto e l'altro.
+  un po' più alti**, mai con attese: **nessuna attesa sopra i 4 minuti** tra un acquisto e l'altro (per il "normale").
 - Dopo ogni modifica si dice **prima/dopo**: durata totale, attesa più lunga, risorse ammucchiate.
-- Una risorsa che resta ammucchiata per buona parte del tempo va sistemata: o le si dà un uso, o si riduce
-  quanto ne arriva, sempre restando nella fascia di durata.
-- "Ammucchiata" = magazzino di Casa pieno per più dell'80%. Lo misura `node tools/bot.js` (ultime righe).
-- La durata del giocatore automatico balla anche di un'ora per differenze minime (a volte, prima dell'ultimo
-  livello, si mette a migliorare tutte le fonderie; a volte no). Per questo si guarda **la fascia** che esce da
-  cinque giocatori un po' diversi: `ZARS_BOT_OGNI=0.3 … 1.0 node tools/bot.js --breve`.
-- Dalla 1.0 il giocatore automatico va avanti fino al Faro: la regola vale per il Nucleo 20, e si controlla che
-  anche il Faro arrivi entro le 10 ore.
+- Una risorsa che resta ammucchiata per buona parte del tempo va sistemata: o le si dà un uso, o si riduce quanto ne arriva.
+- "Ammucchiata" = magazzino di Casa pieno per più dell'80%. Lo misurano `node tools/bot.js` e `node tools/stili.js`.
+- La durata si guarda su **cinque varianti** del "normale" (`ZARS_BOT_OGNI=0.3 … 1.0`, più lo stile "lento") e
+  sui **dieci stili**. Dalla 1.2 le varianti sono vicine tra loro (pochi minuti), perché gli obiettivi guidano di più.
 
 **Come si bilancia (criteri del tuo assistente, 8/12)**
 1. Rapporti nelle catene: quello che esce da una macchina deve essere quello che mangia la successiva.
@@ -454,12 +471,12 @@ Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
 **Tecnica e modo di lavorare**
 - File semplici caricati in ordine da `index.html`, niente moduli e niente build: funziona anche aprendo il file.
 - Nomi e commenti in italiano, perché `js/config.js` lo modifichi tu.
-- Il salvataggio ha un numero di versione (2 fino alla 0.12, 3 dalla 0.13): quando il gioco cambia, le partite vecchie
+- Il salvataggio ha un numero di versione (2 fino alla 0.12, 3 dalla 0.13, 4 dalla 1.2): quando il gioco cambia, le partite vecchie
   vengono aggiornate. Una partita aggiornata non si riapre con una versione più vecchia.
 - Il lavoro si fa sul ramo `claude/fase-2`, una versione per commit, con l'elenco in `VERSIONI.md`.
   Dal 24/12 `main` (che GitHub Pages pubblica) è la copia di quel ramo: si aggiorna con `git merge` quando una
-  versione è finita e provata. Il salvataggio del gioco vero è `zars-salvataggio`; quello della vecchia prova
-  (`zars-salvataggio-prova`) resta nel browser finché non lo porti nel gioco vero dal menu.
+  versione è finita e provata. I salvataggi dei tre mondi sono `zars-salvataggio`, `zars-salvataggio-2` e `-3`; quello della vecchia prova
+  (`zars-salvataggio-prova`), se c'è, compare nella scelta dei mondi e si può mettere in un mondo vuoto.
 - A fine di ogni fase: prove automatiche, commit, push, `STATO.md` aggiornato.
 
 ## 6. File principali
@@ -479,11 +496,13 @@ Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
 | `js/icons.js` | trasforma i disegnini 8×8 in icone per i pannelli |
 | `js/audio.js` | gli effetti sonori (fatti col codice) e il lettore della musica |
 | `js/util.js` | piccoli attrezzi (eventi, numeri a caso ripetibili...) |
+| `js/titolo.js` | la schermata iniziale e la scelta del mondo |
 | `js/main.js` | avvio e "battito" del gioco (il tempo che passa) |
 | `audio/zars-tema.mp3` | la colonna sonora (copia leggera dell'originale) |
 | `fonts/` | il font Jersey 15 e la sua licenza |
 | `tools/bot.js` | giocatore automatico: `node tools/bot.js` dice quanto dura la partita, dove si aspetta e cosa si ammucchia |
-| `tools/rapporti.js` | tabella dei rapporti nelle catene: `node tools/rapporti.js` (trivelle ↔ fonderie ↔ officine) |
+| `tools/rapporti.js` | le tabelle delle cinque regole dei rapporti: `node tools/rapporti.js` |
+| `tools/stili.js` | dieci stili di gioco in tabella: `node tools/stili.js` (un paio di minuti) |
 | `tools/prova.js` | prova automatica nel browser (serve Playwright) |
 | `tools/prova-regole.js` | prova delle regole (Cintura, flussi, Faro) senza browser: `node tools/prova-regole.js` |
 | `tools/salvataggio-v2.txt` | una partita al Nucleo 6 della versione 0.12, usata dalle prove della Cintura |
@@ -498,10 +517,12 @@ Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
 ## 7. Come si prova
 
 - Sul computer: nella cartella del gioco `python3 -m http.server 8765`, poi apri `http://localhost:8765`.
+  Con `?gioca` in fondo all'indirizzo si salta la schermata iniziale e si entra nell'ultimo mondo.
 - Dalla console del browser: `ZARS.debug.avanti(60)` fa passare 60 secondi, `ZARS.debug.dai('ferro', 50)` regala risorse.
 - `node tools/bot.js` → tempi degli obiettivi con un giocatore perfetto (`--acquisti` per vedere ogni acquisto).
   In fondo dice per quanto tempo ogni risorsa è rimasta ammucchiata (magazzino pieno oltre l'80%).
-- `node tools/rapporti.js` → la tabella dei rapporti: l'ultima riga di ogni minerale deve restare vicina a 1.00.
+- `node tools/rapporti.js` → le tabelle dei rapporti (cinque regole).
+- `node tools/stili.js` → dieci modi di giocare: chi finisce, in quanto, attese, lavoratori fermi, cibo, cosa si ammucchia e cosa manca.
 - `node tools/prova.js` → la prova col "dito" (con il server acceso).
 - `node tools/prova-regole.js` → le regole (Cintura, flussi, Faro), in un secondo, senza browser.
 - Per cambiare un numero: aprire `js/config.js`, cambiarlo, ricaricare la pagina. Poi `node tools/bot.js`

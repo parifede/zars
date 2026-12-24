@@ -556,6 +556,42 @@
     return { ok: true };
   };
 
+  /* (per le partite salvate prima della 1.2) Ora il gioco vuole meno edifici, più grandi. Smonta quelli di troppo
+     (i più bassi di livello) ridando tutto quello che erano costati, e mette una Fonderia e un'Officina su ogni ricetta.
+     Ritorna { quanti, tolti: { tipo: n }, reso: { risorsa: n } }                                                    */
+  G.adegua = function () {
+    var a = G.casa(), tolti = {}, reso = {}, quanti = 0, prima = {}, r;
+    for (r in a.ris) prima[r] = a.ris[r];
+    ['fonderia', 'officina', 'alloggio', 'magazzino', 'laboratorio', 'serra', 'robot'].forEach(function (t) {
+      var max = G.massimo(t, a);
+      var l = a.edifici.filter(function (b) { return b.t === t; }).sort(function (p, q) { return q.lvl - p.lvl; });
+      for (var i = max; i < l.length; i++) if (G.smonta(l[i]).ok) { tolti[t] = (tolti[t] || 0) + 1; quanti++; }
+    });
+    for (r in a.ris) if ((a.ris[r] || 0) > (prima[r] || 0) + 0.5) reso[r] = Math.round(a.ris[r] - (prima[r] || 0));
+    ['fonderia', 'officina'].forEach(function (t) {      // chi faceva un doppione passa a una ricetta rimasta scoperta
+      var ric = C.ricette[t].filter(G.ricettaSbloccata), usate = {}, doppi = [];
+      a.edifici.forEach(function (b) {
+        if (b.t !== t || b.lvl < 1) return;
+        if (!usate[b.ric]) usate[b.ric] = true; else doppi.push(b);
+      });
+      doppi.forEach(function (b) {
+        for (var i = 0; i < ric.length; i++) if (!usate[ric[i].id]) { usate[ric[i].id] = true; b.ric = ric[i].id; break; }
+      });
+    });
+    var letti = G.letti(a);
+    if (a.pop > letti) a.pop = letti;
+    sistemaLavoratori(a);
+    return { quanti: quanti, tolti: tolti, reso: reso };
+  };
+  /* tutti i lavoratori che ci stanno (o nessuno) in un edificio, con un tocco solo */
+  G.assegnaTutti = function (b, su) {
+    var prima = b ? (b.w || 0) : 0, r = G.assegna(b, su);
+    if (!r.ok) return r;
+    if (!su) { b.w = 0; return prima > 0 ? { ok: true, n: prima } : { ok: false, perche: 'niente' }; }
+    while (G.assegna(b, true).ok) { /* avanti finché ci sono posti e lavoratori liberi */ }
+    return { ok: true, n: b.w - prima };
+  };
+
   G.assegna = function (b, su) {
     var def = b && C.edifici[b.t];
     if (!def || !def.lavoratori || b.cant && b.lvl === 0) return { ok: false, perche: 'niente' };

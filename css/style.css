@@ -211,6 +211,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 /* ---------- l'elenco degli edifici di un tipo ---------- */
 .due-tasti { display: flex; gap: 6px; margin: 4px 0 2px; }
 .due-tasti .btn { flex: 1; min-width: 0; }
+.due-tasti.stretti { margin: -2px 0 6px; }
+.due-tasti.stretti .btn { margin: 0; }
 .btn.sottile { min-height: 34px; font-size: 18px; margin: 0 0 6px; }
 .voce { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; align-items: center; padding: 6px 8px; margin-top: 6px; border: 2px solid var(--bordo); background: var(--notte); }
 .voce.qui { border-color: var(--giallo); }

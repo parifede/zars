@@ -1,10 +1,120 @@
 # Zars — le versioni
 
 **Dove si gioca (dal 24 dicembre 2026):** https://parifede.github.io/zars/ — un posto solo. Il gioco vero è
-l'ultima versione di questo elenco (ora la **1.0.1**); la vecchia cartella `prova/` rimanda lì.
+l'ultima versione di questo elenco (ora la **1.2**); la vecchia cartella `prova/` rimanda lì.
 
 Qui sotto c'è quello che ho aggiunto dopo la 0.11, una versione alla volta: cosa cambia, come l'ho provato,
 cosa devi sapere. La più recente è in alto.
+
+---
+
+## 1.2 — Meno edifici, più ricerca; schermata iniziale e tre mondi
+
+**Chiesto da te il 24/12**, dopo aver giocato la 1.0 fino al Nucleo 10: cibo sempre pieno, coloni che non servono,
+dieci fornaci per sei ricette, la ricerca di Briciola inutile, troppi edifici da toccare uno per uno, una schermata
+iniziale con più mondi, e il giocatore automatico che giochi in tanti modi diversi.
+(La 1.1 non è uscita da sola: è tutta qui dentro.)
+
+**1. Meno edifici, più grandi**
+- **Una Fonderia per ogni cosa da fondere** (6 in tutto, prima fino a 14) e **un'Officina per ogni cosa da montare**
+  (3, prima fino a 9). Poi 6 Alloggi (prima 12), 6 Magazzini (13), 2 Laboratori (4), 2 Serre (3), 1 Stazione robot (6).
+  Cupole e Trivelle restano com'erano. Al Nucleo 20 una colonia ha **49 edifici a Casa invece di 84**.
+- **Ognuno vale di più.** Una Fonderia o un'Officina hanno il doppio dei posti di lavoro di una Trivella
+  (2, 4, 6, 8, 10 salendo di livello). Un Alloggio arriva a 42 letti (prima 30). Un Magazzino tiene fino a
+  425 mila pezzi (prima 196 mila). Lo spazio totale resta quello di prima.
+- **La sesta Cupola arriva al Nucleo 11** (prima al 10).
+- Con tanti posti, nel pannello ci sono due tasti in più: **"Nessuno"** e **"Tutti quelli che ci stanno"**.
+
+**2. La ricerca è la leva principale**
+- Ogni livello di ricerca su Fonderie, Officine, Trivelle, razzetti, Laboratori e spazio vale **+20%** (prima +10%):
+  al livello 10 triplica. Le due ricerche sul cibo invece danno +3% a livello (prima +8%).
+- **"Carburante speciale"** prende il posto di "Punte al diamante": i razzetti vanno e vengono più in fretta e
+  ogni minuto portano di più. Se avevi comprato la vecchia, ritrovi gli stessi livelli nella nuova.
+
+**3. Cibo e coloni**
+- **I letti sono più o meno quanti i posti di lavoro** (da 1,00 a 1,28 volte, a ogni livello del Nucleo).
+  Prima, al Nucleo 10 con tutto al massimo, c'erano quasi 200 lavoratori per circa 130 posti.
+- **Cibo:** con cupole e serre al passo col Nucleo si produce da 1,25 a 1,55 volte quello che si mangia (dal Nucleo 4 in su).
+  Le ricerche aggiungono al massimo un 35%. Il Nucleo dall'11 in su chiede il 30% di cibo in meno.
+
+**4. Tre colli di bottiglia tolti** (il giocatore automatico aspettava soprattutto titanio, cibo e zarsite)
+- I filoni di titanio rendono di più e il titanio si fonde in 4,2 secondi invece di 6.
+- Nucleo dall'11 in su: zarsite −25%. Il "cuore" del Faro chiede 2600 zarsite invece di 3500.
+- Costi degli edifici più alti, a fasce (livelli 6–10 ×1,3 · 11–15 ×1,5 · 16–20 ×1,6; Moli e Laboratori no),
+  più un altro 20–30% su Fonderie, Alloggi, Magazzini, Stazione robot e Serre, che ora sono di meno.
+  È lì che la ricerca fa la differenza. Il Nucleo ai livelli 18–20 costa invece il 10% in meno.
+
+**5. Otto obiettivi nuovi** (ora sono **100**)
+- Cinque "tutti a un certo livello": le sei Fonderie al 10, le quattordici Trivelle di Casa al 12, i sei Alloggi al 14,
+  i sei Magazzini al 16, le tre Officine al 16. Tre sulla ricerca: 48, 64 e 76 livelli.
+- Allungano la partita con tanti acquisti medi invece di pochi grossi.
+
+**6. Per non fare tutto a mano**
+- **"Elenco"**: nel pannello di un edificio, se ce ne sono altri uguali, un tasto li mostra tutti in una pagina:
+  livello, cosa fa, quanto produce, lavoratori con − e +, costo e tasto Migliora. In cima **"Migliora dove puoi"**
+  fa partire tutti i miglioramenti che ti puoi permettere.
+
+**7. Schermata iniziale e tre mondi**
+- All'avvio: **ZARS** grande che pulsa piano, tastone **Gioca**, **Opzioni**, due quadratini per musica e suoni
+  (con tre tacchette per il volume), la versione in basso. Dietro si vede il tuo ultimo mondo, sfocato, con la vista
+  che gira lenta. Finché sei lì il tempo del gioco è fermo e non si salva niente.
+- **Gioca** porta alla scelta tra **tre mondi**, ognuno col suo salvataggio: quanto è avanti, "Gioca", "Cancella"
+  (chiede conferma). La partita che avevi è il Mondo 1.
+- Se nel browser c'è ancora la partita della vecchia versione di prova, compare lì e si può mettere in un mondo vuoto.
+- Nel menu dentro la partita: in che mondo sei, e **"Schermata iniziale (cambia mondo)"**.
+
+**8. Le partite vecchie si adeguano**
+- Aprendo una partita di prima, il gioco **smonta gli edifici di troppo** (i più bassi di livello) e **ridà tutto
+  quello che erano costati**, mette una Fonderia su ogni ricetta, e lo spiega in una finestra, una volta sola.
+- Esempio, una partita finita con la 0.11 (Nucleo 10): 1 Fonderia, 2 Officine, 3 Alloggi, 3 Magazzini e 1 Stazione
+  robot in meno; tornano 26,8 mila di regolite, 4710 di acciaio e il resto; i coloni passano da 98 a 88, e 23 restano
+  liberi: vanno rimessi al lavoro (ogni Fonderia ora ne tiene di più).
+- Una copia della partita com'era resta nel browser.
+
+**Prima e dopo, con dieci stili di gioco** (`node tools/stili.js`; ogni riga è una partita intera)
+
+| Stile | Nucleo 20 prima → dopo | Faro prima → dopo | Attesa più lunga | Lavoratori fermi | Cibo prodotto / mangiato |
+|---|---|---|---|---|---|
+| normale | 8h02 → **9h16** | 8h27 → **9h55** | 4:07 → **2:55** | 20% → 12% | ×2,4 → ×1,7 |
+| completista (tutto al massimo prima di ogni Nucleo) | 31h23 → 20h20 | 31h46 → 20h31 | 6:23 → 5:39 | 36% → 12% | ×3,0 → ×1,8 |
+| corridore | 8h26 → 10h07 | 8h40 → 10h35 | 2:16 → 3:40 | 18% → 14% | ×2,5 → ×1,5 |
+| pochi coloni | 11h27 → 9h59 | 11h48 → 10h38 | 10:51 → 3:18 | 11% → 9% | ×3,1 → ×2,0 |
+| tanti coloni | 12h59 → 11h45 | 14h44 → 12h43 | 3:43 → 8:10 | 43% → 28% | ×1,8 → ×1,4 |
+| poca ricerca | 9h36 → 10h16 | 10h11 → 11h00 | 5:02 → 3:40 | 21% → 14% | ×2,2 → ×1,7 |
+| cibo trascurato | 14h10 → 10h48 | 15h43 → 12h22 | 3:42 → 8:19 | 31% → 8% | ×1,4 → ×1,35 |
+| solo trivelle | 8h09 → 10h03 | 8h33 → 11h29 | 2:37 → 2:59 | 13% → 15% | ×2,1 → ×1,4 |
+| solo macchine | 10h52 → 11h00 | 11h04 → 11h39 | 11:10 → 4:52 | 16% → 16% | ×2,5 → ×1,4 |
+| lento | 7h44 → 9h24 | 8h01 → 9h57 | 3:55 → 2:58 | 19% → 13% | ×2,4 → ×1,6 |
+
+- **Ammucchiate** (magazzino pieno oltre il 15% del tempo). Prima: cibo in 7 stili su 10 (dal 22% al 48%), più silicio,
+  ferro grezzo, rame grezzo, ghiaccio, Dati qua e là. Dopo: niente in 9 stili; regolite 18% in "solo trivelle".
+- **Mancano** (finite, con una macchina che aspetta, oltre il 10% del tempo). Prima: titanio grezzo in 9 stili su 10
+  (dal 13% al 37%). Dopo: niente in 9 stili; ferro grezzo 10% nel completista.
+- **Fame:** mai, tranne 15 secondi in tutta la partita per chi trascura il cibo apposta.
+- **Cinque varianti del "normale"** (decide ogni 0,3 · 0,5 · 0,7 · 1 · 5 secondi): Nucleo 20 tra 9h16 e 9h24,
+  Faro tra 9h55 e 10h04, attesa più lunga 3:27, mai fame. Prima ballavano di un'ora e mezza.
+- "Prima" è la 1.1 (la 1.0 con l'elenco, il Carburante e gli stili, senza ribilanciamento).
+
+**Come l'ho provato**
+- **Regole senza browser:** 89 controlli (16 nuovi: limiti degli edifici, posti di lavoro, letti e spazio che crescono
+  a ogni livello, adeguamento di una partita vecchia con il conto di quello che torna indietro, Carburante).
+- **Browser col "dito":** 155 controlli (nuovi: schermata iniziale, tre mondi, tempo fermo e niente salvataggi sul
+  titolo, cancellare un mondo, partita della vecchia prova, elenco degli edifici, avviso alle partite adeguate).
+- **Tabelle dei rapporti** (`node tools/rapporti.js`): cinque regole, tutte rispettate.
+- **Giro di fine partita su quattro schermi** con una partita vecchia al Nucleo 20 (84 edifici): adeguata, Faro
+  costruito, ogni risorsa e ogni tipo di edificio toccati a ogni zoom, Mappa, menu. Zero errori.
+
+**Da sapere**
+- **Non l'ha ancora giocata una persona.** I numeri vengono dal giocatore automatico; come si sente lo dici tu.
+- **Nel tuo mondo, dopo l'adeguamento, ci saranno lavoratori liberi da rimettere al lavoro** e stanze vuote dove
+  c'erano gli edifici smontati. In generale ora l'asteroide ha più stanze scavate che edifici: metà restano vuote.
+- **Quattro stili estremi hanno attese sopra i 4 minuti** (tanti coloni 8:10, cibo trascurato 8:19, completista 5:39
+  una volta all'inizio, solo macchine 4:52). Il giocatore normale e le sue varianti no.
+- **Il completista passa da 31 a 20 ore**: è l'effetto di avere meno edifici. Resta ben sopra il minimo.
+- **Chi resta fermo a un livello senza comprare niente** vede ancora salire il cibo, più piano di prima.
+- **La durata è un minimo** (l'hai chiarito il 24/12): almeno 8–10 ore fino al Nucleo 20, senza tetto.
+- **Il giocatore automatico è cambiato anche lui** (compra prima la ricerca, non fa letti se ha lavoratori fermi,
+  tiene una scorta di cibo, riempie le Fonderie grandi): una parte del "dopo" è merito suo, non dei numeri.
 
 ---
 

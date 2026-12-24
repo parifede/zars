@@ -44,7 +44,7 @@ var L1 = [14, 7, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4];
   console.log('  ' + riga(['con ' + quanti + ' trivelle: grezzo/consumo'].concat(LIVELLI.map(function (L) { return n2(quanti * trivella(ris, L) / (giri('fonderia', x.r, L) * x.r.da[ris])); })), [32, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]));
   console.log('');
 });
-console.log('   Ultima riga: 1.00 = le trivelle danno giusto quello che una fonderia fonde. 2.00 = il doppio: metà del grezzo si ammucchia.\n');
+console.log('   Una Fonderia ha il doppio dei posti di una Trivella: piena, fonde quello che danno 4 trivelle normali (le 2 di Casa e quelle di un altro asteroide).\n   Ultima riga: con le sole 2 trivelle di Casa alla Fonderia basta metà dei lavoratori (0.50).\n');
 
 console.log('2) DAI LINGOTTI AI PEZZI  (a parità di livello; una macchina per ricetta)\n');
 function esce(id, L) { var x = ricetta(id); return giri(x.tipo, x.r, L) * x.r.a[id]; }
@@ -87,23 +87,27 @@ var TAPPE = [
 TAPPE.forEach(function (t) {
   var u = {};
   t.ast.forEach(function (id) { var n = normali(id); for (var k in n) u[k] = (u[k] || 0) + n[k]; });
-  var servono = 0, righe = [];
+  var L = t.nucleo, postiF = C.edifici.fonderia.lavoratori[L - 1], postiT = C.edifici.trivella.lavoratori[L - 1];
+  var righe = [], peggio = 0;
+  /* quanti lavoratori servono alla Fonderia di una ricetta per fondere tutto quello che danno i filoni collegati */
+  function servono(grezzo, idRic) { return u[grezzo] / mangiaFonderia(idRic) * postiT; }
   CATENE.forEach(function (c) {
     var x = ricetta(c[1]);
     if (!x || (x.r.nucleo || 1) > t.nucleo || !u[c[0]]) return;
-    var f = u[c[0]] / mangiaFonderia(c[1]);
-    servono += f;
-    righe.push(C.risorse[c[1]].nome.toLowerCase() + ' ' + n2(f));
+    var w = servono(c[0], c[1]);
+    peggio = Math.max(peggio, w / postiF);
+    righe.push(C.risorse[c[1]].nome.toLowerCase() + ' ' + n2(w));
   });
-  // l'acciaio: una fonderia di acciaio per ogni fonderia di ferro (vedi la tabella 2)
+  // l'acciaio: tanti lavoratori quanti ne ha la Fonderia del ferro (vedi la tabella 2)
   var acc = ricetta('acciaio');
-  var perAcciaio = acc && (acc.r.nucleo || 1) <= t.nucleo && u.ferroGrezzo ? u.ferroGrezzo / mangiaFonderia('ferro') : 0;
+  if (acc && (acc.r.nucleo || 1) <= t.nucleo && u.ferroGrezzo) { var wa = servono('ferroGrezzo', 'ferro'); peggio = Math.max(peggio, wa / postiF); righe.push('acciaio ' + n2(wa)); }
   var puoi = (C.nucleo[t.nucleo].massimi || {}).fonderia || 0;
   console.log(t.nome.padEnd(12) + ' (Nucleo ' + t.nucleo + '): filoni in trivelle normali: ' + Object.keys(u).map(function (k) { return k + ' ' + n2(u[k]); }).join(', '));
-  console.log('             Fonderie che servono per fondere tutto: ' + n2(servono) + ' (' + righe.join(', ') + ') + ' + n2(perAcciaio) + ' per l\'acciaio = ' + n2(servono + perAcciaio) +
-    '   | il Nucleo ' + t.nucleo + ' ne permette ' + puoi + '  ->  ' + n2((servono + perAcciaio) / puoi) + (Math.abs((servono + perAcciaio) / puoi - 1) <= 0.2 ? '  (bene)' : '  (FUORI: il grezzo si ammucchia o le fonderie restano ferme)'));
+  console.log('             Una Fonderia al livello ' + L + ' ha ' + postiF + ' posti. Lavoratori che servono, ricetta per ricetta: ' + righe.join(', ') +
+    '   | ricette da fondere ' + righe.length + ', Fonderie permesse ' + puoi + '  ->  la più carica è a ' + n2(peggio) +
+    (peggio <= 1.2 && puoi >= righe.length ? '  (bene)' : '  (FUORI: quella Fonderia non ce la fa, o manca una Fonderia per una ricetta)'));
 });
-console.log('\n   Ultimo numero: 1.00 = le Fonderie permesse fondono giusto quello che danno tutti i filoni collegati.\n');
+console.log('\n   Ultimo numero: 1.00 = la Fonderia di quella ricetta, con tutti i posti pieni, fonde giusto quello che danno i filoni collegati.\n   Sotto 1.00 = le bastano meno lavoratori. Ci deve essere una Fonderia per ogni ricetta.\n');
 
 console.log('   Il razzetto di ogni asteroide contro le sue trivelle (al livello indicato, per il Molo e per le Trivelle):');
 Object.keys(C.asteroidi).forEach(function (id) {
@@ -123,3 +127,31 @@ Object.keys(C.asteroidi).forEach(function (id) {
 });
 console.log('\n   1.00 = il razzetto porta via giusto quello che estraggono le trivelle di quell\'asteroide.');
 
+/* ------------------------------------------------------------------
+   4) POSTI DI LAVORO E LETTI: a ogni livello del Nucleo, con tutto al livello del Nucleo e tutti gli
+   asteroidi che a quel punto si possono collegare, quanti lavoratori servono e quanti letti ci sono.
+   La regola: i letti sono più o meno quanti i posti (tra -15% e +30%), mai il doppio.
+   ------------------------------------------------------------------ */
+console.log('\n4) POSTI DI LAVORO E LETTI  (tutto al livello del Nucleo)\n');
+console.log('   Nucleo   posti a Casa   in trasferta   robot   coloni che servono   letti   letti/coloni');
+(function () {
+  var E = C.edifici, fuoriRegola = 0;
+  for (var n = 1; n <= 20; n++) {
+    var m = C.nucleo[n].massimi, pd = E.trivella.lavoratori[n - 1], pf = E.fonderia.lavoratori[n - 1];
+    var tr = { ferro: 2 + (n >= 6 ? 3 * 0.67 : 0), rame: (n >= 2 ? 2 : 0) + (n >= 11 ? 2 : 0), vetro: (n >= 3 ? 2 : 0) + (n >= 7 ? 2 : 0), titanio: (n >= 6 ? 2 : 0) + (n >= 7 ? 2 : 0), oro: (n >= 10 ? 1 : 0) + (n >= 11 ? 3 : 0) };
+    var fond = 0, k;
+    for (k in tr) fond += Math.ceil(tr[k] * pd / 2);
+    if (n >= 5) fond += Math.ceil(tr.ferro * pd / 2);                                   // l'acciaio
+    fond = Math.min(fond, (m.fonderia || 0) * pf);
+    var casa = (m.cupola || 0) + (m.serra || 0) + (m.trivella || 0) * pd + fond + (m.officina || 0) * E.officina.lavoratori[n - 1] + (m.laboratorio || 0) * E.laboratorio.lavoratori[n - 1];
+    var sq = E.molo.squadra[n - 1];
+    var fuori = (n >= 6 ? Math.min(sq, 4 * pd) : 0) + (n >= 7 ? Math.min(sq, 6 * pd) : 0);      // Scheggia e Brina: ci vanno i coloni
+    var robot = (m.robot || 0) * E.robot.robot[n - 1], tizzone = n >= 11 ? Math.min(sq, 8 * pd) : 0;      // su Tizzone solo i robot
+    var coloni = casa + fuori - Math.max(0, robot - tizzone);
+    var letti = (m.alloggio || 0) * E.alloggio.letti[n - 1], rap = letti / coloni;
+    if (n >= 4 && (rap < 0.85 || rap > 1.3)) fuoriRegola++;
+    console.log('   ' + String(n).padStart(4) + String(casa).padStart(13) + String(fuori).padStart(15) + String(robot).padStart(9) + String(coloni).padStart(16) + String(letti).padStart(12) + n2(rap).padStart(12) +
+      (n >= 4 && (rap < 0.85 || rap > 1.3) ? '   FUORI' : ''));
+  }
+  console.log('\n   Ultima colonna: 1.00 = un letto per ogni posto di lavoro. ' + (fuoriRegola ? fuoriRegola + ' livelli FUORI dalla regola (tra 0.85 e 1.30).' : 'Tutti i livelli dal 4 in su stanno tra 0.85 e 1.30.'));
+})();

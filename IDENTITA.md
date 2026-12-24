@@ -39,6 +39,7 @@ Sono le regole che non si toccano. Vengono prima della grafica.
   linee oblique senza colori nuovi (`rifinisci` in `js/render.js`). Da vicino i numeri crescono meno del disegno.
 - **16 colori in tutto**, scritti in un solo file (`js/palette.js`). Nessun altro colore, né nella scena né nei menu.
 - **Vietati**: sfumature, bagliori, ombre morbide, trasparenze, effetto vetro, angoli arrotondati, riflessi di lente.
+  **Una sola eccezione, voluta:** nella schermata iniziale il gioco che si vede dietro è sfocato, per far risaltare titolo e tasti.
 - Dove servirebbe una trasparenza si usano i **puntini**: un "retino" a scacchi dietro le finestre,
   un fascio di luce fatto di pixel sempre più radi.
 - **Nessuna immagine esterna**: ogni disegno è scritto nel codice, lettera per lettera (`js/sprites.js`).
@@ -102,6 +103,11 @@ Niente di più: lo sfondo non deve mai rubare l'occhio.
 - **Un obiettivo alla volta**, in una striscia che si apre e si chiude dal tasto col taccuino.
 - **I costi** sono sempre iconcine con il numero; diventa rosso quello che manca.
 - **Zoom** a tre passi (×1, ×2, ×3), col tasto con la lente o con due dita; da vicino non sgrana.
+- **La schermata iniziale**: il nome del gioco enorme, giallo con l'ombra arancio e scura, che "respira" piano;
+  sotto un tastone "Gioca", poi "Opzioni" e due quadratini per musica e suoni; in basso a sinistra la versione.
+  Dietro, il gioco stesso, sfocato, con la vista che gira lenta. "Gioca" porta alla scelta tra tre mondi.
+- **Un elenco per i tanti**: quando ci sono più edifici uguali, un tasto "Elenco" li mostra tutti in una pagina,
+  per migliorarli e gestirli senza toccarli uno per uno.
 
 ### Regole per i tocchi (imparate su iPhone, valgono sempre)
 
@@ -137,6 +143,8 @@ Niente di più: lo sfondo non deve mai rubare l'occhio.
 
 - Il giro è sempre: **raccogli → costruisci → migliora → automatizza → espanditi**.
 - All'inizio si fa tutto a mano; andando avanti **le cose vecchie vanno da sole** e ci si occupa di quelle nuove.
+- **Pochi edifici, grandi**: meglio una cosa per funzione che diventa sempre più forte, che dieci uguali da ritoccare.
+  **La ricerca è la leva principale** per andare più veloci.
 - Un **edificio centrale** con i livelli (in Zars il Nucleo) decide cosa si sblocca. I livelli vanno **a blocchi di 10**,
   e ogni blocco chiede qualcosa che si trova solo più lontano del precedente.
 - **Un centro e le sue miniere**: la base resta una, i posti nuovi la riforniscono.
@@ -154,14 +162,17 @@ Niente di più: lo sfondo non deve mai rubare l'occhio.
 - **Il salvataggio ha un numero di versione**: quando il gioco cambia, le partite vecchie si aggiornano da sole
   e se ne tiene una copia. Il codice da esportare comincia con una sigla (`ZARS1:`).
 - **Gli obiettivi hanno un nome interno che non cambia mai**, così se ne possono aggiungere in mezzo senza rompere le partite.
-- I file hanno un numerino (`?v=24`) che si alza a ogni versione, così il telefono non tiene quelli vecchi.
+- I file hanno un numerino (`?v=29`) che si alza a ogni versione, così il telefono non tiene quelli vecchi.
 - Si pubblica con GitHub Pages dal ramo `main`.
 
 ## 9. Come si lavora (il metodo)
 
 - **Un giocatore automatico** (`tools/bot.js`) gioca la partita intera in pochi secondi e dice: quanto dura,
   qual è l'attesa più lunga, cosa resta ammucchiato, se qualcuno resta senza cibo.
-- **Regole di durata scritte**: per Zars, 8–10 ore fino all'ultimo livello e nessuna attesa sopra i 4 minuti.
+- **Regole di durata scritte**: per Zars, almeno 8–10 ore fino all'ultimo livello (è un minimo) e nessuna attesa sopra i 4 minuti.
+- **Dieci stili di gioco** (`tools/stili.js`): lo stesso giocatore automatico con abitudini diverse (chi porta tutto al massimo,
+  chi corre, chi trascura il cibo...). Dice cosa è inutile, cosa si ammucchia e cosa manca: è così che si trovano gli squilibri.
+- **Quando le regole cambiano, le partite vecchie si adeguano da sole**, ridando al giocatore quello che aveva speso.
 - **Un numero alla volta**: si cambia una cosa, si rilancia il giocatore automatico, si dice prima/dopo.
   Lui cambia strada per un niente, quindi si guarda la direzione e lo si fa giocare in più modi.
 - **Le tabelle dei rapporti** (`tools/rapporti.js`): quello che esce da una macchina è quello che mangia la successiva.
@@ -187,7 +198,8 @@ Niente di più: lo sfondo non deve mai rubare l'occhio.
 | `js/state.js` | salva, carica, esporta, importa, aggiornamento delle partite vecchie |
 | `css/style.css` | barra, riquadri, tasti con lo scalino, pannello, finestre, messaggi |
 | `fonts/` | il font e la sua licenza |
-| `tools/` | lo scheletro del giocatore automatico e delle prove |
+| `js/titolo.js` | la schermata iniziale con i mondi |
+| `tools/` | lo scheletro del giocatore automatico (con gli stili) e delle prove |
 
 **È solo di Zars e non si copia** in un altro gioco: i nomi (Zars, Briciola, Casa, Scheggia, Brina, Tizzone),
 il Nucleo e il Faro, la storia della Cintura, i disegni degli edifici, la colonna sonora `audio/zars-tema.mp3`.

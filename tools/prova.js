@@ -41,6 +41,10 @@ function centro(page, x, y) {
 }
 async function tocca(page, x, y) { const p = await centro(page, x, y); await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(450); }
 const stato = (page, f) => page.evaluate(f);
+// le partite di prima della 1.2 si aprono con l'avviso "Il gioco è cambiato": lo chiude, se c'è
+async function chiudiAvviso(page) {
+  if (await page.locator('#modal:not(.hidden) [data-m="chiudi"]').count()) { await page.locator('#modal [data-m="chiudi"]').tap(); await page.waitForTimeout(300); }
+}
 
 (async () => {
   const browser = await chromium.launch();
@@ -248,7 +252,7 @@ const stato = (page, f) => page.evaluate(f);
   await page.locator('[data-m="carica"]').tap();
   await page.waitForTimeout(900);
   const vecchia = await stato(page, () => ({ v: ZARS.state.v, h: ZARS.Game.A().h, e: ZARS.Game.A().edifici.length, m: Object.keys(ZARS.state.fatte).length, pop: ZARS.Game.A().pop }));
-  controlla('si apre, tiene scavi ed edifici, e sotto c\'è la roccia nuova', vecchia.v === 3 && vecchia.h === 17 && vecchia.e === 6 && vecchia.m === 11, JSON.stringify(vecchia));
+  controlla('si apre, tiene scavi ed edifici, e sotto c\'è la roccia nuova', vecchia.v === 4 && vecchia.h === 17 && vecchia.e === 6 && vecchia.m === 11, JSON.stringify(vecchia));
 
   console.log('\nLe cose nuove (preparo una base più avanti, poi uso i tasti veri)');
   const libera = await stato(page, () => {
@@ -347,7 +351,14 @@ const stato = (page, f) => page.evaluate(f);
   await page.locator('[data-m="carica"]').tap();
   await page.waitForTimeout(1000);
   const v2 = await stato(page, () => ({ v: ZARS.state.v, fatte: Object.keys(ZARS.state.fatte).length, prossimo: ZARS.Game.missione().m.id, nucleo: ZARS.Game.livelloNucleo() }));
-  controlla('la partita vecchia si apre e i 37 obiettivi fatti restano fatti', v2.v === 3 && v2.fatte === 37 && v2.nucleo === 6, JSON.stringify(v2));
+  controlla('la partita vecchia si apre e i 37 obiettivi fatti restano fatti', v2.v === 4 && v2.fatte === 37 && v2.nucleo === 6, JSON.stringify(v2));
+  const avviso = await page.locator('#modal .carta').innerText();
+  controlla('è stata adeguata al gioco con meno edifici, e il gioco lo spiega: cosa ha smontato e cosa è tornato indietro', avviso.includes('Il gioco è cambiato') && avviso.includes('Alloggi') && avviso.includes('in meno') && avviso.includes('tornato indietro'), avviso.replace(/\n+/g, ' | ').slice(0, 200));
+  await page.locator('[data-m="chiudi"]').tap();
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.waitForTimeout(900);
+  controlla('l\'avviso si vede una volta sola', await stato(page, () => document.getElementById('modal').classList.contains('hidden')));
   controlla('il prossimo obiettivo è il primo viaggio', v2.prossimo === 'rotta');
   controlla('con la navicella c\'è il tasto della Mappa', await page.locator('#btnMap:not(.hidden)').count() === 1);
   await page.locator('#res [data-r="ferroGrezzo"]').tap();
@@ -459,7 +470,7 @@ const stato = (page, f) => page.evaluate(f);
   await page.reload();
   await page.waitForTimeout(900);
   const riletto = await stato(page, () => ({ v: ZARS.state.v, nave: ZARS.state.volo.dove, sq: ZARS.state.asteroidi.scheggia.squadra, ed: ZARS.state.asteroidi.scheggia.edifici.length, portati: ZARS.state.stat.portati }));
-  controlla('dopo aver ricaricato la pagina la Cintura è ancora lì', riletto.v === 3 && riletto.nave === 'scheggia' && riletto.sq === 2 && riletto.ed === 2 && riletto.portati === dopoRazzi.portati, JSON.stringify(riletto));
+  controlla('dopo aver ricaricato la pagina la Cintura è ancora lì', riletto.v === 4 && riletto.nave === 'scheggia' && riletto.sq === 2 && riletto.ed === 2 && riletto.portati === dopoRazzi.portati, JSON.stringify(riletto));
   controlla('nessun errore', errori.length === 0, errori.join(' | '));
   await ctx.close();
 
@@ -483,6 +494,7 @@ const stato = (page, f) => page.evaluate(f);
   await page.evaluate(c => { const st = ZARS.State.leggiCodice(c); ZARS.state = st; ZARS.State.salva(); ZARS.State.bloccato = true; }, fs.readFileSync(path.join(__dirname, 'salvataggio-v2.txt'), 'utf8').trim());
   await page.reload();
   await page.waitForTimeout(900);
+  await chiudiAvviso(page);
   // il colore di un pixel della scena, in un punto dato in pixel "di gioco" dentro una cella
   const pixel = (cx, cy, dx, dy) => page.evaluate(([cx, cy, dx, dy]) => {
     const v = ZARS.view, cv = document.getElementById('scene'), k = Math.round(v.cs * Math.min(window.devicePixelRatio || 1, 3) / 16);
@@ -637,6 +649,7 @@ const stato = (page, f) => page.evaluate(f);
   await page.evaluate(c => { const st = ZARS.State.leggiCodice(c); ZARS.state = st; ZARS.State.salva(); ZARS.State.bloccato = true; }, fs.readFileSync(path.join(__dirname, 'salvataggio-v2.txt'), 'utf8').trim());
   await page.reload();
   await page.waitForTimeout(900);
+  await chiudiAvviso(page);
   const fond = await stato(page, () => { const a = ZARS.Game.casa(), l = a.edifici.filter(e => e.t === 'fonderia'); ZARS.Render.mostra(l[0].x, l[0].y); return { x: l[0].x, y: l[0].y, n: l.length, w: l.map(e => e.w || 0), id: l.map(e => e.id) }; });
   await page.waitForTimeout(500);
   await tocca(page, fond.x, fond.y);
@@ -731,7 +744,8 @@ const stato = (page, f) => page.evaluate(f);
   await page.locator('#titolo [data-t="entra"][data-n="1"]').tap();
   await page.waitForTimeout(900);
   const agg = await stato(page, () => ({ v: ZARS.state.v, nucleo: ZARS.Game.livelloNucleo(), copia: localStorage.getItem('zars-salvataggio-v2'), finestra: !document.getElementById('modal').classList.contains('hidden'), mondo: ZARS.State.mondo() }));
-  controlla('la partita vecchia si apre da sola nel gioco nuovo (Mondo 1)', agg.v === 3 && agg.nucleo === 6 && !agg.finestra && agg.mondo === 1, JSON.stringify({ v: agg.v, nucleo: agg.nucleo }));
+  controlla('la partita vecchia si apre da sola nel gioco nuovo (Mondo 1), con l\'avviso di cosa è cambiato', agg.v === 4 && agg.nucleo === 6 && agg.finestra && agg.mondo === 1, JSON.stringify({ v: agg.v, nucleo: agg.nucleo }));
+  await chiudiAvviso(page);
   controlla('e ne resta una copia com\'era, per sicurezza', agg.copia === formaV2);
   await page.evaluate(() => ZARS.State.salva());
   // ricominciare un mondo da capo non tocca gli altri, e si rientra subito

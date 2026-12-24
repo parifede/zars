@@ -11,7 +11,7 @@
   var mondo = 1;              // quello che si sta giocando (o l'ultimo giocato)
   function chiave(n) { return (n || mondo) > 1 ? BASE + '-' + (n || mondo) : BASE; }
   S.mondi = MONDI;
-  var VERSIONE = 3;           // si alza quando cambia la forma del salvataggio
+  var VERSIONE = 4;           // si alza quando cambia la forma del salvataggio (o le regole chiedono di adeguare le partite)
   var PREFISSO = 'ZARS1:';
   S.bloccato = false;         // true mentre si ricomincia da capo (non salvare!)
 
@@ -85,6 +85,17 @@
     st.v = 3;
   }
 
+  /* v3 -> v4 (versione 1.2): meno edifici, più grandi. Quelli di troppo vengono smontati, e torna indietro
+     tutto quello che erano costati; al primo avvio il gioco lo racconta (st.adeguata).                     */
+  function daV3aV4(st) {
+    st.v = 4;
+    if (!Z.Game || !Z.Game.adegua) return;
+    var prima = Z.state;
+    Z.state = st;
+    try { var e = Z.Game.adegua(); if (e.quanti) st.adeguata = e; } catch (err) { /* la partita si apre lo stesso */ }
+    Z.state = prima;
+  }
+
   /* Porta un salvataggio vecchio alla forma attuale */
   function aggiorna(st) {
     if (!st || typeof st !== 'object') return null;
@@ -92,7 +103,8 @@
     if (!st.asteroidi || !st.asteroidi.casa || !st.asteroidi.casa.celle) return null;
     if (st.v < 2) daV1aV2(st);
     if (st.v < 3) daV2aV3(st);
-    // (qui arriveranno i prossimi passaggi: v3 -> v4 ...)
+    var daAdeguare = st.v < 4;
+    // (qui arriveranno i prossimi passaggi: v4 -> v5 ...)
     if (!st.scoperte) st.scoperte = {};
     if (!st.tot) st.tot = {};
     if (!st.stat) st.stat = { scavate: 0 };
@@ -113,6 +125,7 @@
     }
     if (!st.asteroidi[st.qui]) st.qui = 'casa';
     if (!st.asteroidi[st.volo.dove] && !st.volo.verso) st.volo.dove = 'casa';
+    if (daAdeguare) daV3aV4(st);        // per ultimo: usa le regole del gioco, e la partita deve essere già in ordine
     st.v = VERSIONE;
     return st;
   }

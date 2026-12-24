@@ -405,7 +405,9 @@
     return '<div class="riga">' + ic('colono', 'grande' + (w ? '' : ' spento')) + '<div class="rtesto"><b>Al lavoro qui: ' + w + ' su ' + posti + '</b><small>' +
       (w > 1 ? 'In ' + w + ' vanno ' + w + ' volte più in fretta.' : 'Ogni lavoratore in più = più velocità.') + ' ' + liberi + '</small></div>' +
       '<div class="passi"><button class="btn sec' + (w <= 0 ? ' off' : '') + '" data-act="togli">−</button>' +
-      '<button class="btn' + (w >= posti || lib <= 0 ? ' off' : '') + '" data-act="assegna">+</button></div></div>';
+      '<button class="btn' + (w >= posti || lib <= 0 ? ' off' : '') + '" data-act="assegna">+</button></div></div>' +
+      (posti >= 4 ? '<div class="due-tasti stretti">' + bottone('Nessuno', 'togli-tutti', { classe: 'sec sottile', spento: w <= 0 }) +
+        bottone('Tutti quelli che ci stanno', 'assegna-tutti', { classe: 'sec sottile', spento: w >= posti || lib <= 0 }) + '</div>' : '');
   }
 
   function rigaMigliora(a, b, def) {
@@ -945,6 +947,8 @@
       case 'migliora': r = G.migliora(b); break;
       case 'assegna': r = G.assegna(b, true); break;
       case 'togli': r = G.assegna(b, false); break;
+      case 'assegna-tutti': r = G.assegnaTutti(b, true); break;
+      case 'togli-tutti': r = G.assegnaTutti(b, false); break;
       case 'coltura': r = G.scegliColtura(b, d.id); break;
       case 'raccogli': r = G.raccogli(b); break;
       case 'ricetta': r = G.scegliRicetta(b, d.id); break;
@@ -1105,6 +1109,8 @@
       '<li><b>Costruisci</b>: tocca un posto libero in superficie (il segno +) o una stanza scavata.</li>' +
       '<li><b>Coloni</b>: arrivano se ci sono letti e cibo. Assegnali agli edifici e lavorano da soli.</li>' +
       '<li><b>Nucleo</b>: fallo salire di livello per sbloccare cose nuove e andare più veloce. Fino al 10 basta Casa; dall\'11 al 20 servono oro e celle di energia, che si trovano solo sugli altri asteroidi.</li>' +
+      '<li><b>Ricerche</b>: sono quello che rende di più. Ogni livello fa andare più forte tutte le Fonderie, o le Officine, o le Trivelle, o i razzetti. Servono i Dati del Laboratorio, e un Laboratorio abbastanza alto.</li>' +
+      '<li><b>Pochi edifici, grandi</b>: c\'è una Fonderia per ogni cosa da fondere e un\'Officina per ogni cosa da montare. Salendo di livello ci stanno più lavoratori. I letti sono più o meno quanti i posti di lavoro: ogni colono conta.</li>' +
       '<li><b>Il Faro di Zars</b>: col Nucleo al livello 20 si costruisce, un pezzo alla volta, dal pannello del Nucleo. Quando si accende hai finito il gioco, e puoi continuare a giocare.</li>' +
       '<li><b>Mappa</b> (il tasto col pianeta, quando hai la navicella): la navicella porta Briciola sugli altri asteroidi. Lì si scava roccia più dura e tutto finisce nella stiva; tornando a Casa si scarica da solo.</li>' +
       '<li><b>Moli e razzetti</b>: un Molo a Casa e uno su un altro asteroide, e i razzetti portano a Casa da soli quello che estraggono le Trivelle di laggiù. Dal Molo lontano mandi i lavoratori in trasferta.</li>' +
@@ -1121,6 +1127,21 @@
       '<li><b>Mondi</b>: hai tre partite separate. Dal menu, "Schermata iniziale" salva e ti riporta alla scelta del mondo.</li>' +
       '<li><b>Suoni e musica</b>: dal menu scegli il volume di ognuno (bassi, medi, alti) o li spegni. Su iPhone, col telefono in silenzioso tace tutto.</li></ul>' +
       '<button class="btn largo" data-m="chiudi">Ho capito</button>');
+  }
+
+  /* una partita di prima della 1.2 è stata adeguata: si dice una volta cosa è cambiato e cosa è tornato indietro */
+  function apriAdeguata() {
+    var e = Z.state.adeguata, righe = [], t, r, reso = '';
+    delete Z.state.adeguata;
+    for (t in e.tolti) righe.push('<li><b>' + (PLURALE[t] || t) + '</b>: ' + e.tolti[t] + ' in meno</li>');
+    for (r in e.reso) if (C.risorse[r]) reso += '<span class="c">' + ic(r) + Z.corto(e.reso[r]) + '</span> ';
+    finestra('<h2>Il gioco è cambiato</h2>' +
+      '<p>Ora ci sono <b>meno edifici, ma più grandi</b>: una Fonderia per ogni cosa da fondere, più posti di lavoro in ognuna, Alloggi con più letti, Magazzini più capienti. E le <b>ricerche</b> contano il doppio.</p>' +
+      '<p>Nel tuo mondo ho smontato gli edifici di troppo (i più bassi di livello):</p><ul class="elenco">' + righe.join('') + '</ul>' +
+      (reso ? '<p>Ti è tornato indietro tutto quello che erano costati:</p><p class="costo">' + reso + '</p>' : '') +
+      '<p class="nota">Guarda dove mettere i lavoratori: ogni Fonderia ora ne può avere di più. Dal pannello di un edificio, "Elenco" te li mostra tutti insieme.</p>' +
+      '<button class="btn largo" data-m="chiudi">Ho capito</button>');
+    Z.State.salva();
   }
 
   function apriIntro() {
@@ -1492,6 +1513,7 @@
     barraRisorse(); barraMissione(); misura();
     Z.Render.layout();
     if (nuovaPartita) apriIntro();
+    else if (Z.state.adeguata) apriAdeguata();
   };
 
   /* chiamata a ogni fotogramma */
