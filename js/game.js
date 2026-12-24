@@ -699,6 +699,41 @@
   };
 
   /* ------------------------------------------------------------
+     IL FARO DI ZARS: l'ultimo progetto, un pezzo alla volta
+     ------------------------------------------------------------ */
+  /* { fatte, cant, prossima (il pezzo che viene dopo, o null), acceso, chiuso (manca ancora il Nucleo) } */
+  G.faro = function () {
+    var f = Z.state.faro, t = C.faro.tappe;
+    return {
+      fatte: f.fatte, cant: f.cant, tappe: t.length,
+      prossima: f.fatte < t.length ? t[f.fatte] : null,
+      acceso: f.fatte >= t.length,
+      chiuso: G.livelloNucleo() < C.faro.nucleo
+    };
+  };
+  G.costruisciFaro = function () {
+    var a = G.casa(), f = G.faro();
+    if (f.chiuso) return { ok: false, perche: 'nucleo', livello: C.faro.nucleo };
+    if (!f.prossima) return { ok: false, perche: 'massimo' };
+    if (f.cant) return { ok: false, perche: 'niente' };
+    if (!G.ha(a, f.prossima.costo)) return nonBasta(a, f.prossima.costo);
+    paga(a, f.prossima.costo);
+    Z.state.faro.cant = { t: 0, tot: G.tempoCantiere(f.prossima.tempo) };
+    return { ok: true };
+  };
+  function passoFaro(dt) {
+    var st = Z.state, f = st.faro;
+    if (!f.cant) return;
+    f.cant.t += dt;
+    if (f.cant.t < f.cant.tot) return;
+    f.cant = null;
+    f.fatte++;
+    var acceso = f.fatte >= C.faro.tappe.length;
+    if (acceso && st.fine == null) st.fine = st.tempo;
+    Z.emit('faro', { tappa: f.fatte, acceso: acceso });
+  }
+
+  /* ------------------------------------------------------------
      OBIETTIVI
      ------------------------------------------------------------ */
   G.missione = function () {
@@ -730,6 +765,7 @@
       case 'nucleo': ora = G.livelloNucleo(); break;
       case 'nave': ora = st.nave ? 1 : 0; break;
       case 'ricerche': ora = G.totaleRicerche(); break;
+      case 'faro': ora = st.faro.fatte; break;
     }
     var fatto = ora >= m.n;
     return { m: m, ora: Math.min(Math.floor(ora), m.n), n: m.n, fatto: fatto, indice: fatteFin, totale: C.missioni.length };
@@ -890,6 +926,7 @@
     var st = Z.state;
     st.tempo += dt;
     passoVolo(dt);
+    passoFaro(dt);
     for (var id in st.asteroidi) passo(st.asteroidi[id], dt);
   };
 

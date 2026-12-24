@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '0.17',
+    versione: '1.0',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -575,6 +575,25 @@
                            { dati: 3300, oro: 150, zarsite: 160 }, { dati: 7250, oro: 290, zarsite: 260 }, { dati: 16000, oro: 540, celle: 90, zarsite: 410 }, { dati: 35100, oro: 1050, celle: 170, zarsite: 660 }, { dati: 77300, oro: 1950, celle: 320, zarsite: 1050 }] }
     },
 
+    /* ---------------- IL FARO DI ZARS (l'ultimo progetto: si costruisce dal Nucleo) ----------------
+       Cinque pezzi, uno alla volta. Quando si accende la partita è "finita": si vede il finale
+       e poi si può continuare a giocare quanto si vuole.                                         */
+    faro: {
+      nucleo: 20,              // serve il Nucleo a questo livello
+      tappe: [
+        { nome: 'Il basamento', testo: 'Un anello di acciaio e titanio in cima al Nucleo: deve reggere tutto il resto.',
+          costo: { regolite: 60000, acciaio: 9000, titanio: 6000 }, tempo: 60 },
+        { nome: 'La torre', testo: 'A strisce bianche e rosse, come i fari di una volta.',
+          costo: { acciaio: 9000, titanio: 8000, componenti: 6000, vetro: 5000 }, tempo: 90 },
+        { nome: 'La lanterna', testo: 'Una stanza di vetro in cima alla torre, con il tetto d\'oro.',
+          costo: { vetro: 12000, oro: 3000, circuiti: 5000 }, tempo: 90 },
+        { nome: 'Il cuore', testo: 'Un cristallo di zarsite grande come una stanza, dentro la lanterna.',
+          costo: { zarsite: 3500, celle: 1500, oro: 2500 }, tempo: 120 },
+        { nome: 'L\'accensione', testo: 'Tutta la colonia in piazza, una festa come si deve, e poi... luce!',
+          costo: { dati: 60000, celle: 1200, cibo: 60000 }, tempo: 120 }
+      ]
+    },
+
     /* ---------------- NAVICELLA (si costruisce nell'Hangar) ---------------- */
     navicella: {
       costo: { ferro: 30, rame: 20, vetro: 15, componenti: 20, zarsite: 8, cibo: 80 },
@@ -886,7 +905,19 @@
       { id: 'c6', titolo: 'Un letto per tutti', testo: 'Porta un Alloggio al livello 16.',
         tipo: 'edificio', edificio: 'alloggio', livello: 16, n: 1, premio: { cibo: 20000 } },
       { id: 'b18', titolo: 'Il Nucleo d\'oro', testo: 'Porta il Nucleo al livello 20: la cima del secondo blocco.',
-        tipo: 'nucleo', n: 20, premio: { zarsite: 2000 } }
+        tipo: 'nucleo', n: 20, premio: { zarsite: 2000 } },
+
+      /* --- il finale: il Faro di Zars --- */
+      { id: 'f1', titolo: 'Una luce per la Cintura', testo: 'Tocca il Nucleo: c\'è un progetto nuovo, il Faro di Zars. Comincia dal basamento.',
+        tipo: 'faro', n: 1, premio: { acciaio: 3000 } },
+      { id: 'f2', titolo: 'Bianca e rossa', testo: 'Tira su la torre del Faro.',
+        tipo: 'faro', n: 2, premio: { vetro: 4000 } },
+      { id: 'f3', titolo: 'Una stanza di vetro', testo: 'Costruisci la lanterna in cima alla torre.',
+        tipo: 'faro', n: 3, premio: { oro: 1000 } },
+      { id: 'f4', titolo: 'Il cuore viola', testo: 'Metti nella lanterna il cristallo di zarsite.',
+        tipo: 'faro', n: 4, premio: { cibo: 20000 } },
+      { id: 'faro', titolo: 'Luce!', testo: 'Accendi il Faro di Zars. Da tutta la Cintura si vedrà che qui c\'è casa.',
+        tipo: 'faro', n: 5, premio: { zarsite: 5000 } }
     ]
   };
 

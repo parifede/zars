@@ -142,11 +142,52 @@
     '...0d4dddddd0...',
     '...0dddddddd0...'
   ]);
+  /* il cupolino senza l'antenna: quando c'è il Faro, ci va sopra lui */
+  def('nucleo-cupolino', [
+    '.....000000.....',
+    '....0d4dddd0....',
+    '...0d4dddddd0...',
+    '...0dddddddd0...'
+  ]);
+  /* IL FARO DI ZARS, un pezzo sopra l'altro: basamento, torre a strisce, lanterna col tetto d'oro.
+     Il cuore di zarsite e la luce che gira li disegna js/render.js dentro il vetro della lanterna. */
+  def('faro-base', [
+    '....00000000....',
+    '....03434340....',
+    '....00000000....'
+  ]);
+  def('faro-torre', [
+    '.....000000.....',
+    '.....044430.....',
+    '.....0aaa70.....',
+    '.....044430.....',
+    '.....0aaa70.....',
+    '.....044430.....',
+    '.....0aaa70.....'
+  ]);
+  def('faro-lanterna', [
+    '.......99.......',
+    '......0000......',
+    '.....099980.....',
+    '....00000000....',
+    '.....0dddd0.....',
+    '.....0dddd0.....',
+    '.....0dddd0.....',
+    '....00000000....'
+  ]);
   def('parabola', [
     '3....',
     '33...',
     '.338.',
     '.33..',
+    '..3..',
+    '..3..'
+  ]);
+  def('parabola-sx', [
+    '....3',
+    '...33',
+    '.833.',
+    '..33.',
     '..3..',
     '..3..'
   ]);
@@ -548,11 +589,11 @@
     '!': ['.4.', '.4.', '.4.', '...', '.4.']
   };
   /* Scrive un numero in pixel (con il bordino scuro). Ritorna la larghezza. */
-  S.scrivi = function (ctx, testo, x, y, colore) {
+  S.scrivi = function (ctx, testo, x, y, colore, senzaBordo) {
     var i, r, q, g;
     testo = String(testo);
     ctx.fillStyle = Z.PAL.notte;
-    for (i = 0; i < testo.length; i++) {
+    for (i = 0; i < testo.length && !senzaBordo; i++) {
       g = CIFRE[testo.charAt(i)]; if (!g) continue;
       for (r = 0; r < 5; r++) for (q = 0; q < 3; q++) if (g[r].charAt(q) !== '.') ctx.fillRect(x + i * 4 + q - 1, y + r - 1, 3, 3);
     }
@@ -756,6 +797,37 @@
     '44444444',
     '41114444',
     '.444444.'
+  ]);
+  /* la lente dello zoom: col più (avvicina) e col meno (torna lontano) */
+  def('i-lente-piu', [
+    '.3333...',
+    '3.4..3..',
+    '3444.3..',
+    '3.4..3..',
+    '.3333...',
+    '....333.',
+    '.....333',
+    '......33'
+  ]);
+  def('i-lente-meno', [
+    '.3333...',
+    '3....3..',
+    '3444.3..',
+    '3....3..',
+    '.3333...',
+    '....333.',
+    '.....333',
+    '......33'
+  ]);
+  def('i-faro', [
+    '9..99..9',
+    '.90dd09.',
+    '..0990..',
+    '..0440..',
+    '..0aa0..',
+    '..0440..',
+    '.03aa30.',
+    '.000000.'
   ]);
   def('i-trapano', [
     '88......',

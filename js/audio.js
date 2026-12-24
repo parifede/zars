@@ -142,6 +142,12 @@
     no:         function (t) { nota(45, t, 0.13, 0.14, 'square', 41); },
     ricerca:    function (t) { scala([81, 85, 88, 93], t, 0.06, 0.12, 0.10, 'triangle'); },
     trapano:    function (t) { nota(57, t, 0.28, 0.11, 'sawtooth', 81); scala([76, 83], t + 0.3, 0.07, 0.12, 0.11); },
+    faro:       function (t) { nota(48, t, 0.12, 0.2, 'triangle', 43); scala([67, 72, 76], t + 0.05, 0.09, 0.18, 0.12, 'triangle'); },   // un pezzo del Faro è fatto
+    finale:     function (t) {                                                               // il Faro si accende: fanfara in do maggiore, come il tema
+      scala([60, 64, 67, 72, 76, 79], t, 0.12, 0.2, 0.12);
+      nota(72, t + 0.78, 0.9, 0.11); nota(76, t + 0.78, 0.9, 0.10, 'triangle'); nota(79, t + 0.78, 0.9, 0.10, 'triangle'); nota(84, t + 0.78, 0.9, 0.08, 'triangle');
+      scala([84, 88, 91, 96], t + 1.25, 0.07, 0.14, 0.07);
+    },
     nave:       function (t) { nota(45, t, 0.7, 0.14, 'sawtooth', 81); fruscio(t, 0.7, 0.26, 700, 0.6); scala([72, 76, 79, 84], t + 0.7, 0.09, 0.2, 0.13); }
   };
   var PAUSA = { rompi: 120, tocco: 40, prendi: 60, raccolto: 90 };      // millisecondi minimi tra due suoni uguali

@@ -3,15 +3,17 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 24 dicembre 2026
-**Dove si gioca:** https://parifede.github.io/zars/ — un posto solo. Il 24/12 hai detto di **spostare la prova
-sulla versione ufficiale**: dalla **0.17** il gioco vero è l'ultima versione (Cintura, Nucleo fino al 20, quadri
-"quanto entra, quanto esce"). La vecchia cartella `prova/` ora rimanda soltanto al gioco vero.
-- La tua partita vecchia (0.11) si apre da sola nel gioco nuovo; una copia com'era resta nel browser.
-- Se in quel browser c'è anche la partita giocata nella prova, il gioco chiede una volta con quale continui;
-  nel menu resta il tasto "Porta qui la partita della prova".
-**Siamo qui:** si sta **chiudendo il gioco** (finale, rifiniture, bilanciamento) per poi passare ad altro.
-Il "carattere" di Zars, da riusare nei prossimi giochi, sta in `IDENTITA.md`.
-L'elenco delle versioni, con cosa cambia e come è stata provata ognuna, è in `VERSIONI.md`.
+**Dove si gioca:** https://parifede.github.io/zars/ — un posto solo, versione **1.0**.
+**Siamo qui: il gioco è finito.** Ha un inizio, 92 obiettivi, un finale vero (il **Faro di Zars**) e dopo il finale
+si continua a giocare. Il 24/12 hai chiesto di spostare la prova sulla versione ufficiale, di migliorare e chiudere
+il gioco, e di mettere da parte il suo "carattere" per i giochi che verranno.
+- **Il carattere di Zars** (pixel, colori, interfaccia, parole, suoni, metodo) è in `IDENTITA.md`.
+- **L'elenco delle versioni**, con cosa cambia e come è stata provata ognuna, è in `VERSIONI.md`.
+- **Resta una cosa sola, e la puoi fare solo tu:** giocarlo su un telefono vero. Le novità della 1.0 (Faro e
+  finale, zoom, targhette del livello, messaggi in basso) sono state provate solo col giocatore automatico e con
+  le prove nel browser; e dall'inizio alla fine, dalla 0.16 in poi, non l'ha ancora giocato nessuno.
+- La tua partita vecchia (0.11) si apre da sola; una copia com'era resta nel browser. Se in quel browser c'è anche
+  la partita giocata nella vecchia versione di prova, il gioco chiede una volta con quale continui.
 
 ---
 
@@ -38,6 +40,32 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Tema, mondo, nomi e personaggi originali (le meccaniche si possono prendere da altri giochi).
 
 ## 3. Cosa è fatto
+
+**Il gioco com'è adesso (versione 1.0)**
+- **Quattro asteroidi**: Casa (il centro, con tutti i macchinari) e tre miniere che la riforniscono: Scheggia
+  (ferro), Brina (ghiaccio, silicio, titanio, aurite), Tizzone (rame, aurite, tizzonite; ci lavorano solo i robot).
+- **20 risorse**, **12 edifici** fino al **livello 20**, **Nucleo dall'1 al 20** in due blocchi: fino al 10 basta
+  Casa, dall'11 al 20 servono oro e celle di energia, che vengono dagli altri asteroidi.
+- **Scavo** col robot Briciola e trapani dal Mk1 al Mk7; **navicella** con la stiva per i primi viaggi; poi
+  **Moli e razzetti** che portano tutto a Casa da soli, e **lavoratori in trasferta**.
+- **9 colture**, **9 ricette**, **9 ricerche** (sette fino al livello 10), coloni e robot.
+- **92 obiettivi** con premio. Gli ultimi cinque sono i pezzi del **Faro di Zars**.
+- **Il finale**: col Nucleo al 20, dal suo pannello si costruisce il Faro un pezzo alla volta (basamento, torre,
+  lanterna, cuore di zarsite, accensione). Si vede crescere sopra il Nucleo; acceso, il fascio di luce gira,
+  si vede sulla Mappa e come stella dagli altri asteroidi. Si apre il finale con i numeri della partita.
+  Poi si continua a giocare. Nel menu, "La tua colonia" mostra quei numeri in ogni momento.
+- **"Quanto entra, quanto esce"**: toccando una risorsa in alto si vede chi la produce, chi la consuma e perché è ferma.
+- **Zoom** in tre passi (tasto con la lente, due dita, Ctrl+rotella, tasti + e −): da vicino gli edifici si
+  riconoscono e si toccano meglio.
+- **Il livello di ogni edificio è una targhetta** col numero: blu = si può migliorare, verde = è al massimo che
+  il Nucleo permette adesso. (Prima erano tacche e numeri gialli, che si confondevano con le luci.)
+- La barra in alto ha uno sfondo pieno; i messaggi stanno in basso quando il pannello è chiuso, così non coprono
+  il Nucleo e le cupole.
+- **Misure della 1.0** (giocatore automatico, cinque modi di giocare un po' diversi): Nucleo 20 tra **8h05 e 9h34**,
+  Faro acceso tra **8h42 e 9h50**, attesa più lunga tra un acquisto e l'altro **3:46**, mai senza cibo,
+  ammucchiato oltre il 15% del tempo solo il cibo (22–27%).
+
+*Da qui in giù c'è la storia: come ci si è arrivati, una fase alla volta (la più vecchia è questa qui sotto).*
 
 **Il gioco (versione 0.10)**
 - Asteroide "Casa" a griglia: 9 colonne, fino a 16 righe, **5 strati**: Crosta, Mantello, Profondo, Abisso, Cuore.
@@ -252,27 +280,26 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - `node tools/prova.js`: browser vero col "dito" — scavo, costruzione, raccolto, salvataggio e ricarica,
   esporta/importa, partita vecchia, laboratorio e ricerche, più lavoratori, verticale/orizzontale/PC, zero errori.
 
-## 4. Cosa manca (in ordine)
+## 4. Cosa manca
 
-1. **Provare la versione in `prova/`** sul telefono e dire cosa va e cosa no. Quando è buona, prende il posto
-   del gioco vero su `main` (e la cartella `prova/` resta per le versioni dopo).
-2. **Rifinire il secondo blocco** (0.14 è una prima stesura): sentire il ritmo giocando, dare più uso a
-   ghiaccio, silicio e Dati nei livelli alti, disegni più ricchi per il Nucleo oltre il 10.
-   Poi un terzo blocco (21–30) con asteroidi ancora più lontani, quando serve.
-3. Idee da valutare per la Cintura: lavoratori anche nei Moli (portuali), una ricerca per razzetti più
-   veloci, scegliere cosa caricare per primo.
-4. **Gameplay: in attesa delle tue osservazioni** sulle versioni del ramo di prova (la partita vera, 0.11, è finita).
-   Da sentire giocando dopo la 0.11: se la partita ora è troppo svelta; se il livello 6→7 è troppo corto.
-   Cose che ho notato io e che restano da valutare:
-   - i messaggi compaiono sotto la barra in alto e per qualche secondo coprono Nucleo e cupole
-     (spostarli in basso?);
-   - un tasto "fai quello che manca di più" per le macchine, se cambiare ricetta a mano stanca;
-   - il bilanciamento è stato misurato solo col giocatore automatico: come si sente giocando lo dici tu;
-   - idea: un limite già impostato per le ricette che consumano lingotti (acciaio, circuiti), così una
-     fonderia messa sull'acciaio non si mangia tutto il ferro senza avvisare;
-   - il margine del cibo ai livelli alti (8–10) è stretto, circa 1,3: da riguardare quando ci arrivi.
-   Cose chiuse (non servono più): la fascia dietro la barra in alto (va bene senza); volumi e suoni (confermati).
-5. Più avanti: altre idee tue.
+**Niente che serva per dire "finito".** Restano due cose:
+
+1. **Provarlo tu su un telefono vero** (è l'unica cosa che da qui non si può fare). Da guardare soprattutto:
+   il Faro e il finale, lo zoom con due dita, le targhette blu e verdi, i messaggi in basso, il ritmo dal Nucleo 11 in su.
+2. **Se giocando qualcosa non torna**, si ritocca: i numeri stanno tutti in `js/config.js` e il giocatore
+   automatico dice subito se la partita resta dentro le regole.
+
+**Idee lasciate fuori apposta** (il gioco è completo senza; potrebbero servire a un seguito):
+- un terzo blocco di livelli (21–30) con asteroidi più lontani;
+- lavoratori anche nei Moli, una ricerca per razzetti più veloci, scegliere cosa caricare per primo;
+- un tasto "fai quello che manca di più" per le macchine (ora c'è il quadro "quanto entra, quanto esce", che
+  dice chi è fermo e perché);
+- un uso in più per il cibo: resta ammucchiato per circa un quarto del tempo, ed è la scorta di sicurezza.
+
+**Cose che ho deciso io e che puoi farmi cambiare:**
+- il Faro costa circa come un livello del Nucleo per pezzo (20 minuti in tutto per il giocatore automatico);
+- le targhette del livello si vedono su tutti gli edifici, anche al livello 1;
+- lo zoom riparte da dove l'avevi lasciato; il tasto sta sotto la barra in alto, a destra.
 
 ## 5. Decisioni prese
 
@@ -355,6 +382,15 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   (blocco 2: oro e celle di energia, da Brina e Tizzone).
 - Il lavoro nuovo si fa su un ramo di prova e passa su `main` solo dopo che l'hai visto.
 
+**La chiusura del gioco (deciso il 24/12: "miglioriamo e terminiamo il gioco")**
+- Un indirizzo solo: la versione di prova è diventata il gioco vero; la cartella `prova/` rimanda lì.
+- Il gioco finisce al secondo blocco (Nucleo 20) con un progetto da costruire, il **Faro di Zars**: una luce che
+  dice a tutta la Cintura che qui c'è casa. Niente "razzo per andarsene": si resta e si cresce.
+- Il finale non chiude la partita: racconta i numeri e poi si continua.
+- Il "carattere" di Zars va in un file a parte (`IDENTITA.md`), da riusare per i prossimi giochi.
+- Il livello degli edifici non è più giallo (si confondeva): targhetta blu, o verde quando è al massimo per ora.
+- Lo zoom va a passi interi, per non sfocare mai i pixel.
+
 **Le quattro regole dei rapporti (si controllano con `node tools/rapporti.js`)**
 1. A parità di livello, **2 trivelle = 1 fonderia** (tabella 1).
 2. **1 fonderia di lingotti regge le macchine che vengono dopo** (tabella 2).
@@ -375,8 +411,11 @@ Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
 - Una risorsa che resta ammucchiata per buona parte del tempo va sistemata: o le si dà un uso, o si riduce
   quanto ne arriva, sempre restando nella fascia di durata.
 - "Ammucchiata" = magazzino di Casa pieno per più dell'80%. Lo misura `node tools/bot.js` (ultime righe).
-- La durata del giocatore automatico balla di 20–40 minuti per differenze minime: si punta al centro della
-  fascia (intorno alle 9 ore) e si controlla con `ZARS_BOT_OGNI=0.3 … 1.0 node tools/bot.js --breve`.
+- La durata del giocatore automatico balla anche di un'ora per differenze minime (a volte, prima dell'ultimo
+  livello, si mette a migliorare tutte le fonderie; a volte no). Per questo si guarda **la fascia** che esce da
+  cinque giocatori un po' diversi: `ZARS_BOT_OGNI=0.3 … 1.0 node tools/bot.js --breve`.
+- Dalla 1.0 il giocatore automatico va avanti fino al Faro: la regola vale per il Nucleo 20, e si controlla che
+  anche il Faro arrivi entro le 10 ore.
 
 **Come si bilancia (criteri del tuo assistente, 8/12)**
 1. Rapporti nelle catene: quello che esce da una macchina deve essere quello che mangia la successiva.
@@ -408,13 +447,12 @@ Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
 **Tecnica e modo di lavorare**
 - File semplici caricati in ordine da `index.html`, niente moduli e niente build: funziona anche aprendo il file.
 - Nomi e commenti in italiano, perché `js/config.js` lo modifichi tu.
-- Il salvataggio ha un numero di versione (2 su `main`, 3 dalla 0.13): quando il gioco cambia, le partite vecchie
+- Il salvataggio ha un numero di versione (2 fino alla 0.12, 3 dalla 0.13): quando il gioco cambia, le partite vecchie
   vengono aggiornate. Una partita aggiornata non si riapre con una versione più vecchia.
-- Dal 9/12 il lavoro nuovo si fa sul ramo di prova `claude/fase-2`, una versione per commit, con l'elenco in
-  `VERSIONI.md`. Su `main` (che GitHub Pages pubblica) il gioco in cima cambia solo con il tuo sì; la cartella
-  `prova/` invece si aggiorna a ogni versione del ramo (copiando `index.html`, `js`, `css`, `fonts`, `audio`).
-- Come si pubblica la prova: dal ramo `main`, `git archive claude/fase-2 index.html js css fonts audio | tar -x -C prova/`,
-  poi commit e push. Il gioco aperto da `prova/` salva in `zars-salvataggio-prova` (quello vero in `zars-salvataggio`).
+- Il lavoro si fa sul ramo `claude/fase-2`, una versione per commit, con l'elenco in `VERSIONI.md`.
+  Dal 24/12 `main` (che GitHub Pages pubblica) è la copia di quel ramo: si aggiorna con `git merge` quando una
+  versione è finita e provata. Il salvataggio del gioco vero è `zars-salvataggio`; quello della vecchia prova
+  (`zars-salvataggio-prova`) resta nel browser finché non lo porti nel gioco vero dal menu.
 - A fine di ogni fase: prove automatiche, commit, push, `STATO.md` aggiornato.
 
 ## 6. File principali
@@ -440,13 +478,15 @@ Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
 | `tools/bot.js` | giocatore automatico: `node tools/bot.js` dice quanto dura la partita, dove si aspetta e cosa si ammucchia |
 | `tools/rapporti.js` | tabella dei rapporti nelle catene: `node tools/rapporti.js` (trivelle ↔ fonderie ↔ officine) |
 | `tools/prova.js` | prova automatica nel browser (serve Playwright) |
-| `tools/prova-regole.js` | prova delle regole della Cintura senza browser: `node tools/prova-regole.js` |
+| `tools/prova-regole.js` | prova delle regole (Cintura, flussi, Faro) senza browser: `node tools/prova-regole.js` |
 | `tools/salvataggio-v2.txt` | una partita al Nucleo 6 della versione 0.12, usata dalle prove della Cintura |
-| `VERSIONI.md` | l'elenco delle versioni del ramo di prova: cosa cambia e come è stata provata ognuna |
+| `VERSIONI.md` | l'elenco delle versioni: cosa cambia e come è stata provata ognuna |
 | `tools/salvataggio-v1.txt` | una partita della versione vecchia, usata dalla prova |
 | `tools/disegni.html` | una pagina che mostra tutti i disegnini ingranditi |
 | `README.md` | due righe su cos'è e come si apre |
 | `STATO.md` | questo file |
+| `IDENTITA.md` | **il carattere di Zars**: cosa lo rende riconoscibile, da riusare nei prossimi giochi |
+| `prova/index.html` | due righe che rimandano al gioco vero (lì c'era la versione di prova) |
 
 ## 7. Come si prova
 
@@ -456,7 +496,7 @@ Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
   In fondo dice per quanto tempo ogni risorsa è rimasta ammucchiata (magazzino pieno oltre l'80%).
 - `node tools/rapporti.js` → la tabella dei rapporti: l'ultima riga di ogni minerale deve restare vicina a 1.00.
 - `node tools/prova.js` → la prova col "dito" (con il server acceso).
-- `node tools/prova-regole.js` → le regole della Cintura, in un secondo, senza browser.
+- `node tools/prova-regole.js` → le regole (Cintura, flussi, Faro), in un secondo, senza browser.
 - Per cambiare un numero: aprire `js/config.js`, cambiarlo, ricaricare la pagina. Poi `node tools/bot.js`
   per vedere se la partita resta scorrevole.
 
@@ -464,6 +504,6 @@ Quando si aggiunge un asteroide o si cambia un filone, le tabelle si rifanno.
 
 - GitHub Pages: **Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.**
   Indirizzo: `https://parifede.github.io/zars/`
-- Dopo ogni fase `main` viene aggiornato; Pages si rinnova da solo in un minuto o due.
+- Quando una versione è finita `main` viene aggiornato; Pages si rinnova da solo in un minuto o due.
   Se sul telefono vedi ancora la versione vecchia, ricarica la pagina (i file hanno un numero di versione
   proprio per evitare che il browser tenga quelli vecchi).
