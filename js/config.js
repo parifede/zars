@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '1.0.1',
+    versione: '1.1',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -567,7 +567,7 @@
                            { dati: 3300, oro: 150, zarsite: 160 }, { dati: 7250, oro: 290, zarsite: 260 }, { dati: 16000, oro: 540, celle: 90, zarsite: 410 }, { dati: 35100, oro: 1050, celle: 170, zarsite: 660 }, { dati: 77300, oro: 1950, celle: 320, zarsite: 1050 }] },
       razioni:   { nome: 'Razioni furbe',       effetto: 0.08, desc: 'I coloni mangiano un po\' meno.',
                    costi: [{ dati: 40, cibo: 380 }, { dati: 110, cibo: 840 }, { dati: 290, cibo: 1900 }, { dati: 650, cibo: 4300 }, { dati: 1300, cibo: 9600 }] },
-      punte:     { nome: 'Punte al diamante',   effetto: 0.15, desc: 'Briciola scava ed estrae più in fretta. Utile sulla roccia dura degli altri asteroidi.',
+      carburante: { nome: 'Carburante speciale', effetto: 0.10, desc: 'I razzetti da carico vanno e vengono più in fretta: ogni minuto portano di più.',
                    costi: [{ dati: 40, acciaio: 40 }, { dati: 110, acciaio: 110 }, { dati: 290, titanio: 80 }, { dati: 650, titanio: 220 }, { dati: 1300, titanio: 480, zarsite: 60 },
                            { dati: 2850, oro: 150, zarsite: 160 }, { dati: 6300, oro: 290, zarsite: 260 }, { dati: 13800, oro: 540, celle: 90, zarsite: 410 }, { dati: 30500, oro: 1050, celle: 170, zarsite: 660 }, { dati: 67000, oro: 1950, celle: 320, zarsite: 1050 }] },
       archivio:  { nome: 'Archivio ordinato',   effetto: 0.12, desc: 'Il Laboratorio produce più Dati.',

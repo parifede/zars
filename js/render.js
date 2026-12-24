@@ -281,7 +281,7 @@
     view.baseX = view.baseX == null ? bx : view.baseX + (bx - view.baseX) * Math.min(1, dt * 10);
     view.baseY = view.top + cs * (CIELO + cieloInPiu(a));
     var l = limiti(a);
-    view.minY = l.minY; view.maxY = l.maxY;
+    view.minY = l.minY; view.maxY = l.maxY; view.maxX = l.x;
     if (view.vaiY != null && !view.trascina) {
       view.camY += (view.vaiY - view.camY) * Math.min(1, dt * 10);
       if (Math.abs(view.vaiY - view.camY) < 0.6) { view.camY = view.vaiY; view.vaiY = null; }

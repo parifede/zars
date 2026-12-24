@@ -158,7 +158,7 @@
   /* Quanti secondi serve per finire un lavoro in coda */
   G.lentezza = function (ris) { return (C.filone.lentezza || {})[ris] || 1; };
   G.tempoLavoro = function (a, it) {
-    var vel = G.trapano().velocita * G.effetto('punte');      // 'punte' = ricerca che tornerà con gli altri asteroidi (per ora vale 1)
+    var vel = G.trapano().velocita;
     if (it.k === 'estrai') return C.filone.tempoManuale * G.lentezza((W.cella(a, it.x, it.y) || {}).v) / (C.asteroidi[a.id].resa || 1) / vel;
     return W.strato(a, it.y).tempoScavo / vel;
   };
@@ -1098,9 +1098,9 @@
   }
 
   /* --- il Molo di un asteroide lontano: il razzetto carica, vola a Casa, scarica e torna --- */
-  G.tempoRazzo = function (a) { return Math.max(5, (C.asteroidi[a.id].distanza || 0) / C.razzetti.velocita); };
+  G.tempoRazzo = function (a) { return Math.max(3, (C.asteroidi[a.id].distanza || 0) / C.razzetti.velocita / G.effetto('carburante')); };       // la ricerca "Carburante speciale" accorcia il viaggio
   /* quanti pezzi al secondo riesce a portare il razzetto di un Molo lontano (conta il bonus del Nucleo, come per le trivelle) */
-  G.portataMolo = function (b) { return b.lvl > 0 ? C.edifici.molo.portata[b.lvl - 1] / 60 * G.bonus() : 0; };
+  G.portataMolo = function (b) { return b.lvl > 0 ? C.edifici.molo.portata[b.lvl - 1] / 60 * G.bonus() * G.effetto('carburante') : 0; };
   /* e quindi quanti ne carica a ogni viaggio: più l'asteroide è lontano, più il razzetto è grande */
   G.caricoRazzo = function (a, b) { return Math.round(G.portataMolo(b) * (2 * G.tempoRazzo(a) + C.razzetti.sosta)); };
   function passoMolo(a, b, dt) {

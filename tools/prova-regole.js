@@ -174,6 +174,18 @@ controlla('finita: la Fonderia aspetta il ferro grezzo, il quadro lo segna "vuot
 const fe = G.flussoEdificio(fondFe, casa);
 controlla('la riga dell\'edificio dice cosa usa, cosa fa e cosa gli manca', fe.usa.ferroGrezzo > 0 && fe.fa.ferro > 0 && fe.fermo === 'manca' && fe.manca === 'ferroGrezzo');
 
+console.log('10b) Carburante speciale: razzetti più veloci (al posto della ricerca di Briciola)');
+{
+  const molS = { lvl: 3 }, t0 = G.tempoRazzo(sc), p0 = G.portataMolo(molS), scavo0 = G.tempoLavoro(casa, { k: 'scava', x: 4, y: 1 });
+  st.ricerche.carburante = 2;
+  controlla('con due livelli il viaggio dura meno e ogni minuto arriva di più', G.tempoRazzo(sc) < t0 && Math.abs(G.portataMolo(molS) / p0 - 1.2) < 1e-6, t0 + 's → ' + G.tempoRazzo(sc).toFixed(1) + 's');
+  controlla('Briciola non c\'entra più: scava come prima', G.tempoLavoro(casa, { k: 'scava', x: 4, y: 1 }) === scavo0);
+  st.ricerche.carburante = 0;
+  const conPunte = JSON.parse(JSON.stringify(st)); conPunte.ricerche = { punte: 3, cantieri: 1 };
+  Z.state = conPunte; const passata = Z.State.leggiCodice(Z.State.esporta()); Z.state = st;
+  controlla('chi aveva comprato la ricerca di Briciola ritrova gli stessi livelli nel Carburante', passata.ricerche.carburante === 3 && passata.ricerche.punte === undefined && passata.ricerche.cantieri === 1);
+}
+
 console.log('11) Il Faro di Zars: l\'ultimo progetto');
 const nuc = G.trova(casa, 'nucleo');
 nuc.lvl = 19; nuc.cant = null;
