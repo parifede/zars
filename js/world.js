@@ -68,6 +68,7 @@
       edifici: [],
       coda: [],         // rocce in fila per essere scavate
       pop: 0,           // coloni che vivono qui
+      squadra: 0,       // lavoratori arrivati da Casa in trasferta (solo sugli altri asteroidi)
       arrivo: 0, pasto: 0, fame: false
     };
   };

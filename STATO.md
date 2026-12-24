@@ -2,23 +2,16 @@
 
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
-**Ultimo aggiornamento:** 9 dicembre 2026
-**Due posti dove si gioca:**
-- **Il gioco vero**, https://parifede.github.io/zars/ — su `main` c'è la **0.11.1** (la 0.11 con l'acciaio
-  in 5 secondi invece di 10, portato su tua richiesta il 9/12). Non si tocca finché non dici che la nuova è buona.
-- **La versione di prova**, https://parifede.github.io/zars/prova/ — è una cartella `prova/` su `main` con
-  l'ultima versione del ramo `claude/fase-2` (ora la **0.16**, pensata per essere giocata da zero). Ha la partita separata e il tasto
-  "Copia qui la mia partita vera". A ogni versione nuova del ramo si ricopia lì.
+**Ultimo aggiornamento:** 24 dicembre 2026
+**Dove si gioca:** https://parifede.github.io/zars/ — un posto solo. Il 24/12 hai detto di **spostare la prova
+sulla versione ufficiale**: dalla **0.17** il gioco vero è l'ultima versione (Cintura, Nucleo fino al 20, quadri
+"quanto entra, quanto esce"). La vecchia cartella `prova/` ora rimanda soltanto al gioco vero.
+- La tua partita vecchia (0.11) si apre da sola nel gioco nuovo; una copia com'era resta nel browser.
+- Se in quel browser c'è anche la partita giocata nella prova, il gioco chiede una volta con quale continui;
+  nel menu resta il tasto "Porta qui la partita della prova".
+**Siamo qui:** si sta **chiudendo il gioco** (finale, rifiniture, bilanciamento) per poi passare ad altro.
+Il "carattere" di Zars, da riusare nei prossimi giochi, sta in `IDENTITA.md`.
 L'elenco delle versioni, con cosa cambia e come è stata provata ognuna, è in `VERSIONI.md`.
-**Siamo qui (ramo di prova):** versione 0.14 — dopo la **Fase 2, la Cintura** (0.13: mappa, navicella che
-vola, asteroidi nuovi, stiva, moli, razzetti da carico, lavoratori in trasferta) è arrivato il
-**secondo blocco di livelli** (0.14: Nucleo 11–20, oro e celle di energia, Tizzone, Trapani Mk6 e Mk7).
-**Prima di questo (su `main`):** versione 0.11. Dopo la fase "gioco lungo" (Nucleo fino al 10) sono arrivati i primi
-ritocchi chiesti giocando, gli **effetti sonori** e la **colonna sonora originale**.
-Tutta la parte "tecnica" (tocchi, audio, grafica) è stata provata da te su iPhone e **confermata**.
-**Si sta sistemando il gameplay** con le tue osservazioni dalla partita vera: cibo e fonderie (0.10),
-poi **bilanciamento delle catene e del ritmo** (0.11, con i criteri del tuo assistente).
-Il prossimo pezzo grande è il secondo blocco di livelli (Nucleo 11–20).
 
 ---
 
