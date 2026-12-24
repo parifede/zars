@@ -1,14 +1,37 @@
-# Zars — le versioni del ramo di prova `claude/fase-2`
+# Zars — le versioni
 
-**Dove si gioca cosa (dal 9 dicembre 2026):**
-- **Il gioco vero**, https://parifede.github.io/zars/ — versione **0.11.1**: è la 0.11 con un solo numero
-  cambiato, l'acciaio che si fa in 5 secondi invece di 10. Non si tocca finché non dici che la nuova è buona.
-- **La versione di prova**, https://parifede.github.io/zars/prova/ — l'ultima di questo elenco (ora la **0.16**).
-  Ha una **partita separata**: dal menu, "Copia qui la mia partita vera" porta lì una copia della tua
-  partita senza toccare l'originale. Quello che fai nella prova resta nella prova.
+**Dove si gioca (dal 24 dicembre 2026):** https://parifede.github.io/zars/ — un posto solo. Dalla 0.17 il gioco
+vero è l'ultima versione di questo elenco; la vecchia cartella `prova/` rimanda lì.
 
 Qui sotto c'è quello che ho aggiunto dopo la 0.11, una versione alla volta: cosa cambia, come l'ho provato,
 cosa devi sapere. La più recente è in alto.
+
+---
+
+## 0.17 — La prova diventa il gioco vero
+
+**Chiesto da te il 24/12:** "spostare la prova sulla versione ufficiale".
+
+- **Un indirizzo solo.** Il gioco su https://parifede.github.io/zars/ passa dalla 0.11.1 a questa versione
+  (tutto quello che c'era nella 0.16: Cintura, Nucleo fino al 20, quadri "quanto entra, quanto esce").
+- **La tua partita vecchia si apre da sola.** Tiene scavi, edifici e obiettivi fatti; il prossimo obiettivo
+  diventa "Prima rotta". Prima di aggiornarla il gioco ne mette da parte una copia com'era.
+- **Se hai giocato anche nella prova,** al primo avvio il gioco ti chiede con quale partita continui e ti dice
+  com'è messa ognuna (Nucleo, obiettivi, ore di gioco). Se scegli quella di qui, nel menu resta il tasto
+  "Porta qui la partita della prova" per cambiare idea. La partita che lasci non viene cancellata.
+- **La cartella `prova/`** non ha più il gioco dentro: dice due righe e ti porta al gioco vero.
+- Nessun numero di bilanciamento è cambiato rispetto alla 0.16.
+
+**Come l'ho provato**
+- Regole senza browser: 57 controlli, passati.
+- Browser col "dito": tutte le prove di prima più 11 nuove su questo passaggio (partita vecchia che si apre,
+  copia di sicurezza, domanda fatta una volta sola, tasto del menu con conferma, cartella `prova/` che rimanda).
+- Guardata la finestra "Due partite" su uno schermo da telefono, con una partita finita della 0.11 e una
+  della prova al Nucleo 13.
+
+**Da sapere**
+- Una partita aperta con questa versione non si riapre con la 0.11.
+- Su un telefono vero non l'ha ancora provata nessuno.
 
 ---
 

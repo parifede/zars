@@ -11,7 +11,7 @@
   var selRis = null;            // oppure la risorsa di cui si guarda il quadro (tocco sulla barra in alto)
   var ultimoPannello = null;
   var occupatoFino = 0;         // non ridisegnare il pannello mentre lo si tocca
-  var confermaSmonta = 0, confermaReset = 0;
+  var confermaSmonta = 0, confermaReset = 0, confermaPorta = 0;
   var conto = 0, contoBarre = 0;
   var ultimoToast = '', ultimoToastQuando = 0, ultimaFame = -999;
   var laterale = false;
@@ -898,10 +898,11 @@
   }
 
   function apriMenu() {
-    confermaReset = 0;
+    confermaReset = 0; confermaPorta = 0;
     finestra('<h2>Zars <small>' + C.versione + (Z.State.prova ? ' · prova' : '') + '</small></h2>' +
       (Z.State.prova ? '<p class="nota avviso">Versione di prova: questa partita è separata da quella vera, che non viene toccata.</p>' +
         '<button class="btn largo sec" data-m="copiavera">Copia qui la mia partita vera</button>' : '') +
+      (provaDaPortare() ? '<button class="btn largo sec" data-m="portaprova">Porta qui la partita della prova</button>' : '') +
       '<button class="btn largo" data-m="salva">Salva adesso</button>' +
       '<button class="btn largo sec" data-m="esporta">Esporta il salvataggio (codice)</button>' +
       '<button class="btn largo sec" data-m="importa">Importa un salvataggio</button>' +
@@ -912,6 +913,41 @@
       '<button class="btn largo" data-m="chiudi">Torna al gioco</button>' +
       '<p class="nota">Il gioco salva da solo ogni pochi secondi. Il tempo va avanti solo mentre giochi.</p>');
   }
+
+  /* la partita giocata nella vecchia versione di prova: c'è, ed è diversa da questa? */
+  function provaDaPortare() {
+    var p = Z.State.partitaProva && Z.State.partitaProva();
+    return p && Math.abs((p.tempo || 0) - (Z.state.tempo || 0)) > 1 ? p : null;
+  }
+
+  function nucleoDi(st) {
+    var e = st.asteroidi.casa.edifici;
+    for (var i = 0; i < e.length; i++) if (e[i].t === 'nucleo') return e[i].lvl;
+    return 1;
+  }
+
+  /* due righe per dire com'è messa una partita */
+  function ritratto(st) {
+    var ore = Math.floor(st.tempo / 3600), min = Math.floor(st.tempo % 3600 / 60);
+    return 'Nucleo al livello ' + nucleoDi(st) + ', ' + Object.keys(st.fatte || {}).length + ' obiettivi fatti, ' +
+      (ore ? ore + ' or' + (ore === 1 ? 'a' : 'e') + ' e ' : '') + min + ' minut' + (min === 1 ? 'o' : 'i') + ' di gioco';
+  }
+  /* la versione di prova è diventata il gioco vero: se in questo browser ci sono due partite, chiedo con quale si continua */
+  function apriScelta(dopo) {
+    var pp = provaDaPortare();
+    if (!pp || Z.State.provaChiesta()) return false;
+    Z.State.provaChiesta(true);
+    sceltaDopo = dopo || null;
+    finestra('<h2>Due partite</h2>' +
+      '<p>La versione di prova è diventata il gioco vero. In questo browser ho trovato due partite: con quale continui?</p>' +
+      '<p><b>Quella di qui:</b> ' + ritratto(Z.state) + '.</p>' +
+      '<button class="btn largo" data-m="restaqui">Continuo con questa</button>' +
+      '<p><b>Quella della prova:</b> ' + ritratto(pp) + '.</p>' +
+      '<button class="btn largo sec" data-m="portaprova" data-subito="1">Continuo con quella della prova</button>' +
+      '<p class="nota">Puoi cambiare idea più tardi: nel menu resta il tasto "Porta qui la partita della prova". La partita che lasci non viene cancellata.</p>');
+    return true;
+  }
+  var sceltaDopo = null;
 
   function testoSuoni() { return 'Suoni: ' + ['spenti', 'bassi', 'medi', 'alti'][Z.Audio ? Z.Audio.opzioni().suoni : 0]; }
   function testoMusica() { return 'Musica: ' + ['spenta', 'bassa', 'media', 'alta'][Z.Audio ? Z.Audio.opzioni().musica : 0]; }
@@ -948,6 +984,7 @@
     var ta;
     switch (m) {
       case 'chiudi': chiudiFinestra(); break;
+      case 'restaqui': chiudiFinestra(); if (sceltaDopo) { var poi = sceltaDopo; sceltaDopo = null; poi(); } break;
       case 'guarda': chiudiFinestra(); G.guarda(el.dataset.id); break;
       case 'vola':
         var rv = G.viaggia(el.dataset.id);
@@ -962,6 +999,17 @@
         Z.State.salva();
         Z.State.bloccato = true;
         location.reload();
+        break;
+      case 'portaprova':
+        var pp = provaDaPortare();
+        if (!pp) { toast('Non trovo una partita di prova in questo browser.', 'no'); break; }
+        if (el.dataset.subito || confermaPorta > performance.now()) {
+          if (Z.State.portaProva()) location.reload();
+          else toast('Non sono riuscito a portare qui la partita della prova.', 'no');
+        } else {
+          confermaPorta = performance.now() + 4000;
+          el.textContent = 'Sicuro? Sostituisce la partita di adesso (Nucleo ' + G.livelloNucleo() + ') con quella della prova (Nucleo ' + nucleoDi(pp) + '). Tocca ancora.';
+        }
         break;
       case 'suoni': if (Z.Audio) { Z.Audio.cambia('suoni'); el.textContent = testoSuoni(); } break;
       case 'musica': if (Z.Audio) { Z.Audio.cambia('musica'); el.textContent = testoMusica(); } break;
@@ -1237,7 +1285,7 @@
 
     barraRisorse(); barraMissione(); misura();
     Z.Render.layout();
-    if (nuovaPartita) apriIntro();
+    if (!apriScelta(nuovaPartita ? apriIntro : null) && nuovaPartita) apriIntro();
   };
 
   /* chiamata a ogni fotogramma */

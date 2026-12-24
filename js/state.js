@@ -129,8 +129,13 @@
     try { testo = m.getItem(CHIAVE); } catch (e) { return null; }
     if (!testo) return null;
     try {
-      var st = aggiorna(JSON.parse(testo));
-      if (st) return st;
+      var letto = JSON.parse(testo), prima = letto && letto.v;
+      var st = aggiorna(letto);
+      if (st) {
+        // una partita di una versione più vecchia: ne tengo da parte una copia com'era, per sicurezza
+        if (prima && prima < VERSIONE) { try { m.setItem(CHIAVE + '-v' + prima, testo); } catch (e0) { /* pazienza */ } }
+        return st;
+      }
     } catch (e) { /* salvataggio rovinato */ }
     try { m.setItem(CHIAVE + '-rovinato', testo); } catch (e2) { /* pazienza */ }
     return null;
@@ -142,6 +147,37 @@
     var m = memoria();
     if (!m || !PROVA) return null;
     try { return aggiorna(JSON.parse(m.getItem(CHIAVE_VERA))); } catch (e) { return null; }
+  };
+
+  /* (solo nel gioco vero) la partita giocata nella vecchia cartella di prova, se c'è ancora.
+     Si legge soltanto: resta dov'è finché non la porti qui.                                */
+  S.partitaProva = function () {
+    var m = memoria();
+    if (!m || PROVA) return null;
+    try { return aggiorna(JSON.parse(m.getItem(CHIAVE_VERA + '-prova'))); } catch (e) { return null; }
+  };
+
+  /* La partita della prova prende il posto di questa. Quella di adesso resta da parte, per sicurezza. */
+  S.portaProva = function () {
+    var m = memoria(), p = S.partitaProva();
+    if (!m || !p) return false;
+    try {
+      var ora = m.getItem(CHIAVE);
+      if (ora) m.setItem(CHIAVE + '-prima-della-prova', ora);
+      m.setItem(CHIAVE, JSON.stringify(p));
+      m.removeItem(CHIAVE_VERA + '-prova');
+    } catch (e) { return false; }
+    S.bloccato = true;
+    return true;
+  };
+  /* la domanda "con quale partita continui?" si fa una volta sola */
+  S.provaChiesta = function (segna) {
+    var m = memoria();
+    if (!m) return true;
+    try {
+      if (segna) m.setItem(CHIAVE_VERA + '-prova-chiesto', '1');
+      return !!m.getItem(CHIAVE_VERA + '-prova-chiesto');
+    } catch (e) { return true; }
   };
 
   S.cancella = function () {

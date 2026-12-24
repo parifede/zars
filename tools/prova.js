@@ -474,6 +474,57 @@ const stato = (page, f) => page.evaluate(f);
   controlla('nessun errore', errori.length === 0, errori.join(' | '));
   await ctx.close();
 
+  console.log('\nLa versione di prova è diventata il gioco vero: partite vecchie e partita della prova');
+  ({ ctx, page, errori } = await apri(browser, 390, 664, 3, true));
+  await page.locator('[data-m="chiudi"]').tap();
+  // una partita della 0.11/0.12 (forma vecchia) al posto di quella vera
+  const formaV2 = Buffer.from(fs.readFileSync(path.join(__dirname, 'salvataggio-v2.txt'), 'utf8').trim().slice(6), 'base64').toString('utf8');
+  await page.evaluate(t => { ZARS.State.bloccato = true; localStorage.setItem('zars-salvataggio', t); }, formaV2);
+  await page.reload();
+  await page.waitForTimeout(900);
+  const agg = await stato(page, () => ({ v: ZARS.state.v, nucleo: ZARS.Game.livelloNucleo(), copia: localStorage.getItem('zars-salvataggio-v2'), finestra: !document.getElementById('modal').classList.contains('hidden') }));
+  controlla('la partita vecchia si apre da sola nel gioco nuovo', agg.v === 3 && agg.nucleo === 6 && !agg.finestra, JSON.stringify({ v: agg.v, nucleo: agg.nucleo }));
+  controlla('e ne resta una copia com\'era, per sicurezza', agg.copia === formaV2);
+  // adesso c'è anche una partita giocata nella vecchia cartella di prova (più avanti: Nucleo 9)
+  await page.evaluate(() => {
+    ZARS.State.salva();
+    const p = JSON.parse(localStorage.getItem('zars-salvataggio'));
+    p.tempo += 7300;
+    p.asteroidi.casa.edifici.forEach(e => { if (e.t === 'nucleo') e.lvl = 9; });
+    ZARS.State.bloccato = true;
+    localStorage.setItem('zars-salvataggio-prova', JSON.stringify(p));
+  });
+  await page.reload();
+  await page.waitForTimeout(900);
+  controlla('con due partite il gioco chiede con quale si continua', (await page.locator('#modal .carta').innerText()).includes('Due partite'));
+  await page.locator('[data-m="restaqui"]').tap();
+  await page.waitForTimeout(300);
+  controlla('"Continuo con questa" lascia tutto com\'è', await stato(page, () => ZARS.Game.livelloNucleo()) === 6 && await stato(page, () => !!localStorage.getItem('zars-salvataggio-prova')));
+  await page.reload();
+  await page.waitForTimeout(900);
+  controlla('la domanda si fa una volta sola', await stato(page, () => document.getElementById('modal').classList.contains('hidden')));
+  await page.locator('#btnMenu').tap();
+  await page.waitForTimeout(300);
+  controlla('nel menu resta il tasto per portare qui la partita della prova', await page.locator('[data-m="portaprova"]').count() === 1);
+  await page.locator('[data-m="portaprova"]').tap();
+  await page.waitForTimeout(300);
+  controlla('il primo tocco chiede conferma e non cambia niente', (await page.locator('[data-m="portaprova"]').innerText()).includes('Sicuro') && await stato(page, () => ZARS.Game.livelloNucleo()) === 6);
+  await page.locator('[data-m="portaprova"]').tap();
+  await page.waitForTimeout(1200);
+  const portata = await stato(page, () => ({ nucleo: ZARS.Game.livelloNucleo(), prova: localStorage.getItem('zars-salvataggio-prova'), prima: !!localStorage.getItem('zars-salvataggio-prima-della-prova') }));
+  controlla('il secondo tocco porta qui la partita della prova', portata.nucleo === 9 && portata.prova === null, JSON.stringify({ nucleo: portata.nucleo }));
+  controlla('la partita di prima resta da parte', portata.prima);
+  await page.locator('#btnMenu').tap();
+  await page.waitForTimeout(300);
+  controlla('e il tasto sparisce dal menu', await page.locator('[data-m="portaprova"]').count() === 0);
+  await page.locator('[data-m="chiudi"]').tap();
+  // la vecchia cartella di prova rimanda al gioco vero
+  await page.goto(URL.replace(/index\.html$/, '') + 'prova/');
+  await page.waitForTimeout(5500);
+  controlla('la vecchia cartella prova/ porta al gioco vero', !/prova/.test(page.url()) && await stato(page, () => ZARS.Game.livelloNucleo()) === 9, page.url());
+  controlla('nessun errore', errori.length === 0, errori.join(' | '));
+  await ctx.close();
+
   await browser.close();
   console.log(falliti ? '\n' + falliti + ' controlli NON passati.' : '\nTutto bene.');
   process.exit(falliti ? 1 : 0);
