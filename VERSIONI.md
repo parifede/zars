@@ -1,10 +1,44 @@
 # Zars — le versioni
 
 **Dove si gioca (dal 24 dicembre 2026):** https://parifede.github.io/zars/ — un posto solo. Il gioco vero è
-l'ultima versione di questo elenco (ora la **1.0**); la vecchia cartella `prova/` rimanda lì.
+l'ultima versione di questo elenco (ora la **1.0.1**); la vecchia cartella `prova/` rimanda lì.
 
 Qui sotto c'è quello che ho aggiunto dopo la 0.11, una versione alla volta: cosa cambia, come l'ho provato,
 cosa devi sapere. La più recente è in alto.
+
+---
+
+## 1.0.1 — Lo zoom non sgrana più, e da vicino il numero del livello è più piccolo
+
+**Chiesto da te il 24/12**, dopo aver provato la 1.0: "non pensavo si sgranasse quando si zooma" e "il numerino
+del livello, se si zooma, si rimpicciolisce un po'".
+
+- **Lo zoom non ingrossa più i pixel.** Prima avvicinare voleva dire ingrandire ogni puntino (di 1,5 e 2,1 volte),
+  e il disegno diventava a quadrettoni. Ora da vicino la scena viene **ridisegnata due o tre volte più fitta**:
+  ogni puntino resta grande come nella vista normale, e curve e linee oblique (cupole, pianeta, bordo dell'asteroide,
+  macchine) vengono rifinite, con gli scalini più piccoli. Niente sfocature e nessun colore nuovo.
+- **I passi dello zoom sono ×1, ×2 e ×3** (prima ×1, ×1,5 e ×2,1): servono numeri interi perché i puntini
+  restino tutti uguali. Su un iPhone una cella passa da 37 a 75 e poi 112 pixel.
+- **La targhetta del livello da vicino cresce meno del resto**: circa il 70% al doppio zoom e il 67% al triplo,
+  con cifre disegnate apposta più fini. Nella vista larga resta com'era.
+- Anche i numerini che volano ("+39") da vicino usano le cifre più fini, così non sembrano enormi.
+- Nessun numero di bilanciamento è cambiato.
+
+**Come l'ho provato**
+- Schermate alla risoluzione vera di un iPhone (390 punti di larghezza, 3 pixel per punto), ai tre passi di zoom,
+  guardate ingrandite: curve morbide, puntini tutti della stessa grandezza.
+- **Browser col "dito":** 138 controlli (4 nuovi: tela due volte più fitta e puntino grande come prima; il
+  rifinitore raddoppia e triplica senza inventare colori; misure della targhetta nella vista larga; targhetta
+  più piccola da vicino, leggendo i pixel).
+- **Regole senza browser:** 73 controlli.
+- **Giro di fine partita su quattro schermi**, ogni tipo di edificio toccato a tutti e tre i passi di zoom: zero errori.
+- **Velocità:** disegnare un fotogramma costa lo stesso a ogni zoom (circa 3 millesimi di secondo sul computer di prova).
+
+**Da sapere**
+- **È un disegno rifinito in automatico, non ridisegnato a mano:** le forme vengono più morbide, ma non compaiono
+  dettagli nuovi (una finestrella resta una finestrella). Per averne servirebbe ridisegnare ogni edificio più grande.
+- Cornici tratteggiate, barrette e caschetti da vicino restano a puntini grossi.
+- Su un telefono vero non l'ho potuto vedere: dimmi se così la grana ti va bene.
 
 ---
 

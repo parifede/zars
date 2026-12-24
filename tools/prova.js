@@ -491,6 +491,7 @@ const stato = (page, f) => page.evaluate(f);
   const sotto = await stato(page, () => { const a = ZARS.Game.casa(), b = a.edifici.find(e => e.y > 0 && e.lvl > 0 && e.lvl < 6 && !e.cant); return { x: b.x, y: b.y, lvl: b.lvl, id: b.id }; });
   await page.waitForTimeout(300);
   controlla('un edificio che si può ancora migliorare ha la targhetta blu', await pixel(sotto.x, sotto.y, 0, 15) === '#3d68b8', await pixel(sotto.x, sotto.y, 0, 15));
+  controlla('nella vista larga la targhetta è alta 7 puntini e larga 5', await pixel(sotto.x, sotto.y, 4, 15) === '#3d68b8' && await pixel(sotto.x, sotto.y, 0, 9) === '#3d68b8');
   await stato(page, () => { const a = ZARS.Game.casa(), b = a.edifici.find(e => e.y > 0 && e.lvl > 0 && e.lvl < 6 && !e.cant); b.lvl = 6; });
   await page.waitForTimeout(300);
   controlla('arrivato al livello del Nucleo, la targhetta diventa verde', await pixel(sotto.x, sotto.y, 0, 15) === '#63b35c', await pixel(sotto.x, sotto.y, 0, 15));
@@ -501,6 +502,29 @@ const stato = (page, f) => page.evaluate(f);
   const cs1 = await stato(page, () => ZARS.view.cs);
   controlla('il tasto con la lente avvicina', await stato(page, () => ZARS.Render.zoom()) === 1 && cs1 > cs0 * 1.3, cs0.toFixed(1) + ' → ' + cs1.toFixed(1));
   controlla('i pixel restano ingranditi di un numero intero', await stato(page, () => { const k = ZARS.view.cs * 3 / 16; return Math.abs(k - Math.round(k)) < 1e-6; }));
+  // da vicino il disegno non si sgrana: la tela è il doppio più fitta e ogni puntino resta grande come nella vista larga
+  const grana = await stato(page, () => ({ fine: ZARS.Render.fine(), cs: ZARS.view.cs }));
+  controlla('da vicino il disegno è due volte più fitto, e un puntino resta grande come prima', grana.fine === 2 && Math.abs(grana.cs / 16 / grana.fine - cs0 / 16) < 1e-6, JSON.stringify(grana));
+  const prova2 = await page.evaluate(() => {
+    // una scaletta in diagonale: rifinita, lo scalino deve riempirsi (e non devono comparire colori nuovi)
+    const c = document.createElement('canvas'); c.width = 4; c.height = 4;
+    const x = c.getContext('2d'); x.fillStyle = '#10121c'; x.fillRect(0, 0, 4, 4); x.fillStyle = '#f0ead8';
+    for (let i = 0; i < 4; i++) x.fillRect(i, 3 - i, 4 - i, 1);
+    const esce = {};
+    for (const f of [2, 3]) {
+      const r = ZARS.Render.rifinisci(c, f), d = r.getContext('2d').getImageData(0, 0, r.width, r.height).data, colori = {};
+      let chiari = 0;
+      for (let i = 0; i < d.length; i += 4) { colori[d[i] + ',' + d[i + 1] + ',' + d[i + 2]] = 1; if (d[i] > 128) chiari++; }
+      esce[f] = { lato: r.width, colori: Object.keys(colori).length, chiari };
+    }
+    return esce;
+  });
+  controlla('il rifinitore raddoppia e triplica senza colori nuovi, e ammorbidisce le diagonali', prova2[2].lato === 8 && prova2[3].lato === 12 && prova2[2].colori === 2 && prova2[3].colori === 2 && prova2[2].chiari > 10 * 4 && prova2[3].chiari > 10 * 9, JSON.stringify(prova2));
+  // la targhetta da vicino cresce meno del resto: l'angolo c'è ancora, ma più su e più a destra non arriva più
+  await stato(page, () => { const a = ZARS.Game.casa(), b = a.edifici.find(e => e.y > 0 && e.lvl === 6 && !e.cant); ZARS.Render.mostra(b.x, b.y); });
+  await page.waitForTimeout(900);
+  const targaVicino = [await pixel(sotto.x, sotto.y, 0, 15), await pixel(sotto.x, sotto.y, 4, 15), await pixel(sotto.x, sotto.y, 0, 9)];
+  controlla('da vicino la targhetta resta nell\'angolo ma è più piccola rispetto all\'edificio', targaVicino[0] === '#63b35c' && targaVicino[1] !== '#63b35c' && targaVicino[2] !== '#63b35c', targaVicino.join(' '));
   await page.locator('#btnZoom').tap();
   await page.waitForTimeout(400);
   const cs2 = await stato(page, () => ZARS.view.cs);

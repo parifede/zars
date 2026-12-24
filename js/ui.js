@@ -1049,7 +1049,7 @@
       '<li><b>Tocca una risorsa</b> nella barra in alto: vedi quanta ne entra e quanta ne esce al minuto, chi la produce, chi la consuma, e perché è ferma. Bordo arancione = è al tetto; bordo rosso = è finita e una macchina la aspetta.</li>' +
       '<li><b>Macchine piene di roba grezza?</b> Tocca quella risorsa in alto: ti dice chi è fermo. Poi sposta i coloni con i tasti − e +.</li>' +
       '<li><b>Muovi la vista</b>: trascina col dito o col mouse.</li>' +
-      '<li><b>Zoom</b>: il tasto con la lente (sotto la barra, a destra) avvicina in tre passi; sul telefono puoi anche allargare e stringere due dita. Da vicino gli edifici si toccano meglio.</li>' +
+      '<li><b>Zoom</b>: il tasto con la lente (sotto la barra, a destra) avvicina in tre passi; sul telefono puoi anche allargare e stringere due dita. Da vicino gli edifici si toccano meglio, e il disegno resta fine.</li>' +
       '<li><b>La targhetta col numero</b> su ogni edificio è il suo livello. Blu = si può ancora migliorare. Verde = è al massimo che il Nucleo permette adesso.</li>' +
       '<li><b>In alto a destra</b>: pausa, velocità ×1 ×2 ×3 e menu.</li>' +
       '<li><b>Tastiera (PC)</b>: Spazio = pausa, 1 2 3 = velocità, + e − = zoom (o Ctrl e rotella), Esc = chiudi.</li>' +

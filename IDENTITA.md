@@ -35,7 +35,8 @@ Sono le regole che non si toccano. Vengono prima della grafica.
 
 - Tutto è disegnato su una **griglia**: una cella del mondo = **16×16 pixel**; le icone sono **8×8**.
 - La scena si disegna piccola e poi si **ingrandisce di un numero intero** (2, 3, 4...). Mai mezzi pixel, mai sfocature.
-  Anche lo zoom va a passi interi.
+- **Lo zoom non ingrossa i pixel**: va a passi interi (×2, ×3) e la scena si ridisegna più fitta, rifinendo curve e
+  linee oblique senza colori nuovi (`rifinisci` in `js/render.js`). Da vicino i numeri crescono meno del disegno.
 - **16 colori in tutto**, scritti in un solo file (`js/palette.js`). Nessun altro colore, né nella scena né nei menu.
 - **Vietati**: sfumature, bagliori, ombre morbide, trasparenze, effetto vetro, angoli arrotondati, riflessi di lente.
 - Dove servirebbe una trasparenza si usano i **puntini**: un "retino" a scacchi dietro le finestre,
@@ -100,7 +101,7 @@ Niente di più: lo sfondo non deve mai rubare l'occhio.
 - **I messaggi** sono riquadri piccoli che spariscono da soli; stanno in basso, per non coprire la scena.
 - **Un obiettivo alla volta**, in una striscia che si apre e si chiude dal tasto col taccuino.
 - **I costi** sono sempre iconcine con il numero; diventa rosso quello che manca.
-- **Zoom** a tre passi, col tasto con la lente o con due dita.
+- **Zoom** a tre passi (×1, ×2, ×3), col tasto con la lente o con due dita; da vicino non sgrana.
 
 ### Regole per i tocchi (imparate su iPhone, valgono sempre)
 
@@ -153,7 +154,7 @@ Niente di più: lo sfondo non deve mai rubare l'occhio.
 - **Il salvataggio ha un numero di versione**: quando il gioco cambia, le partite vecchie si aggiornano da sole
   e se ne tiene una copia. Il codice da esportare comincia con una sigla (`ZARS1:`).
 - **Gli obiettivi hanno un nome interno che non cambia mai**, così se ne possono aggiungere in mezzo senza rompere le partite.
-- I file hanno un numerino (`?v=23`) che si alza a ogni versione, così il telefono non tiene quelli vecchi.
+- I file hanno un numerino (`?v=24`) che si alza a ogni versione, così il telefono non tiene quelli vecchi.
 - Si pubblica con GitHub Pages dal ramo `main`.
 
 ## 9. Come si lavora (il metodo)

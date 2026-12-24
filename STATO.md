@@ -3,7 +3,7 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 24 dicembre 2026
-**Dove si gioca:** https://parifede.github.io/zars/ — un posto solo, versione **1.0**.
+**Dove si gioca:** https://parifede.github.io/zars/ — un posto solo, versione **1.0.1**.
 **Siamo qui: il gioco è finito.** Ha un inizio, 92 obiettivi, un finale vero (il **Faro di Zars**) e dopo il finale
 si continua a giocare. Il 24/12 hai chiesto di spostare la prova sulla versione ufficiale, di migliorare e chiudere
 il gioco, e di mettere da parte il suo "carattere" per i giochi che verranno.
@@ -55,8 +55,9 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   si vede sulla Mappa e come stella dagli altri asteroidi. Si apre il finale con i numeri della partita.
   Poi si continua a giocare. Nel menu, "La tua colonia" mostra quei numeri in ogni momento.
 - **"Quanto entra, quanto esce"**: toccando una risorsa in alto si vede chi la produce, chi la consuma e perché è ferma.
-- **Zoom** in tre passi (tasto con la lente, due dita, Ctrl+rotella, tasti + e −): da vicino gli edifici si
-  riconoscono e si toccano meglio.
+- **Zoom** in tre passi, ×1 ×2 ×3 (tasto con la lente, due dita, Ctrl+rotella, tasti + e −): da vicino gli
+  edifici si riconoscono e si toccano meglio. **Non sgrana** (dalla 1.0.1): la scena viene ridisegnata più fitta
+  e rifinita, i puntini restano grandi come nella vista normale. Da vicino la targhetta del livello cresce meno del resto.
 - **Il livello di ogni edificio è una targhetta** col numero: blu = si può migliorare, verde = è al massimo che
   il Nucleo permette adesso. (Prima erano tacche e numeri gialli, che si confondevano con le luci.)
 - La barra in alto ha uno sfondo pieno; i messaggi stanno in basso quando il pannello è chiuso, così non coprono
@@ -299,7 +300,11 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 **Cose che ho deciso io e che puoi farmi cambiare:**
 - il Faro costa circa come un livello del Nucleo per pezzo (20 minuti in tutto per il giocatore automatico);
 - le targhette del livello si vedono su tutti gli edifici, anche al livello 1;
-- lo zoom riparte da dove l'avevi lasciato; il tasto sta sotto la barra in alto, a destra.
+- lo zoom riparte da dove l'avevi lasciato; il tasto sta sotto la barra in alto, a destra;
+- i passi dello zoom sono ×2 e ×3 (non più ×1,5 e ×2,1): è il prezzo per non sgranare.
+
+**Da parlarne (detto da te il 24/12 dopo la 1.0, per ora non toccato):** andando avanti il gioco diventa un po'
+noioso; restano poche risorse che non si ammucchiano; sarebbe bello fare delle combinazioni per andare sempre più veloci.
 
 ## 5. Decisioni prese
 
@@ -389,7 +394,9 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - Il finale non chiude la partita: racconta i numeri e poi si continua.
 - Il "carattere" di Zars va in un file a parte (`IDENTITA.md`), da riusare per i prossimi giochi.
 - Il livello degli edifici non è più giallo (si confondeva): targhetta blu, o verde quando è al massimo per ora.
-- Lo zoom va a passi interi, per non sfocare mai i pixel.
+- Lo zoom va a passi interi (×1, ×2, ×3), per non sfocare mai i pixel. Da vicino i pixel **non ingrossano**:
+  il disegno si rifà più fitto e si rifinisce da solo (deciso dopo la tua prova della 1.0: "si sgrana").
+- Da vicino i numeri (targhette, numerini) crescono meno del disegno, per non coprirlo.
 
 **Le quattro regole dei rapporti (si controllano con `node tools/rapporti.js`)**
 1. A parità di livello, **2 trivelle = 1 fonderia** (tabella 1).
