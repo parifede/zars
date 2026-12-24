@@ -577,7 +577,6 @@ const stato = (page, f) => page.evaluate(f);
   }
   controlla('al quinto pezzo si apre il finale', (await page.locator('#modal .carta').innerText()).includes('Il Faro di Zars è acceso') && await stato(page, () => ZARS.state.fine > 0));
   controlla('il finale racconta la partita con i suoi numeri', (await page.locator('#modal .carta').innerText()).includes('Tempo di gioco') && (await page.locator('#modal .carta').innerText()).includes('Continua a giocare'));
-  await page.screenshot({ path: path.join(__dirname, '..', 'prova-finale.png') }).catch(() => {});
   await page.locator('[data-m="chiudi"]').tap();
   await page.waitForTimeout(300);
   await page.locator('#mission .mis.fatto').tap();

@@ -48,6 +48,10 @@
     for (var r in c) h += '<span class="c">' + ic(r) + Z.corto(c[r]) + '</span>';
     return h;
   }
+  /* ogni quanto esce un pezzo: "1 ogni 3s", oppure "12 al secondo" quando va più svelto di così */
+  function ritmo(ciclo) {
+    return ciclo >= 0.95 ? '1 ogni <b>' + Z.num(ciclo) + 's</b>' : '<b>' + Z.num(1 / ciclo) + '</b> al secondo';
+  }
   function barra(chiave, classe) { return '<div class="bar' + (classe ? ' ' + classe : '') + '"><i data-bar="' + chiave + '"></i></div>'; }
   function testa(titolo, sotto) {
     return '<div class="ptesta"><div class="ptit">' + titolo + (sotto ? ' <span class="plvl">' + sotto + '</span>' : '') +
@@ -306,7 +310,7 @@
       if (aperto) {
         if (!info) {
           h = '<div class="mis finita" data-act="finale"><div class="mis-t"><b>Il Faro di Zars è acceso</b>' + x + '</div>' +
-            '<div class="mis-d">Hai finito Zars! La colonia resta tua: puoi farla crescere quanto vuoi. Tocca qui per rivedere il finale.</div></div>';
+            '<div class="mis-d">Hai finito Zars! La colonia resta tua. Tocca qui per rivedere il finale.</div></div>';
         } else if (pronto) {
           h = '<div class="mis fatto" data-act="ritira"><div class="mis-t"><span class="mis-n">' + (info.indice + 1) + '/' + info.totale + '</span><b>' + info.m.titolo + '</b>' + x + '</div>' +
             '<div class="mis-d">Fatto! Tocca qui per il premio ' + soloIcone(info.m.premio) + '</div></div>';
@@ -377,7 +381,7 @@
       else { passa('Il razzetto porta', d.portata, function (v) { return Z.corto(v) + '/min'; }); passa('Deposito', d.deposito); passa('Posti per i lavoratori', d.squadra); }
     }
     passa('Velocità', d.velocita, function (v) { return '×' + Z.num(v); });
-    passa(b.t === 'laboratorio' ? '1 dato ogni' : '1 pezzo ogni', d.ciclo, function (v) { return Z.num(v) + 's'; });
+    passa(b.t === 'laboratorio' ? '1 dato ogni' : '1 pezzo ogni', d.ciclo, function (v) { return (v < 1 ? v.toFixed(2).replace('.', ',') : Z.num(v)) + 's'; });
     if (typeof d.lavoratori === 'object') passa('Posti di lavoro', d.lavoratori);
     return parti.join(' · ');
   }
@@ -535,12 +539,12 @@
       case 'fonderia':
       case 'officina': h += corpoMacchina(a, b); break;
       case 'trivella':
-        h += '<div class="dati"><span>Estrae ' + ic(cella.v) + ' <b>' + nomeRis(cella.v) + '</b></span><span>1 ogni <b>' + Z.num(G.cicloDi(b)) + 's</b></span></div>' + barra('triv:' + b.id);
+        h += '<div class="dati"><span>Estrae ' + ic(cella.v) + ' <b>' + nomeRis(cella.v) + '</b></span><span>' + ritmo(G.cicloDi(b)) + '</span></div>' + barra('triv:' + b.id);
         if (G.lentezza(cella.v) > 1) h += '<p class="nota">Un filone raro: si estrae più piano degli altri.</p>';
         if (b.w > 0 && b.stato === 'piena') h += '<p class="nota avviso">Ferma: il magazzino è pieno.</p>';
         break;
       case 'laboratorio':
-        h += '<div class="dati"><span>Produce ' + ic('dati') + ' <b>Dati</b></span><span>1 ogni <b>' + Z.num(G.cicloDi(b)) + 's</b></span></div>' + barra('lab:' + b.id);
+        h += '<div class="dati"><span>Produce ' + ic('dati') + ' <b>Dati</b></span><span>' + ritmo(G.cicloDi(b)) + '</span></div>' + barra('lab:' + b.id);
         if (!b.w) h += '<p class="nota avviso">Senza un colono il Laboratorio è fermo.</p>';
         else if (b.stato === 'piena') h += '<p class="nota avviso">Fermo: non c\'è più spazio per i Dati. Spendili in ricerche.</p>';
         dopo = corpoLaboratorio(a, b);

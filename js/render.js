@@ -358,7 +358,7 @@
     }
     // dagli altri asteroidi il Faro di Casa si vede: una stella gialla che lampeggia col suo giro
     if (Z.state.fine != null && G.A().id !== 'casa') {
-      var gf = Math.floor(fx.t / 0.8) % 4, fxx = Math.round(bw * 0.2), fyy = Math.round(view.top * dpr / k) + 9;
+      var gf = Math.floor(fx.t / 0.8) % 4, fxx = Math.round(bw * 0.6), fyy = Math.round(view.top * dpr / k) + 8;       // in alto, tra il pianeta e il sole
       if (gf === 1) { r(fxx - 2, fyy, 5, 1, 'giallo'); r(fxx, fyy - 2, 1, 5, 'giallo'); r(fxx, fyy, 1, 1, 'bianco'); }
       else if (gf !== 3) r(fxx, fyy, 1, 1, 'giallo');
     }

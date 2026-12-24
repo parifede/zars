@@ -1,10 +1,86 @@
 # Zars — le versioni
 
-**Dove si gioca (dal 24 dicembre 2026):** https://parifede.github.io/zars/ — un posto solo. Dalla 0.17 il gioco
-vero è l'ultima versione di questo elenco; la vecchia cartella `prova/` rimanda lì.
+**Dove si gioca (dal 24 dicembre 2026):** https://parifede.github.io/zars/ — un posto solo. Il gioco vero è
+l'ultima versione di questo elenco (ora la **1.0**); la vecchia cartella `prova/` rimanda lì.
 
 Qui sotto c'è quello che ho aggiunto dopo la 0.11, una versione alla volta: cosa cambia, come l'ho provato,
 cosa devi sapere. La più recente è in alto.
+
+---
+
+## 1.0 — Il Faro di Zars: il gioco ha un finale
+
+**Chiesto da te il 24/12:** "miglioriamo e terminiamo il gioco", poi, mentre lavoravo: livelli degli edifici più
+leggibili (non gialli) e uno zoom per vedere e toccare meglio le strutture.
+
+**1. Il finale**
+- **Il Faro di Zars** è l'ultimo progetto. Col Nucleo al livello 20 compare nel pannello del Nucleo e si costruisce
+  **un pezzo alla volta**: il basamento, la torre, la lanterna, il cuore di zarsite, l'accensione.
+  Ogni pezzo costa circa come un livello del Nucleo e si costruisce in 1–2 minuti. Dal Nucleo 11 il pannello
+  lo annuncia già ("L'ultimo progetto"), così si sa dove si va a parare.
+- **Si vede crescere** sopra il Nucleo, al posto dell'antenna. Acceso, la luce gira: un fascio a puntini a sinistra,
+  poi verso di te, poi a destra. Sulla Mappa c'è una lucina sopra Casa, e dagli altri asteroidi si vede come una
+  stella che lampeggia allo stesso ritmo.
+- **Il finale** si apre quando si accende: due righe di storia e i numeri della tua partita (tempo di gioco, coloni,
+  edifici, rocce scavate, viaggi, pezzi portati a Casa...). Poi **si continua a giocare**.
+- **Cinque obiettivi nuovi** in fondo alla lista (ora sono 92), uno per ogni pezzo. Finiti quelli, la striscia
+  dice "Il Faro di Zars è acceso" e toccandola si rivede il finale.
+- **"La tua colonia"** nel menu: gli stessi numeri, in ogni momento della partita.
+- Due suoni nuovi: un pezzo del Faro finito, e la fanfara dell'accensione (in do maggiore, come la musica).
+
+**2. Livelli più leggibili e zoom**
+- **Il livello di ogni edificio è una targhetta col numero**, nell'angolo in basso a sinistra, su tutti gli edifici
+  (anche al livello 1). **Blu con le cifre bianche** = si può ancora migliorare. **Verde** = è al livello più alto
+  che il Nucleo permette adesso. Prima c'erano tacche e numeri gialli, che si confondevano con luci e caschetti.
+- **Zoom in tre passi**: il tasto con la lente (sotto la barra in alto, a destra) avvicina, avvicina ancora, poi
+  torna alla vista larga. Sul telefono si possono anche **allargare e stringere due dita**; su PC Ctrl+rotella
+  o i tasti + e −. I pixel restano sempre ingranditi di un numero intero: niente sfocature. Da vicino una cella
+  passa da circa 37 a 53 e poi 75 pixel su un iPhone (schermo largo 390), quindi si tocca molto meglio.
+  Toccando un edificio la vista si sposta da sola (ora anche di lato) per farlo vedere tutto.
+- **La barra in alto ha uno sfondo pieno**: con lo zoom la scena ci passa sempre sotto e non deve spuntare tra i tasti.
+- **I messaggi stanno in basso** quando il pannello è chiuso, così non coprono più il Nucleo e le cupole.
+
+**3. Rifiniture**
+- Il Nucleo dal 13 ha un terzo paio di pannelli solari e dal 17 una seconda parabola.
+- Una Trivella molto veloce diceva "1 ogni 0s": ora dice quanti pezzi fa al secondo.
+- Il pannello del miglioramento mostra i tempi sotto il secondo con due cifre (prima "0,5s → 0,5s").
+
+**4. Bilanciamento**
+- **Nessun numero di prima è cambiato.** Si aggiungono solo i cinque costi del Faro.
+- Con cinque giocatori automatici un po' diversi:
+
+| | 0.16 | 1.0 | Regola |
+|---|---|---|---|
+| Nucleo 20 | da 8h05 a 9h34 | da 8h05 a 9h34 | 8–10 ore |
+| Faro acceso | — | da 8h42 a 9h50 (15–37 minuti dopo il Nucleo 20) | — |
+| Attesa più lunga | 3:46 | 3:46 | sotto 4 minuti |
+| Coloni senza cibo | mai | mai | — |
+| Ammucchiato oltre il 15% | cibo 24%, rame grezzo 15% (misurato su una partita sola) | cibo 22–27% (in un caso anche rame grezzo 19%) | — |
+
+- **Provato e scartato:** abbassare il costo del Nucleo 20 per accorciare l'ultimo livello (101 minuti).
+  Con −3%, −6% e −12% l'ultimo livello scendeva a circa 33 minuti, con −9% restava a 101: non dipende dal numero.
+  È il giocatore automatico che a volte, prima dell'ultimo livello, si mette a migliorare tutte le fonderie.
+  Una persona fa una via di mezzo. Ho lasciato il costo com'era.
+
+**Come l'ho provato**
+- **Regole senza browser:** 73 controlli (16 nuovi sul Faro: chiuso prima del Nucleo 20, un pezzo alla volta,
+  si paga, il finale scatta una volta sola, si salva e si riapre, le partite vecchie lo trovano da cominciare).
+- **Browser col "dito":** 134 controlli. Nuovi: targhetta blu e poi verde (leggendo il colore dei pixel),
+  zoom col tasto, con due dita che si stringono e si allargano, tocco giusto da vicino, zoom ricordato dopo
+  aver ricaricato; Faro costruito dai tasti veri, finale, "La tua colonia", partita che continua dopo il finale.
+- **Giro di fine partita su quattro schermi** (telefono, telefono sdraiato, tablet, PC col mouse): una partita al
+  Nucleo 20, Faro costruito dal pannello, finale, quadro di tutte le 20 risorse, pannello di ogni tipo di edificio
+  su ogni asteroide **a tutti e tre i passi di zoom**, Mappa, menu. Zero errori. Ho guardato le schermate.
+- **Giocatore automatico:** partita intera fino al Faro, in cinque modi diversi (tabella sopra).
+
+**Da sapere**
+- **Su un telefono vero non l'ha ancora provata nessuno.** In particolare il pizzico con due dita l'ho provato
+  solo in un browser da computer che finge il tocco.
+- Le targhette coprono l'angolo in basso a sinistra del disegno di ogni edificio: è il prezzo per leggerle bene.
+- Su un telefono tenuto sdraiato, col Faro costruito, l'asteroide parte più in basso (serve cielo per la torre):
+  basta trascinare.
+- La durata del giocatore automatico ha due "mode" (circa 8 ore o circa 9 ore e mezza fino al Nucleo 20):
+  tutte e due stanno nella fascia.
 
 ---
 
