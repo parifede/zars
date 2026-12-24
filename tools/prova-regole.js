@@ -267,5 +267,53 @@ const daVecchia = Z.State.leggiCodice(Z.State.esporta());
 Z.state = st;
 controlla('una partita salvata prima del Faro si apre col Faro da cominciare', daVecchia.faro.fatte === 0 && daVecchia.fine === null);
 
+console.log('12) i limiti delle macchine sono una parte dello spazio in magazzino');
+{
+  const fo = casa.edifici.filter(b => b.t === 'fonderia')[0], spazio = G.capienza(casa);
+  const tieni = { ric: fo.ric, lim: fo.lim, limMio: fo.limMio, w: fo.w, on: fo.on, q: fo.q };
+  fo.limMio = false; fo.on = false; fo.q = 0;
+  G.scegliRicetta(fo, 'ferro');
+  controlla('chi fonde il grezzo parte senza limite', fo.lim === 0 && G.limite(fo) === 0);
+  G.scegliRicetta(fo, 'acciaio');
+  controlla('chi consuma lingotti (acciaio) parte fermandosi al 10% del magazzino', fo.lim === 0.1 && G.limite(fo) === Math.floor(spazio * 0.1), fo.lim + ' → ' + G.limite(fo) + ' su ' + spazio);
+  const mag = casa.edifici.filter(b => b.t === 'magazzino')[0], lvl = mag.lvl, primaL = G.limite(fo);
+  mag.lvl = lvl + 1;
+  controlla('migliorando un Magazzino il limite cresce da solo', G.limite(fo) > primaL && G.limite(fo) === Math.floor(G.capienza(casa) * 0.1), primaL + ' → ' + G.limite(fo));
+  mag.lvl = lvl;
+  // la macchina si ferma davvero al limite, e riparte quando si scende sotto
+  const ris = JSON.parse(JSON.stringify(casa.ris));
+  fo.w = 1; casa.ris.ferro = 500; casa.ris.regolite = 500; casa.ris.acciaio = G.limite(fo);
+  avanti(1);
+  controlla('arrivata al limite la macchina va in pausa e non consuma', fo.stato === 'basta' && casa.ris.ferro === 500, fo.stato + ' ferro ' + casa.ris.ferro);
+  casa.ris.acciaio = G.limite(fo) - 5;
+  avanti(1);
+  controlla('sotto il limite riparte', fo.on === true || casa.ris.ferro < 500, 'ferro ' + casa.ris.ferro);
+  fo.on = false; fo.p = 0; fo.w = 0; casa.ris = ris;
+  // i tasti − e +
+  const giro = [];
+  for (let i = 0; i < 5; i++) { G.cambiaLimite(fo, 1); giro.push(fo.lim); }
+  for (let i = 0; i < 7; i++) { G.cambiaLimite(fo, -1); giro.push(fo.lim); }
+  controlla('coi tasti si sceglie tra 5%, 10%, 25%, 50%, 75% e "mai"', giro.join(' ') === '0.25 0.5 0.75 0 0 0.75 0.5 0.25 0.1 0.05 0.05 0.05', giro.join(' '));
+  G.scegliRicetta(fo, 'ferro');
+  controlla('un limite scelto da te resta anche cambiando ricetta', fo.lim === 0.05 && fo.limMio === true);
+  // le partite di prima: limiti scritti in pezzi
+  fo.lim = 1000; fo.limMio = false; st.visti.limiti = false;
+  const of = casa.edifici.filter(b => b.t === 'officina')[0], tieniOf = { lim: of.lim, limMio: of.limMio, ric: of.ric };
+  of.lim = 0; of.limMio = false; of.ric = 'componenti';
+  const vecchiaL = Z.State.leggiCodice(Z.State.esporta());
+  const foV = vecchiaL.asteroidi.casa.edifici.filter(b => b.t === 'fonderia')[0], ofV = vecchiaL.asteroidi.casa.edifici.filter(b => b.t === 'officina')[0];
+  Z.state = vecchiaL;
+  const pezziV = G.limite(foV), spazioV = G.capienza(G.casa());
+  controlla('partita di prima: "fermati a 1000" diventa la parte di magazzino appena sopra (mai di meno)', foV.lim > 0 && foV.lim < 1 && pezziV >= 1000 && C.limitiProduzione.indexOf(foV.lim) >= 0, foV.lim + ' = ' + pezziV + ' su ' + spazioV);
+  controlla('partita di prima: un\'Officina senza limite ora si ferma al 10% del magazzino', ofV.lim === 0.1, String(ofV.lim));
+  ofV.lim = 0;
+  const riaperta = Z.State.leggiCodice(Z.State.esporta());
+  controlla('succede una volta sola: se poi rimetti "mai", resta "mai"', riaperta.asteroidi.casa.edifici.filter(b => b.t === 'officina')[0].lim === 0);
+  Z.state = st;
+  st.visti.limiti = true;
+  of.lim = tieniOf.lim; of.limMio = tieniOf.limMio; of.ric = tieniOf.ric;
+  fo.ric = tieni.ric; fo.lim = tieni.lim; fo.limMio = tieni.limMio; fo.w = tieni.w; fo.on = tieni.on; fo.q = tieni.q;
+}
+
 console.log('\n' + (no ? no + ' controlli NON passati.' : 'Tutto bene (' + ok + ' controlli).'));
 process.exit(no ? 1 : 0);

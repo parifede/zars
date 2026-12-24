@@ -30,7 +30,7 @@
   }
   function quadretto(cosa, icona, nome, lista) {
     var n = volume(cosa);
-    return '<button class="ctl t-quadro' + (n ? '' : ' muto') + '" data-t="' + cosa + '" aria-label="' + nome + ': ' + lista[n] + '">' + ic(icona) + tacche(n) + '</button>';
+    return '<button class="ctl t-quadro' + (n ? '' : ' muto') + '" data-t="' + cosa + '" aria-label="' + nome + ': ' + lista[n] + '">' + ic(n ? icona : icona + '-spenta') + tacche(n) + '</button>';
   }
 
   function paginaMenu() {

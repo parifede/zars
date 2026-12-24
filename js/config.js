@@ -17,7 +17,7 @@
 
   Z.CONFIG = {
 
-    versione: '1.2',
+    versione: '1.2.1',
 
     /* ---------------- TEMPO ---------------- */
     tempo: {
@@ -372,7 +372,7 @@
         ],
         tempi: [12, 20, 35, 50, 60, 75, 90, 100, 110, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
         velocita: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6, 5, 5.4, 5.8, 6.2, 6.6, 7, 7.4, 7.8, 8.2, 8.6],
-        limiteIniziale: 10                 // appena costruita si ferma a 10 pezzi (si cambia dal pannello)
+        limiteIniziale: 0                  // (il limite di partenza ora lo dà la ricetta: vedi "limite" nelle ricette)
       },
       laboratorio: {
         nome: 'Laboratorio', dove: 'grotta',
@@ -523,24 +523,30 @@
         { id: 'ferro',   nome: 'Lingotto di ferro',   da: { ferroGrezzo: 2 },        a: { ferro: 1 },   tempo: 3 },
         { id: 'rame',    nome: 'Lingotto di rame',    da: { rameGrezzo: 2 },         a: { rame: 1 },    tempo: 3 },
         { id: 'vetro',   nome: 'Vetro',               da: { silicio: 2 },            a: { vetro: 1 },   tempo: 3 },
-        { id: 'acciaio', nome: 'Acciaio',             da: { ferro: 1, regolite: 2 }, a: { acciaio: 1 }, tempo: 5, nucleo: 5 },
+        { id: 'acciaio', nome: 'Acciaio',             da: { ferro: 1, regolite: 2 }, a: { acciaio: 1 }, tempo: 5, nucleo: 5, limite: 0.1 },
         { id: 'titanio', nome: 'Lingotto di titanio', da: { titanioGrezzo: 2 },      a: { titanio: 1 }, tempo: 4.2, nucleo: 6 },
         { id: 'oro',     nome: 'Lingotto d\'oro',     da: { aurite: 2, ghiaccio: 3 }, a: { oro: 1 },   tempo: 6, nucleo: 10 }
       ],
       officina: [
-        { id: 'componenti', nome: 'Componenti', da: { ferro: 1, rame: 1 },  a: { componenti: 1 }, tempo: 8 },
-        { id: 'circuiti',   nome: 'Circuiti',   da: { rame: 2, vetro: 1 },  a: { circuiti: 1 },   tempo: 12, nucleo: 6 },
-        { id: 'celle',      nome: 'Celle di energia', da: { tizzonite: 1, acciaio: 2, zarsite: 1 }, a: { celle: 1 }, tempo: 12, nucleo: 12 }
+        { id: 'componenti', nome: 'Componenti', da: { ferro: 1, rame: 1 },  a: { componenti: 1 }, tempo: 8, limite: 0.1 },
+        { id: 'circuiti',   nome: 'Circuiti',   da: { rame: 2, vetro: 1 },  a: { circuiti: 1 },   tempo: 12, nucleo: 6, limite: 0.1 },
+        { id: 'celle',      nome: 'Celle di energia', da: { tizzonite: 1, acciaio: 2, zarsite: 1 }, a: { celle: 1 }, tempo: 12, nucleo: 12, limite: 0.1 }
       ]
     },
 
     /* Una ricetta che usa il ghiaccio (l'oro) non tocca mai quello che serve alle piante:
        le macchine lasciano in magazzino il ghiaccio per riseminare tutti gli orti. */
 
-    /* Le macchine con un colono si fermano quando hai già abbastanza pezzi,
-       così non consumano tutto il materiale. Questi sono i limiti tra cui
-       scegliere col tasto − e + (0 = nessun limite, va avanti finché c'è spazio). */
-    limitiProduzione: [5, 10, 20, 30, 50, 100, 200, 500, 1000, 0],
+    /* Le macchine con un colono si fermano quando hai già abbastanza pezzi, così non consumano tutto
+       il materiale. Il limite è una PARTE DELLO SPAZIO in magazzino (0.25 = un quarto): cresce da solo
+       quando crescono Nucleo e Magazzini. Questi sono i limiti tra cui scegliere col tasto − e +
+       (0 = nessun limite: va avanti finché c'è spazio).
+       Le ricette che consumano lingotti o pezzi già lavorati (acciaio, componenti, circuiti, celle) partono
+       con "limite: 0.1": si fermano al 10% del magazzino, così non si mangiano tutta la regolite, il ferro
+       o il rame. (Con i Magazzini al passo col Nucleo un acquisto chiede pochi centesimi dello spazio: il 10%
+       basta per più acquisti. Se un acquisto chiede di più, il gioco avvisa di alzare il limite.)
+       Quelle che fondono il grezzo partono senza limite: il grezzo serve solo a quello. */
+    limitiProduzione: [0.05, 0.1, 0.25, 0.5, 0.75, 0],
 
     /* ---------------- RICERCHE (si comprano nel Laboratorio) ----------------
        Ogni ricerca ha più livelli. "effetto" è quanto migliora OGNI livello

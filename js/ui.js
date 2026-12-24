@@ -174,7 +174,17 @@
         if (r.spazio && r.spazio.length) {
           toast('Non ci sta in magazzino: ' + r.spazio.map(function (m) { return ic(m.ris) + Z.corto(m.n) + ' ' + nomeRis(m.ris); }).join(', ') +
             ' (ora lo spazio è ' + Z.corto(r.spazio[0].spazio) + '). Costruisci o migliora un Magazzino.', 'no');
-        } else toast('Ti manca: ' + r.manca.map(function (m) { return ic(m.ris) + Z.corto(m.n) + ' ' + nomeRis(m.ris); }).join(', '), 'no');
+        } else {
+          var inPausa = null;                       // una macchina che fa proprio quello che manca, ferma per il suo limite
+          r.manca.forEach(function (m) {
+            G.casa().edifici.forEach(function (e) {
+              var rc = C.ricette[e.t] && e.lvl > 0 ? G.ricetta(e) : null;
+              if (rc && rc.a[m.ris] && e.stato === 'basta') inPausa = { ris: m.ris, nome: C.edifici[e.t].nome };
+            });
+          });
+          toast('Ti manca: ' + r.manca.map(function (m) { return ic(m.ris) + Z.corto(m.n) + ' ' + nomeRis(m.ris); }).join(', ') +
+            (inPausa ? '. La ' + inPausa.nome + ' che fa ' + nomeRis(inPausa.ris).toLowerCase() + ' è in pausa: ha raggiunto il suo limite. Alzalo dal suo pannello ("Fermati quando ne hai").' : ''), inPausa ? 'lungo' : 'no');
+        }
         break;
       case 'limite': toast('Ne puoi avere al massimo ' + r.max + '. Fai salire di livello il Nucleo.', 'no'); break;
       case 'bloccato': toast('Si sblocca con il Nucleo al livello ' + r.livello + '.', 'no'); break;
@@ -478,7 +488,7 @@
       var aperta = G.ricettaSbloccata(r);
       var sec = r.tempo / G.velocitaMacchina(b);
       h += '<button class="scelta' + (b.ric === r.id ? ' on' : '') + (aperta ? '' : ' off') + '" data-act="ricetta" data-id="' + r.id + '">' +
-        '<b>' + soloIcone(r.da) + ' → ' + soloIcone(r.a) + '</b><small>' + r.nome + ' · ' + (aperta ? Z.num(sec) + 's' : 'Nucleo liv. ' + r.nucleo) + '</small></button>';
+        '<b>' + soloIcone(r.da) + ' → ' + soloIcone(r.a) + '</b><small>' + r.nome + ' · ' + (aperta ? (sec < 0.95 ? Z.corto(Math.round(60 / sec)) + ' al minuto' : Z.num(sec) + 's') : 'Nucleo liv. ' + r.nucleo) + '</small></button>';
     });
     h += '</div>' + barra('mac:' + b.id);
     var stato = '';
@@ -488,8 +498,11 @@
       else if (b.stato === 'piena') stato = 'Ferma: il magazzino è pieno.';
       else if (b.stato === 'basta') stato = 'In pausa: ne hai già abbastanza (vedi il limite qui sotto).';
       if (stato) h += '<p class="nota avviso">' + stato + '</p>';
-      h += '<div class="riga"><div class="rtesto"><b>Fermati quando ne hai</b><small>Così il colono non consuma tutto il materiale.</small></div>' +
-        '<div class="passi"><button class="btn sec" data-act="limite" data-v="-1">−</button><span>' + (b.lim > 0 ? Z.corto(b.lim) : 'mai') + '</span>' +
+      var limite = G.limite(b);
+      h += '<div class="riga"><div class="rtesto"><b>Fermati quando ne hai</b><small>' +
+        (limite > 0 && b.lim < 1 ? 'È il ' + Math.round(b.lim * 100) + '% dello spazio in magazzino: cresce da solo quando lo allarghi.' :
+          limite > 0 ? 'Così il colono non consuma tutto il materiale.' : 'Va avanti finché c\'è spazio e materiale. Con un limite non consuma tutto.') + '</small></div>' +
+        '<div class="passi"><button class="btn sec" data-act="limite" data-v="-1">−</button><span>' + (limite > 0 ? Z.corto(limite) : 'mai') + '</span>' +
         '<button class="btn sec" data-act="limite" data-v="1">+</button></div></div>';
     } else {
       h += bottone(b.t === 'fonderia' ? 'Avvia una fusione' : 'Avvia una lavorazione', 'avvia', { classe: 'largo', sotto: b.q > 0 ? 'in fila: ' + b.q : '' });

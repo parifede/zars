@@ -1,10 +1,82 @@
 # Zars — le versioni
 
 **Dove si gioca (dal 24 dicembre 2026):** https://parifede.github.io/zars/ — un posto solo. Il gioco vero è
-l'ultima versione di questo elenco (ora la **1.2**); la vecchia cartella `prova/` rimanda lì.
+l'ultima versione di questo elenco (ora la **1.2.1**); la vecchia cartella `prova/` rimanda lì.
 
 Qui sotto c'è quello che ho aggiunto dopo la 0.11, una versione alla volta: cosa cambia, come l'ho provato,
 cosa devi sapere. La più recente è in alto.
+
+---
+
+## 1.2.1 — I limiti delle macchine seguono il magazzino; schermata iniziale senza riquadri
+
+**Chiesto da te il 24/12**, provando la 1.2 sull'iPad: i limiti delle macchine (500, 1000...) diventano stretti
+quando i miglioramenti chiedono 10.000 pezzi, e senza limite la macchina "continua all'infinito a fare il prodotto
+finale" e si mangia la risorsa principale; nella schermata iniziale si vedeva un riquadro con una riga scura.
+
+**1. "Fermati quando ne hai" ora è una parte dello spazio in magazzino**
+- Coi tasti − e + si sceglie tra **5%, 10%, 25%, 50%, 75% dello spazio** e **"mai"**. Nel pannello c'è scritto
+  il numero di pezzi di adesso (per esempio 6813) e sotto "È il 10% dello spazio in magazzino".
+- **Cresce da solo**: quando sale il Nucleo o migliori un Magazzino, il limite sale con lo spazio.
+- **Le macchine che consumano lingotti partono dal 10%**: l'acciaio (che mangia regolite e ferro), i componenti,
+  i circuiti e le celle. Arrivate lì si fermano, e regolite, ferro e rame tornano ad ammucchiarsi.
+  Quelle che fondono il minerale grezzo partono senza limite: il grezzo serve solo a quello.
+- Se cambi ricetta il limite diventa quello giusto per la ricetta nuova, a meno che tu l'abbia scelto a mano:
+  in quel caso resta il tuo.
+- **Se ti manca un pezzo e la macchina che lo fa è in pausa per il limite, il gioco te lo dice** ("... è in pausa:
+  ha raggiunto il suo limite. Alzalo dal suo pannello").
+- **Nel tuo mondo**: un limite che avevi in pezzi diventa la parte di magazzino appena sopra (mai di meno: 1000
+  diventa il 5%). Una macchina che consuma lingotti e stava su "mai" passa al 10%, una volta sola: se la rimetti
+  su "mai", resta "mai".
+
+**2. Schermata iniziale: via il riquadro**
+- Lo sfondo sfocato era fatto con un "filtro" del browser, e le icone spente di musica e suoni con un altro.
+  Safari su iPad disegna lo schermo a riquadri, e con quei filtri si vedevano i bordi di un riquadro.
+- Ora **la sfocatura è dentro al disegno del gioco** e le icone spente sono disegnate grigie: nessun filtro.
+  L'effetto è lo stesso di prima.
+
+**3. Una cosa piccola in più**
+- Nel pannello di Fonderie e Officine, sotto ogni ricetta c'era scritto il tempo di un pezzo ("0s" quando sono
+  velocissime). Sotto il secondo ora c'è scritto quanti pezzi al minuto ("Acciaio · 1089 al minuto").
+
+**Prima e dopo** (nessun numero di costi, tempi o produzione è cambiato)
+
+| | 1.2 | 1.2.1 |
+|---|---|---|
+| Normale: Nucleo 20 | 9h16 | 9h50 |
+| Normale: Faro | 9h55 | 10h18 |
+| Normale: attesa più lunga | 2:55 | 3:31 |
+| Normale: risorse ammucchiate / che mancano | nessuna | nessuna |
+| Cinque varianti del normale: Nucleo 20 | da 9h16 a 9h24 | da 9h21 a 9h50 |
+| Cinque varianti: attesa più lunga | 3:27 | 2:50 · 3:31 · 3:34 · 4:20 · 4:51 |
+| Fame | mai | mai |
+
+- **Perché cambia se i numeri sono gli stessi:** il giocatore automatico sceglie i limiti da solo, quindi per lui
+  cambia solo il limite di un'Officina appena costruita, per pochi istanti. Basta quello a fargli comprare le cose
+  in un altro ordine. Ho controllato: rimettendo il vecchio limite di partenza torna 9h16 al secondo.
+  Vuol dire che **le sue misure ballano di circa mezz'ora e di un paio di minuti d'attesa per differenze minime**.
+- **Due varianti su cinque hanno un'attesa sopra i 4 minuti**, una volta sola in tutta la partita:
+  4:51 prima del Nucleo 10 (aveva speso i circuiti in un'altra cosa mentre li metteva da parte) e
+  4:20 prima dell'ultimo pezzo del Faro (aveva appena speso i Dati in ricerca, e il pezzo ne chiede 60 mila).
+  Nella 1.2 le stesse cinque varianti stavano sotto 3:27. Non ho toccato numeri per questo: sono due scelte
+  del giocatore automatico, non due muri. Sono segnati in STATO.md tra le cose da guardare.
+- Dieci stili: finiscono tutti, tra 9h32 e 20h20 fino al Nucleo 20; cibo e risorse come nella 1.2.
+
+**Come l'ho provato**
+- **Regole senza browser:** 99 controlli (10 nuovi: limite di partenza per ricetta, limite che cresce col
+  Magazzino, la macchina si ferma e riparte, i tasti, i limiti delle partite di prima).
+- **Browser col "dito":** 158 controlli (nuovi: il limite scritto in pezzi e in parte di spazio; lo sfondo del
+  titolo è sfocato senza filtri del browser, il gioco dentro è nitido; nessun filtro sui quadratini a volume zero).
+- **Schermate** guardate: titolo su telefono, tablet e telefono sdraiato; quadratini a volume zero; pannello di una
+  Fonderia su una partita vecchia aperta con la versione nuova.
+
+**Da sapere**
+- **Il riquadro non l'ho potuto vedere qui**: il browser di prova non lo fa, lo fa solo Safari su iPad. Ho tolto
+  le due cose che lo provocano di solito; se lo vedi ancora, dimmelo con una schermata.
+- **Con i Magazzini indietro, il 10% può non bastare** per un acquisto grosso (per esempio un Molo al livello 6
+  con Magazzini di tre livelli sotto al Nucleo): il gioco avvisa e basta un tocco su +.
+- **Le macchine che avevi su "mai" e consumano lingotti si fermeranno** appena aperta la partita, se hai già più
+  del 10% di magazzino di quel prodotto. È voluto.
 
 ---
 

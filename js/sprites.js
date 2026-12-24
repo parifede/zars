@@ -856,6 +856,8 @@
     '..44..4.',
     '...4....'
   ]);
+  tinta('i-nota-spenta', 'i-nota', { '4': '2' });
+  tinta('i-cassa-spenta', 'i-cassa', { '4': '2' });
   def('i-faro', [
     '9..99..9',
     '.90dd09.',
