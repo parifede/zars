@@ -1189,6 +1189,23 @@
   /* ------------------------------------------------------------
      UN FOTOGRAMMA
      ------------------------------------------------------------ */
+  /* Lo sfocato della schermata iniziale, fatto dentro al disegno: la scena viene rimpicciolita e poi
+     ringrandita ammorbidendo. Niente filtri del browser: su iPad, insieme ad altri filtri, lasciavano vedere
+     le giunture dei riquadri in cui Safari spezza lo schermo.                                              */
+  var molle = null;
+  function sfocato() {
+    // una tela grande quanto il disegno "normale" (un puntino per ogni pixel del disegno): rimpicciolire e
+    // ringrandire ammorbidendo sfuma di circa un puntino, come il vecchio filtro
+    var w = Math.max(2, bw), h = Math.max(2, bh);
+    if (!molle) molle = document.createElement('canvas');
+    if (molle.width !== w || molle.height !== h) { molle.width = w; molle.height = h; }
+    var m = molle.getContext('2d');
+    m.imageSmoothingEnabled = true; m.imageSmoothingQuality = 'high';
+    m.drawImage(buf, 0, 0, buf.width, buf.height, 0, 0, w, h);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(molle, 0, 0, w, h, 0, 0, bw * k, bh * k);
+  }
+
   R.draw = function (dt) {
     if (!ctx) return;
     fx.t += dt;
@@ -1207,8 +1224,9 @@
     selezione(a, fx.t);
     robot(a, dt, fx.t);
     effetti(dt);
-    // ingrandisce la tela piccola su quella vera, senza sfocare
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (Z.inTitolo) { sfocato(); return; }           // dietro alla schermata iniziale la scena è sfocata apposta
+    // ingrandisce la tela piccola su quella vera, senza sfocare
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(buf, 0, 0, bw * k, bh * k);       // k / fine è un numero intero: niente sfocature
   };

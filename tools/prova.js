@@ -42,6 +42,14 @@ function centro(page, x, y) {
 async function tocca(page, x, y) { const p = await centro(page, x, y); await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(450); }
 const stato = (page, f) => page.evaluate(f);
 // le partite di prima della 1.2 si aprono con l'avviso "Il gioco è cambiato": lo chiude, se c'è
+/* quanti colori diversi ci sono nel disegno: pochi = nitido (la tavolozza), tanti = sfocato */
+async function colori(page) {
+  return await page.evaluate(() => {
+    const c = document.getElementById('scene'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, visti = new Set();
+    for (let i = 0; i < d.length; i += 4 * 7) visti.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+    return visti.size;
+  });
+}
 async function chiudiAvviso(page) {
   if (await page.locator('#modal:not(.hidden) [data-m="chiudi"]').count()) { await page.locator('#modal [data-m="chiudi"]').tap(); await page.waitForTimeout(300); }
 }
@@ -298,6 +306,13 @@ async function chiudiAvviso(page) {
   await page.waitForTimeout(500);
   const testoFo = await page.locator('#panel').textContent();
   controlla('senza limite c\'è scritto "mai" (non "sempre")', /Fermati quando ne hai/.test(testoFo) && /mai/.test(testoFo) && !/sempre/.test(testoFo));
+  // il limite è una parte dello spazio in magazzino
+  await page.locator('#panel [data-act="limite"][data-v="-1"]').tap();
+  await page.waitForTimeout(400);
+  const lim75 = await stato(page, () => { const G = ZARS.Game, b = G.trova(G.A(), 'fonderia'); return { lim: b.lim, pezzi: G.limite(b), spazio: G.capienza(G.casa()), testo: document.getElementById('panel').textContent }; });
+  controlla('col tasto − il limite diventa "il 75% dello spazio", scritto in pezzi', lim75.lim === 0.75 && lim75.pezzi === Math.floor(lim75.spazio * 0.75) && /75% dello spazio in magazzino/.test(lim75.testo), JSON.stringify({ lim: lim75.lim, pezzi: lim75.pezzi, spazio: lim75.spazio }));
+  await stato(page, () => { const b = ZARS.Game.trova(ZARS.Game.A(), 'fonderia'); b.lim = 0; b.limMio = false; });
+  await page.waitForTimeout(300);
   // il pannello di un filone: una sola X, e il numero giusto accanto a "Estrai a mano"
   const fil = await stato(page, () => {
     const Z = ZARS, W = Z.World, a = Z.Game.A();
@@ -691,7 +706,16 @@ async function chiudiAvviso(page) {
   const tit = await stato(page, () => ({ c: !document.getElementById('titolo').classList.contains('hidden'), testo: document.getElementById('titolo').innerText, hud: getComputedStyle(document.getElementById('hud')).display,
     filtro: getComputedStyle(document.getElementById('scene')).filter, t: ZARS.state.tempo, y: ZARS.view.camY }));
   controlla('all\'avvio c\'è la schermata iniziale: titolo, Gioca, Opzioni', tit.c && tit.testo.includes('ZARS') && tit.testo.includes('Gioca') && tit.testo.includes('Opzioni'));
-  controlla('la barra del gioco non si vede e lo sfondo è sfocato', tit.hud === 'none' && /blur/.test(tit.filtro), tit.filtro);
+  // lo sfocato è fatto nel disegno (niente filtri del browser): tanti colori di passaggio invece dei 16 della tavolozza
+  const coloriTitolo = await colori(page);
+  controlla('la barra del gioco non si vede e lo sfondo è sfocato, senza filtri del browser', tit.hud === 'none' && tit.filtro === 'none' && coloriTitolo > 150, tit.filtro + ', colori ' + coloriTitolo);
+  const mutoPrima = await stato(page, () => document.querySelector('#titolo [data-t="musica"] canvas, #titolo [data-t="musica"] .ic') ? getComputedStyle(document.querySelector('#titolo [data-t="musica"] .ic')).filter : '?');
+  for (let i = 0; i < 4; i++) {      // la musica passa da tutti i volumi, zero compreso: nessun filtro sull'icona
+    await page.locator('#titolo [data-t="musica"]').tap(); await page.waitForTimeout(120);
+    const f = await stato(page, () => ({ filtro: getComputedStyle(document.querySelector('#titolo [data-t="musica"] .ic')).filter, muto: document.querySelector('#titolo [data-t="musica"]').classList.contains('muto') }));
+    if (f.filtro !== 'none') errori.push('icona della musica con un filtro: ' + f.filtro);
+  }
+  controlla('i quadratini di musica e suoni non usano filtri, nemmeno a volume zero', mutoPrima === 'none' && !errori.some(e => /filtro/.test(e)), mutoPrima);
   await page.waitForTimeout(1500);
   const tit2 = await stato(page, () => ({ t: ZARS.state.tempo, y: ZARS.view.camY, salvato: localStorage.getItem('zars-salvataggio') }));
   controlla('dietro la vista si muove, ma il tempo del gioco è fermo e non si salva niente', tit2.y !== tit.y && tit2.t === tit.t && tit2.salvato === null, JSON.stringify({ y0: tit.y, y1: tit2.y }));
@@ -711,6 +735,8 @@ async function chiudiAvviso(page) {
   const dentro = await stato(page, () => ({ mondo: ZARS.State.mondo(), titolo: document.getElementById('titolo').classList.contains('hidden'), intro: !document.getElementById('modal').classList.contains('hidden'),
     hud: getComputedStyle(document.getElementById('hud')).display, filtro: getComputedStyle(document.getElementById('scene')).filter, zoom: ZARS.Render.zoom() }));
   controlla('"Nuova partita" sul Mondo 2: si entra nel gioco, nitido, con la presentazione', dentro.mondo === 2 && dentro.titolo && dentro.intro && dentro.hud !== 'none' && dentro.filtro === 'none' && dentro.zoom === 0, JSON.stringify(dentro));
+  const coloriGioco = await colori(page);
+  controlla('dentro al gioco il disegno è di nuovo nitido', coloriGioco < 60, 'colori ' + coloriGioco);
   await page.locator('[data-m="chiudi"]').tap();
   for (const x of [3, 4]) await tocca(page, x, 1);
   await page.waitForTimeout(5500);

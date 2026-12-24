@@ -3,7 +3,7 @@
 Questo file dice a che punto siamo. Si aggiorna alla fine di ogni fase.
 
 **Ultimo aggiornamento:** 24 dicembre 2026
-**Dove si gioca:** https://parifede.github.io/zars/ — un posto solo, versione **1.2**.
+**Dove si gioca:** https://parifede.github.io/zars/ — un posto solo, versione **1.2.1**.
 **Siamo qui:** il gioco è completo (100 obiettivi, finale col **Faro di Zars**) e il 24/12, dopo la tua prova
 della 1.0, è stato **ribilanciato**: meno edifici ma più grandi, la ricerca come leva principale, cibo e coloni tarati.
 In più: schermata iniziale con tre mondi, elenco degli edifici uguali, dieci stili di gioco per misurare.
@@ -40,7 +40,7 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 
 ## 3. Cosa è fatto
 
-**Il gioco com'è adesso (versione 1.2)**
+**Il gioco com'è adesso (versione 1.2.1)**
 - **Schermata iniziale**: titolo, "Gioca", "Opzioni", due quadratini per musica e suoni; dietro, il gioco sfocato
   che si muove. "Gioca" porta alla scelta tra **tre mondi**, ognuno col suo salvataggio.
 - **Quattro asteroidi**: Casa (il centro, con tutti i macchinari) e tre miniere che la riforniscono: Scheggia
@@ -66,6 +66,9 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
   "Nessuno" e "Tutti quelli che ci stanno".
 - **"Quanto entra, quanto esce"**: toccando una risorsa in alto si vede chi la produce, chi la consuma e perché è ferma.
 - **Zoom** ×1 ×2 ×3 che non sgrana; **targhette del livello** blu (si può migliorare) e verdi (al massimo per ora).
+- **I limiti delle macchine** ("Fermati quando ne hai") sono una parte dello spazio in magazzino: 5, 10, 25, 50,
+  75% o "mai". Crescono da soli con Nucleo e Magazzini. Chi consuma lingotti (acciaio, componenti, circuiti,
+  celle) parte dal 10%, così non si mangia regolite, ferro e rame.
 - **Misure della 1.2** (dieci stili di gioco, `node tools/stili.js`): tutti finiscono. Il giocatore "normale":
   Nucleo 10 in 2h30, Nucleo 20 in **9h16**, Faro in **9h55**, attesa più lunga **2:55**, mai fame, 12% di lavoratori
   fermi in media, niente ammucchiato. In cinque varianti del "normale": Nucleo 20 tra 9h16 e 9h24.
@@ -302,6 +305,11 @@ Il giro è sempre: raccogli → costruisci → migliora → automatizza → espa
 - il Faro costa circa come un livello del Nucleo per pezzo.
 
 **Sa di non essere perfetto:**
+- le misure del giocatore automatico **ballano**: per una differenza minima (1.2.1) il "normale" è passato da 9h16
+  a 9h50 fino al Nucleo 20, e due varianti su cinque hanno avuto una volta un'attesa sopra i 4 minuti:
+  4:51 prima del Nucleo 10 (circuiti spesi altrove mentre li metteva da parte) e 4:20 prima dell'ultimo pezzo del
+  Faro (60 mila Dati subito dopo aver fatto ricerca). **Da guardare:** se succede anche a te, si abbassano i
+  circuiti del Nucleo 10 o i Dati dell'Accensione;
 - quattro stili "estremi" hanno ancora attese sopra i 4 minuti (chi vuole solo letti, chi trascura il cibo,
   chi migliora solo le macchine, e il completista una volta, all'inizio). Il giocatore normale no;
 - chi resta fermo a un livello del Nucleo senza comprare niente vede ancora il cibo salire, più piano di prima;
@@ -420,6 +428,15 @@ Quando si aggiunge un asteroide, un filone, una ricetta o si cambiano i posti, l
 - Quando il gioco cambia così, **le partite vecchie si adeguano** (l'hai chiesto tu: "non ha senso che io testi
   un gioco che non è come è in realtà"). Si smonta il di più ridando tutto quello che era costato.
 - Via la ricerca di Briciola (non scava quasi mai): al suo posto "Carburante speciale".
+
+**I limiti delle macchine seguono il magazzino (deciso il 24/12, dopo la tua prova della 1.2)**
+- Tu: "1000 dopo un po' diventa stretto, ci sono potenziamenti che chiedono 10.000 o più", e senza limite "finisci
+  sempre la risorsa principale, perché continua all'infinito a fare il prodotto finale".
+- Il limite è una parte dello spazio in magazzino (5, 10, 25, 50, 75%, "mai"): cresce da solo, non va ritoccato.
+- Chi consuma lingotti o pezzi parte dal 10% (`limite` nelle ricette, in `js/config.js`); chi fonde il grezzo no.
+- Se un acquisto chiede un pezzo e la macchina che lo fa è in pausa per il limite, il gioco lo dice.
+- Niente filtri del browser nel gioco: la sfocatura della schermata iniziale si fa nel disegno (su iPad i filtri
+  lasciavano vedere dei riquadri).
 
 **Dieci stili di gioco (deciso il 24/12)**
 - Il giocatore automatico gioca in dieci modi: normale, completista, corridore, pochi coloni, tanti coloni,

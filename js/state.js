@@ -34,7 +34,7 @@
       faro: { fatte: 0, cant: null },   // il Faro di Zars: quanti pezzi sono fatti, e quello in costruzione
       fine: null,             // a che punto della partita (secondi) si è acceso il Faro
       ricerche: {},           // livello di ogni ricerca comprata
-      visti: {},              // consigli già mostrati
+      visti: { limiti: true }, // consigli già mostrati (limiti: i limiti delle macchine sono già "a parti di magazzino")
       prossimoId: 1,
       asteroidi: {}
     };
@@ -126,6 +126,12 @@
     if (!st.asteroidi[st.qui]) st.qui = 'casa';
     if (!st.asteroidi[st.volo.dove] && !st.volo.verso) st.volo.dove = 'casa';
     if (daAdeguare) daV3aV4(st);        // per ultimo: usa le regole del gioco, e la partita deve essere già in ordine
+    if (Z.Game && Z.Game.limitiInParti) {        // i limiti delle macchine scritti in pezzi (prima della 1.2.1) diventano parti di magazzino
+      var primaL = Z.state;
+      Z.state = st;
+      try { Z.Game.limitiInParti(); } catch (errL) { /* la partita si apre lo stesso */ }
+      Z.state = primaL;
+    }
     st.v = VERSIONE;
     return st;
   }

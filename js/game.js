@@ -583,6 +583,21 @@
     sistemaLavoratori(a);
     return { quanti: quanti, tolti: tolti, reso: reso };
   };
+  /* (per le partite di prima della 1.2.1) i limiti delle macchine scritti in pezzi diventano parti di magazzino */
+  G.limitiInParti = function () {
+    var st = Z.state, a = G.casa(), cap = G.capienza(a), n = 0, unaVolta = !st.visti.limiti;
+    a.edifici.forEach(function (b) {
+      if (!C.ricette[b.t]) return;
+      if ((b.lim || 0) >= 1) { b.lim = G.limiteInParti(b.lim, cap); b.limMio = true; n++; }
+      else if (unaVolta && !b.limMio && !(b.lim > 0) && b.lvl > 0) {
+        // una volta sola: chi consumava lingotti o pezzi senza nessun limite prende quello della sua ricetta (il 10% del magazzino)
+        var r = G.ricetta(b);
+        if (r && r.limite) { b.lim = r.limite; n++; }
+      }
+    });
+    st.visti.limiti = true;
+    return n;
+  };
   /* tutti i lavoratori che ci stanno (o nessuno) in un edificio, con un tocco solo */
   G.assegnaTutti = function (b, su) {
     var prima = b ? (b.w || 0) : 0, r = G.assegna(b, su);
@@ -665,18 +680,36 @@
     var r = ricettaPerId(b.t, id);
     if (!G.ricettaSbloccata(r)) return { ok: false, perche: 'bloccato', livello: r.nucleo };
     b.ric = r.id;
+    if (!b.limMio) b.lim = r.limite || 0;        // finché non lo tocchi tu, il limite è quello giusto per la ricetta
     return { ok: true };
   };
 
   /* "Fermati quando ne hai N": così il colono non consuma tutto il materiale.
      verso = +1 o -1 per scorrere la lista dei limiti (0 = nessun limite) */
+  /* A quanti pezzi si ferma una macchina. Il limite è una parte dello spazio in magazzino (0.25 = un quarto),
+     così cresce da solo con Nucleo e Magazzini. 0 = nessun limite.
+     (Un numero da 1 in su vale come pezzi: lo usa il giocatore automatico, e le partite di prima della 1.2.1.) */
+  G.limite = function (b) {
+    var l = b.lim || 0;
+    if (l <= 0) return 0;
+    if (l >= 1) return l;
+    return Math.max(1, Math.floor(G.capienza(G.dove(b)) * l));
+  };
+  /* la parte di magazzino più vicina (per eccesso) a un limite scritto in pezzi; 0 = nessun limite */
+  G.limiteInParti = function (pezzi, spazio) {
+    var lista = C.limitiProduzione, parte = pezzi / Math.max(1, spazio);
+    for (var i = 0; i < lista.length; i++) if (lista[i] > 0 && lista[i] >= parte) return lista[i];
+    return 0;
+  };
   G.cambiaLimite = function (b, verso) {
     if (!b || !C.ricette[b.t]) return { ok: false, perche: 'niente' };
     var lista = C.limitiProduzione;
+    if ((b.lim || 0) >= 1) b.lim = G.limiteInParti(b.lim, G.capienza(G.dove(b)));        // un vecchio limite in pezzi
     var i = lista.indexOf(b.lim || 0);
     if (i < 0) i = lista.length - 1;
     i = Math.max(0, Math.min(lista.length - 1, i + verso));
     b.lim = lista[i];
+    b.limMio = true;                             // l'hai scelto tu: cambiando ricetta resta questo
     return { ok: true };
   };
 
@@ -1037,7 +1070,7 @@
       if (nuovo) { b.coltura = 'alga'; b.orti = []; }
       while (b.orti.length < def.orti[b.lvl - 1]) b.orti.push({ c: null, t: 0 });
     } else if (C.ricette[b.t]) {
-      if (nuovo) { b.ric = C.ricette[b.t][0].id; b.q = 0; b.on = false; b.p = 0; b.rid = null; b.lim = def.limiteIniziale || 0; }
+      if (nuovo) { b.ric = C.ricette[b.t][0].id; b.q = 0; b.on = false; b.p = 0; b.rid = null; b.lim = C.ricette[b.t][0].limite || def.limiteIniziale || 0; }
     } else if (b.t === 'trivella' || b.t === 'laboratorio') {
       if (nuovo) b.p = 0;
     } else if (b.t === 'hangar') {
@@ -1095,10 +1128,10 @@
         if (!G.ha(a, r.da)) { b.stato = 'manca'; if (!auto) b.q = 0; return; }
         if (auto && r.da.ghiaccio && (a.ris.ghiaccio || 0) < r.da.ghiaccio + G.ghiaccioPerOrti(a)) { b.stato = 'ghiaccio'; return; }      // quel ghiaccio è delle piante
         if (auto) {
-          var cap = G.capienza(a), pieno = false, basta = false;
+          var cap = G.capienza(a), pieno = false, basta = false, lim = G.limite(b);
           for (var k in r.a) {
             if ((a.ris[k] || 0) >= cap) pieno = true;
-            else if (b.lim > 0 && (a.ris[k] || 0) >= b.lim) basta = true;
+            else if (lim > 0 && (a.ris[k] || 0) >= lim) basta = true;
           }
           if (pieno) { b.stato = 'piena'; return; }
           if (basta) { b.stato = 'basta'; return; }

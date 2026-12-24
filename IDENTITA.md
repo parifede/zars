@@ -40,6 +40,8 @@ Sono le regole che non si toccano. Vengono prima della grafica.
 - **16 colori in tutto**, scritti in un solo file (`js/palette.js`). Nessun altro colore, né nella scena né nei menu.
 - **Vietati**: sfumature, bagliori, ombre morbide, trasparenze, effetto vetro, angoli arrotondati, riflessi di lente.
   **Una sola eccezione, voluta:** nella schermata iniziale il gioco che si vede dietro è sfocato, per far risaltare titolo e tasti.
+  La sfocatura si fa nel disegno (rimpicciolendo e ringrandendo la scena), **mai coi filtri del browser**: su iPad lasciano vedere dei riquadri.
+  Per lo stesso motivo un'icona "spenta" si disegna con colori più scuri, non si ingrigisce con un filtro.
 - Dove servirebbe una trasparenza si usano i **puntini**: un "retino" a scacchi dietro le finestre,
   un fascio di luce fatto di pixel sempre più radi.
 - **Nessuna immagine esterna**: ogni disegno è scritto nel codice, lettera per lettera (`js/sprites.js`).
@@ -162,7 +164,7 @@ Niente di più: lo sfondo non deve mai rubare l'occhio.
 - **Il salvataggio ha un numero di versione**: quando il gioco cambia, le partite vecchie si aggiornano da sole
   e se ne tiene una copia. Il codice da esportare comincia con una sigla (`ZARS1:`).
 - **Gli obiettivi hanno un nome interno che non cambia mai**, così se ne possono aggiungere in mezzo senza rompere le partite.
-- I file hanno un numerino (`?v=29`) che si alza a ogni versione, così il telefono non tiene quelli vecchi.
+- I file hanno un numerino (`?v=30`) che si alza a ogni versione, così il telefono non tiene quelli vecchi.
 - Si pubblica con GitHub Pages dal ramo `main`.
 
 ## 9. Come si lavora (il metodo)
